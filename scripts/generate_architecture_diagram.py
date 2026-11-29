@@ -1,16 +1,66 @@
 """Generate docs/design/architecture/architecture.svg (README architecture diagram).
 
-Icons are simplified glyphs in AWS category colours, not the official AWS icon set.
-Keep the diagram in sync with infrastructure/cloudformation/platform-foundation.yaml.
+Draws the target (completed) architecture described in docs/DESIGN.md, not only what
+infrastructure/cloudformation/platform-foundation.yaml deploys today. Icons are simplified
+glyphs in AWS category colours, not the official AWS icon set.
 
-    python scripts/generate_architecture_diagram.py
+This is the structure view (C4 Container, summarised) for the README: what the system is made
+of and who calls whom. Step order and per-step store reads/writes live in the DESIGN.md
+"Closed-loop flow" sequence diagram, and stacks/IAM/secrets/audit live in
+docs/design/architecture/C4-DEPLOYMENT.md, so this picture keeps one line to the state band.
+
+Layout rule: each workflow lane keeps its own integration on the same row (straight lines),
+Bedrock and the Policy Context Tool hang from one vertical line each, and connections of the
+target structure that are not deployed yet carry a "planned" marker.
+
+Role model names are read from the approved Model Profiles (fixtures/m1/*_model_profile.json
+and the Policy Authoring IAM allow-list in platform-foundation.yaml), not typed here.
+tests/unit/test_architecture_diagram.py fails when the committed SVG drifts from this output.
+
+    python scripts/generate_architecture_diagram.py [output.svg]
 """
 
+import json
+import re
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-W, H = 1640, 1050
+REPO = Path(__file__).resolve().parents[1]
+
+# Display names for approved Bedrock model IDs. An unknown ID stops generation so the
+# picture never shows a model nobody named.
+MODEL_NAMES = {
+    "amazon.nova-lite-v1:0": "Nova Lite",
+    "us.anthropic.claude-sonnet-4-5-20250929-v1:0": "Claude Sonnet 4.5",
+}
+
+
+def approved_models() -> dict[str, str]:
+    """Return the display name of each role's currently approved model."""
+    ids = {}
+    for role in ("parent", "assessment", "remediation"):
+        profile = REPO / "fixtures" / "m1" / f"{role}_model_profile.json"
+        ids[role] = json.loads(profile.read_text(encoding="utf-8"))["model_id"]
+    template = (REPO / "infrastructure/cloudformation/platform-foundation.yaml").read_text(
+        encoding="utf-8"
+    )
+    match = re.search(
+        r"PolicyName: PolicyAuthoringApprovedModel\b.*?foundation-model/([\w.:-]+)\"",
+        template,
+        re.S,
+    )
+    if match is None:
+        raise SystemExit("Policy Authoring model allow-list not found in platform-foundation.yaml")
+    ids["policy_authoring"] = match.group(1)
+    unknown = sorted({m for m in ids.values() if m not in MODEL_NAMES})
+    if unknown:
+        raise SystemExit(f"add a display name to MODEL_NAMES for: {', '.join(unknown)}")
+    return {role: MODEL_NAMES[m] for role, m in ids.items()}
+
+
+MODELS = approved_models()
+
 FONT = "Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
 INK = "#1F2937"
 MUTED = "#4B5563"
@@ -120,6 +170,8 @@ def icon(kind, cx, cy, s=64):
         "rds": COL["dynamodb"],
         "alb": COL["apigw"],
         "s3s": COL["s3"],
+        "cloudwatch": COL["mgmt"],
+        "secrets": COL["cognito"],
     }[kind]
     tile(cx, cy, s, color)
     g_open(cx, cy, s)
@@ -197,6 +249,17 @@ def icon(kind, cx, cy, s=64):
             "M60,70 L60,82 M30,40 L18,40 M30,50 L18,50 M30,60 L18,60 M70,40 L82,40 "
             'M70,50 L82,50 M70,60 L82,60"/>'
         )
+    elif kind == "cloudwatch":
+        add(
+            '<path d="M22,24 L22,78 L80,78"/>'
+            '<path d="M30,64 L44,46 L56,56 L74,32" stroke-width="6"/>'
+        )
+    elif kind == "secrets":
+        add(
+            '<rect x="28" y="46" width="44" height="34" rx="4"/>'
+            '<path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/>'
+            '<path d="M50,58 L50,68"/>'
+        )
     elif kind == "alb":
         add(
             '<circle cx="50" cy="50" r="28"/><circle cx="50" cy="34" r="5"/>'
@@ -211,247 +274,399 @@ def node(kind, cx, cy, label_rows, s=64, gap=15, size=12):
     lines(cx, cy + s / 2 + 18, label_rows, size=size, gap=gap)
 
 
-# ---------------------------------------------------------------- canvas
-W, H = 1540, 1030
-add(
-    f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-    f'font-family="{FONT}">'
-)
-add("<defs>")
-for mid, color in (("arrow", INK), ("arrowRed", "#DC2626")):
+# ---------------------------------------------------------------- line styles
+SYNC = INK
+ASYNC = "#7C3AED"  # message / event
+DLQ_RED = "#DC2626"
+READ = "#16A34A"  # read-only access to the customer workload
+WRITE = "#EA580C"  # approved apply: the only write path
+C_MODEL = COL["bedrock"]
+C_POLICY = "#0E7490"
+MARK: dict[str, str] = {}
+
+
+def marker_id(color: str) -> str:
+    return MARK.setdefault(color, f"m{len(MARK)}")
+
+
+def route(pts, color=SYNC, sw=1.8, dash=None, end=True, start=False, halo=False):
+    """Orthogonal polyline. `halo` paints a white gap where it crosses earlier lines."""
+    d = "M" + " L".join(f"{x},{y}" for x, y in pts)
+    if halo:
+        add(f'<path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="{sw + 6}"/>')
+    da = f' stroke-dasharray="{dash}"' if dash else ""
+    m = ""
+    if end:
+        m += f' marker-end="url(#{marker_id(color)})"'
+    if start:
+        m += f' marker-start="url(#{marker_id(color)})"'
     add(
+        f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{sw}" '
+        f'stroke-linejoin="round"{da}{m}/>'
+    )
+
+
+def dot(x, y, color=SYNC):
+    add(f'<circle cx="{x}" cy="{y}" r="4" fill="{color}"/>')
+
+
+def tag(x, y, s, size=12, fill=MUTED, anchor="middle", weight=500):
+    """Line label on a white backing so it stays legible over lines."""
+    w = len(s) * size * 0.56 + 8
+    x0 = {"middle": x - w / 2, "start": x - 4, "end": x - w + 4}[anchor]
+    add(f'<rect x="{x0}" y="{y - size}" width="{w}" height="{size + 5}" fill="#FFFFFF"/>')
+    text(x, y, s, size=size, weight=weight, fill=fill, anchor=anchor)
+
+
+def label(cx, y, rows, size=14, anchor="middle"):
+    for i, r in enumerate(rows):
+        text(
+            cx,
+            y + i * (size + 3),
+            r,
+            size=size if i == 0 else size - 1.5,
+            weight=700 if i == 0 else 400,
+            fill=INK if i == 0 else MUTED,
+            anchor=anchor,
+        )
+
+
+def group(x, y, w, h, color, title, fill):
+    box(x, y, w, h, color, fill=fill, r=16, sw=2)
+    text(x + 16, y - 12, title, size=19, weight=800, fill=color, anchor="start")
+
+
+def policy_icon(cx, cy, s):
+    tile(cx, cy, s, C_POLICY)
+    g_open(cx, cy, s)
+    add(
+        '<path d="M30,20 L62,20 L74,32 L74,80 L30,80 Z M62,20 L62,32 L74,32 M40,48 L64,48 M40,62 L64,62"/>'
+    )
+    g_close()
+
+
+# ---------------------------------------------------------------- planned marker
+PLANNED = "#6B7280"
+
+
+def diamond(x, y, r=5):
+    """Hollow diamond: target-structure connection that is not deployed yet."""
+    add(
+        f'<path d="M{x},{y - r} L{x + r},{y} L{x},{y + r} L{x - r},{y} Z" fill="#FFFFFF" '
+        f'stroke="{PLANNED}" stroke-width="1.6"/>'
+    )
+
+
+def planned(x, y):
+    """'planned' pill placed beside a line that is part of the target but not deployed."""
+    add(
+        f'<rect x="{x}" y="{y - 12}" width="70" height="17" rx="8.5" fill="#F3F4F6" '
+        f'stroke="{PLANNED}" stroke-width="1" stroke-dasharray="3 2"/>'
+    )
+    diamond(x + 11, y - 3.5, 4)
+    text(x + 20, y + 1, "planned", size=11, weight=600, fill=PLANNED, anchor="start")
+
+
+STEP = "#111827"
+
+
+def step(x, y, n, r=11):
+    """Closed-loop step badge (1-5) placed where that step happens."""
+    add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{STEP}"/>')
+    text(x, y + 4.5, str(n), size=r * 1.15, weight=800, fill="#FFFFFF")
+
+
+# ---------------------------------------------------------------- layout
+W, H = 1660, 930
+body_start = len(out)
+R0 = 140  # Parent Router / AI row
+R1, R2, R3, R4 = 320, 460, 600, 740  # workflow lanes
+R5 = 862  # apply completion row
+LANE_H = 116
+G2_BOTTOM = 905  # bottom of groups ② and ⑤
+QX, WX, BUS = 700, 880, 630
+
+# ================================================================ ① edge & identity
+group(20, 70, 300, 410, "#2563EB", "EDGE & IDENTITY", "#F5F9FF")
+icon("user", 75, 150)
+label(75, 200, ["User"])
+icon("react", 230, 152)
+label(200, 96, ["React SPA", "CloudFront + S3"])
+icon("cognito", 75, 400, 56)
+label(75, 446, ["Cognito"])
+icon("apigw", 230, 400, 56)
+label(230, 446, ["API Gateway", "JWT authorizer"])
+route([(108, 150), (195, 150)])
+route([(215, 184), (215, 262), (75, 262), (75, 368)])
+tag(132, 255, "sign-in → JWT", size=11.5)
+route([(245, 184), (245, 368)])
+tag(254, 300, "JWT", anchor="start", size=11.5)
+route([(200, 400), (106, 400)], color=MUTED, dash="5 4", sw=1.5)
+tag(153, 392, "verify", size=11.5)
+
+# ================================================================ ② API & async workflow
+group(345, 70, 610, G2_BOTTOM - 70, "#7C3AED", "API & ASYNC WORKFLOW", "#FBFAFF")
+
+# API Lambda: one function, two roles
+box(378, 88, 222, 418, "#A78BFA", fill="#FFFFFF", r=12, sw=1.6, dash="6 4")
+text(489, 110, "API Lambda (one function)", size=13, weight=700, fill="#6D28D9")
+icon("lambda", 430, R0 + 10, 56)
+label(430, R0 + 58, ["Parent Router", "LangGraph", "Q&A · proposal"], size=13.5)
+icon("lambda", 430, 400, 56)
+label(430, 448, ["Domain API", "scope check", "Job + Outbox"], size=13.5)
+
+# API Gateway -> Domain API (explicit) / Parent Router (/orchestrate)
+route([(262, 400), (400, 400)])
+tag(325, 392, "explicit", size=11.5)
+route([(300, 400), (300, 166), (400, 166)])
+dot(300, 400)
+tag(346, 158, "/orchestrate", size=11.5)
+# Parent Router -> SPA: a proposal only; the user confirms and the SPA sends an explicit request
+route([(400, 134), (266, 134)], color=MUTED, dash="5 4", sw=1.5)
+tag(322, 112, "proposal only", size=11)
+tag(322, 127, "→ user confirms", size=11)
+
+# Outbox Sweeper (scheduled re-send of undelivered tasks), between lanes 3 and 4
+SWEEP = 652
+icon("lambda", 430, SWEEP, 50)
+label(380, SWEEP - 52, ["Outbox Sweeper", "re-sends undelivered tasks"], size=13.5, anchor="start")
+icon("eventbridge", 430, SWEEP + 128, 40)
+label(462, SWEEP + 124, ["EventBridge", "schedule · 1 min"], size=13.5, anchor="start")
+route([(430, SWEEP + 106), (430, SWEEP + 27)], color=ASYNC, dash="6 4")
+
+# lanes. The model name is each role's currently approved Model Profile (see MODELS).
+LANES = [
+    (R1, "POLICY AUTHORING", "#0E7490", "#ECFEFF", MODELS["policy_authoring"]),
+    (R2, "ASSESSMENT", "#1D4ED8", "#EFF6FF", MODELS["assessment"]),
+    (R3, "REMEDIATION", "#15803D", "#F0FDF4", MODELS["remediation"]),
+    (R4, "DEPLOYMENT", "#C2410C", "#FFF7ED", None),
+]
+for n, (r, name, ink, fill, model) in enumerate(LANES, start=1):
+    box(652, r - LANE_H / 2, 290, LANE_H, ink, fill=fill, r=10, sw=1.2)
+    step(672, r - LANE_H / 2 + 15, n)
+    text(690, r - LANE_H / 2 + 19, name, size=12.5, weight=800, fill=ink, anchor="start")
+    icon("sqs", QX, r, 52)
+    icon("dlq", 748, r + 38, 24)
+    text(765, r + 42, "DLQ", size=11.5, weight=700, fill=DLQ_RED, anchor="start")
+    route([(QX + 8, r + 26), (QX + 8, r + 38), (734, r + 38)], color=DLQ_RED, dash="3 2", sw=1.4)
+    route([(QX + 26, r), (WX - 30, r)], color=ASYNC, dash="6 4")
+    icon("lambda", WX, r, 56)
+    text(
+        934,
+        r - 36,
+        model or "no model",
+        size=11.5,
+        weight=700,
+        fill=C_MODEL if model else MUTED,
+        anchor="end",
+    )
+
+text(QX, R1 - 74, "SQS queue", size=13, weight=700, fill=MUTED)
+text(WX, R1 - 74, "Worker Lambda", size=13, weight=700, fill=MUTED)
+
+# Domain API + Outbox Sweeper -> every workflow queue (WorkflowTask)
+route([(BUS, R1), (BUS, R4)], color=ASYNC, dash="6 4", end=False)
+for r in (R1, R2, R3, R4):
+    route([(BUS, r), (QX - 28, r)], color=ASYNC, dash="6 4")
+route([(458, 400), (BUS, 400)], color=ASYNC, dash="6 4", end=False)
+route([(455, SWEEP), (BUS, SWEEP)], color=ASYNC, dash="6 4", end=False)
+for y in (400, SWEEP, R2, R3):
+    dot(BUS, y, ASYNC)
+tag(545, 392, "WorkflowTask", fill=ASYNC, size=11.5)
+
+# Apply Completion: EventBridge rule -> Deployment SQS (APPLY_COMPLETED)
+icon("lambda", WX, R5, 48)
+text(WX, R5 - 32, "Apply Completion", size=13, weight=700)
+route([(WX - 26, R5), (QX - 10, R5), (QX - 10, R4 + 27)], color=ASYNC, dash="6 4")
+tag(780, R5 - 8, "APPLY_COMPLETED", fill=ASYNC, size=11)
+
+# Deployment Worker -> Assessment SQS: Post-Deploy re-assessment closes the loop
+GAP34, GAP23 = (R3 + R4) / 2, (R2 + R3) / 2
+route(
+    [
+        (WX - 20, R4 - 28),
+        (WX - 20, GAP34),
+        (805, GAP34),
+        (805, GAP23),
+        (QX - 10, GAP23),
+        (QX - 10, R2 + 27),
+    ],
+    color=ASYNC,
+    dash="6 4",
+    halo=True,
+)
+step(822, R3 + 42, 5, r=9)
+tag(836, R3 + 40, "re-assess", fill=ASYNC, size=11.5, anchor="start", weight=700)
+tag(836, R3 + 53, "post-deploy", fill=ASYNC, size=11, anchor="start")
+
+# ================================================================ ③ AI & tool (top)
+group(975, 70, 237, 170, C_MODEL, "AI & TOOL", "#F0FDFA")
+TX, BX = 1054, 1162  # Policy Context Tool / Bedrock x (also their spine x)
+icon("tool", TX, R0 - 10, 48)
+label(TX, R0 + 34, ["Policy Context Tool", "Profile Rules only"], size=12.5)
+icon("bedrock", BX, R0 - 10, 48)
+label(BX, R0 + 34, ["Bedrock", "1 profile per role"], size=12.5)
+# Parent Router -> Policy Context Tool, and -> Bedrock over the top
+route([(458, R0 - 10), (TX - 26, R0 - 10)], color=C_POLICY)
+route([(990, R0 - 10), (990, 92), (BX, 92), (BX, R0 - 36)], color=C_MODEL)
+dot(990, R0 - 10, C_POLICY)
+tag(1096, 97, MODELS["parent"], fill=C_MODEL, size=11, weight=700)
+
+# Workers -> Bedrock (Authoring, Assessment, Remediation; Deployment uses no model)
+route([(BX, R3 - 14), (BX, 242)], color=C_MODEL)
+for r in (R1, R2, R3):
+    route([(WX + 28, r - 14), (BX, r - 14)], color=C_MODEL, end=False, halo=True)
+for r in (R1, R2):
+    dot(BX, r - 14, C_MODEL)
+# Assessment -> Policy Context Tool (approved Rules of the pinned Profile version)
+route([(WX + 28, R2 - 24), (TX, R2 - 24), (TX, 242)], color=C_POLICY, halo=True)
+
+# ================================================================ ⑤ deployment integration & customer
+group(1222, 400, 418, G2_BOTTOM - 400, "#0F766E", "INTEGRATION & CUSTOMER", "#F7FDFC")
+IX = 1330
+BW, BH = 196, 48
+icon("tool", IX, R2 - 6, 48)
+label(IX, R2 + 36, ["AWS Resource Tool", "read-only AssumeRole"], size=12.5)
+route([(WX + 28, R2 + 8), (IX - 28, R2 + 8)], halo=True)
+
+REPO_Y = (R3 + R4) / 2
+for cy, kind, title, sub in (
+    (R3, "github", "GitHub App", "branch · commit · PR"),
+    (REPO_Y, "repo", "Terraform Repo", "customer IaC"),
+    (R4, "actions", "GitHub Actions", "OIDC plan / apply"),
+):
+    box(IX - BW / 2, cy - BH / 2, BW, BH, "#9CA3AF", fill="#FFFFFF", r=8, sw=1.4)
+    icon(kind, IX - BW / 2 + 24, cy, 32)
+    text(IX - BW / 2 + 46, cy - 3, title, size=13, weight=700, anchor="start")
+    text(IX - BW / 2 + 46, cy + 13, sub, size=11, fill=MUTED, anchor="start")
+route([(IX, R3 + 24), (IX, REPO_Y - 25)])
+route([(IX, REPO_Y + 24), (IX, R4 - 25)])
+route([(WX + 28, R3 + 10), (IX - BW / 2, R3 + 10)], halo=True)
+route([(WX + 28, R4 + 10), (IX - BW / 2, R4 + 10)], start=True, halo=True)
+tag(1040, R4 + 2, "dispatch · re-read run", size=11.5)
+# Assessment reads the customer IaC (GET only) for the IAC perspective
+route(
+    [(WX + 28, R2 + 20), (1208, R2 + 20), (1208, REPO_Y), (IX - BW / 2, REPO_Y)],
+    color=READ,
+    dash="2 4",
+    sw=2.4,
+    halo=True,
+)
+tag(1166, R2 + 36, "IaC read", fill=READ, size=11, weight=700)
+
+# Actions -> EventBridge -> Apply Completion. The rule and Lambda are deployed; the apply
+# workflow does not publish the completion event yet (ci/terraform/terraform-apply.yml).
+icon("eventbridge", IX, R5, 44)
+text(IX + 30, R5 + 4, "EventBridge", size=13, weight=700, anchor="start")
+route([(IX, R4 + 24), (IX, R5 - 24)], color=ASYNC, dash="6 4")
+planned(IX + 10, (R4 + R5) / 2 + 6)
+route([(IX - 24, R5), (WX + 26, R5)], color=ASYNC, dash="6 4")
+tag(1080, R5 - 8, "apply completed", fill=ASYNC, size=11.5)
+
+# Customer workload: read-only via the Tool, written only by approved apply
+WL_X, WL_Y, WL_W, WL_H = 1465, R3 - 92, 160, 184
+WL_C = WL_X + WL_W / 2
+box(WL_X, WL_Y, WL_W, WL_H, "#6B7280", fill="#FFFFFF", dash="7 5", r=12, sw=1.6)
+text(WL_C, WL_Y + 24, "Customer Workload", size=13.5, weight=800)
+for j, (k, lab) in enumerate((("ec2", "EC2"), ("rds", "RDS"), ("alb", "ALB"), ("s3s", "S3"))):
+    x = WL_X + 42 + (j % 2) * 76
+    y = WL_Y + 66 + (j // 2) * 72
+    icon(k, x, y, 38)
+    text(x, y + 33, lab, size=12, weight=600)
+route([(IX + 26, R2 - 6), (WL_C, R2 - 6), (WL_C, WL_Y - 2)], color=READ, dash="2 4", sw=2.4)
+tag(1440, R2 - 14, "read-only", fill=READ, size=12, weight=700)
+route([(IX + BW / 2, R4), (WL_C, R4), (WL_C, WL_Y + WL_H + 2)], color=WRITE, sw=3)
+tag(1482, R4 - 8, "approved apply", fill=WRITE, size=12, weight=700)
+
+# ================================================================ state (left column under edge)
+# One connection from the workflow group: every Lambda keeps its own items here. Which step
+# reads/writes what is the DESIGN.md "Closed-loop flow" diagram.
+C_STATE = COL["dynamodb"]
+group(20, 520, 300, G2_BOTTOM - 520, C_STATE, "STATE", "#F5F9FF")
+text(108, 508, "· source of truth", size=13, weight=600, fill=C_STATE, anchor="start")
+for cy, kind, title, rows in (
+    (
+        578,
+        "dynamodb",
+        "DynamoDB",
+        [
+            "Job · revision · checkpoint · Outbox",
+            "Catalog (Rules) · Profiles",
+            "Findings · Remediation",
+            "Deployments · approvals",
+        ],
+    ),
+    (
+        728,
+        "s3",
+        "S3 Artifact bucket",
+        ["policy originals · normalized docs", "snapshots · patches · plans"],
+    ),
+):
+    icon(kind, 58, cy, 40)
+    text(90, cy - 10, title, size=13.5, weight=700, anchor="start")
+    for j, row in enumerate(rows):
+        text(90, cy + 7 + j * 16, row, size=12, fill=MUTED, anchor="start")
+diamond(80, 747, 4)
+text(170, 862, "read / written by the", size=12, fill=C_STATE, weight=600)
+text(170, 879, "Lambdas on the right", size=12, fill=C_STATE, weight=600)
+route([(322, 712), (343, 712)], color=C_STATE, sw=3, end=False)
+dot(322, 712, C_STATE)
+dot(343, 712, C_STATE)
+
+# ================================================================ legend (top right)
+group(1232, 82, 408, 176, MUTED, "LEGEND", "#FFFFFF")
+cols = (
+    (
+        1250,
+        [
+            (dict(color=SYNC), "sync call"),
+            (dict(color=C_MODEL), "Bedrock call"),
+            (dict(color=C_POLICY), "Policy Context Tool"),
+            (dict(color=ASYNC, dash="6 4"), "async message / event"),
+            (dict(color=DLQ_RED, dash="3 2", sw=1.4), "DLQ after 3 failures"),
+        ],
+    ),
+    (
+        1446,
+        [
+            (dict(color=READ, dash="2 4", sw=2.4), "read-only (customer)"),
+            (dict(color=WRITE, sw=3), "write (approved apply)"),
+            (None, "closed-loop step"),
+            ("planned", "planned, not deployed"),
+            ("dot", "lines join · gap = none"),
+        ],
+    ),
+)
+for x0, rows in cols:
+    for i, (style, desc) in enumerate(rows):
+        y = 116 + i * 30
+        if style is None:
+            step(x0 + 17, y - 4, 1, r=9)
+        elif style == "planned":
+            diamond(x0 + 17, y - 4)
+        elif style == "dot":
+            dot(x0 + 17, y - 4)
+        else:
+            route([(x0, y - 4), (x0 + 34, y - 4)], **style)
+        text(x0 + 44, y, desc, size=12.5, anchor="start")
+
+# ---------------------------------------------------------------- header + markers
+head = [
+    f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+    f'font-family="{FONT}">',
+    "<defs>",
+]
+for color, mid in MARK.items():
+    head.append(
         f'<marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
         f'markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" '
         f'fill="{color}"/></marker>'
     )
-add("</defs>")
-add(f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>')
-
-TOP, BOTTOM = 58, 905
-COLS = [
-    (15, 205, "#3B82F6", ["1. EDGE & API"]),
-    (260, 615, "#7C3AED", ["2. ASYNC WORKFLOW"]),
-    (905, 260, "#22A35A", ["3. STATE & TOOLS"]),
-    (1195, 330, "#14B8A6", ["4. DEPLOYMENT INTEGRATION", "+ CUSTOMER WORKLOAD"]),
-]
-for x, w, c, heads in COLS:
-    box(x, TOP, w, BOTTOM - TOP, c, sw=2)
-    for i, head in enumerate(heads):
-        y = 34 + i * 22 - (10 if len(heads) > 1 else 0)
-        text(x + w / 2, y, head, size=19, weight=700, fill="#1E3A8A")
-
-
-def label(cx, y, rows, size=14):
-    lines(cx, y, [(r, 500, INK) for r in rows], size=size, gap=size + 4)
-
-
-# ---------------------------------------------------------------- 1. edge & api
-C1 = 117
-icon("user", C1, 115)
-label(C1, 172, ["Customer User"])
-path(f"M{C1},184 L{C1},232")
-icon("react", C1, 272)
-label(C1, 328, ["React SPA", "(S3 + CloudFront)"])
-path(f"M{C1},370 L{C1},420")
-icon("cognito", C1, 456)
-label(C1, 512, ["Cognito JWT"])
-path(f"M{C1},524 L{C1},574")
-icon("apigw", C1, 610)
-label(C1, 666, ["API Gateway"])
-path(f"M{C1},678 L{C1},728")
-icon("lambda", C1, 764)
-label(C1, 820, ["API Lambda"])
-
-# ---------------------------------------------------------------- 2. async workflow
-# parent router (runs inside the API Lambda) + its tools
-icon("lambda", 330, 168, 60)
-lines(
-    372,
-    132,
-    [
-        ("Parent Router", 700, INK),
-        ("Natural-language routing", 400, INK),
-        ("+ Policy Q&A", 400, INK),
-        ("(in API Lambda,", 400, INK),
-        ("synchronous, max 30 s)", 400, INK),
-    ],
-    size=13.5,
-    gap=19,
-    anchor="start",
-)
-path("M612,168 L560,168")
-path("M612,118 L612,218", marker=None)
-path("M612,118 L648,118")
-path("M612,218 L648,218")
-icon("bedrock", 682, 118, 56)
-lines(
-    722,
-    114,
-    [("Policy Context", 700, INK), ("(Read-only)", 400, INK)],
-    size=14,
-    gap=20,
-    anchor="start",
-)
-icon("bedrock", 682, 218, 56)
-lines(
-    722, 214, [("Bedrock", 700, INK), ("Model Profiles", 400, INK)], size=14, gap=20, anchor="start"
-)
-add(
-    '<line x1="270" y1="262" x2="865" y2="262" stroke="#A78BFA" stroke-width="1.6" '
-    'stroke-dasharray="7 6"/>'
-)
-
-LANES = [
-    ("POLICY AUTHORING", "#0E7490", "#3B9FB5", "Policy Authoring"),
-    ("ASSESSMENT", "#1D4ED8", "#5B8DEF", "Assessment"),
-    ("REMEDIATION", "#15803D", "#5DBB78", "Remediation"),
-    ("DEPLOYMENT", "#C2410C", "#F0B35B", "Deployment"),
-]
-LX, LW, LH = 270, 585, 150
-QX, WX, DX = 400, 640, 800
-lane_cy = []
-for i, (name, ink, stroke, short) in enumerate(LANES):
-    y = 272 + i * (LH + 6)
-    box(LX, y, LW, LH, stroke, r=10, sw=1.6)
-    cy = y + 56
-    lane_cy.append(cy)
-    icon("sqs", QX, cy, 56)
-    label(QX, cy + 44, [short, "SQS Standard"], size=13)
-    path(f"M{QX + 34},{cy} L{WX - 38},{cy}")
-    icon("lambda", WX, cy, 56)
-    label(WX, cy + 44, [f"{short}", "Worker Lambda"], size=13)
-    icon("dlq", DX, cy - 4, 44)
-    label(DX, cy + 38, ["DLQ"], size=13)
-    red_y = cy - 36
-    path(
-        f"M{QX},{cy - 30} L{QX},{red_y} L{DX - 34},{red_y}",
-        stroke="#DC2626",
-        dash="4 3",
-        marker="arrowRed",
-        sw=1.4,
-    )
-    text((QX + DX) / 2, red_y - 6, "after 3 retryable failures only", size=12, fill="#DC2626")
-    text(LX + LW / 2, y + LH - 9, name, size=14, weight=700, fill=ink)
-
-# API Lambda -> queues
-BUS1 = 240
-path(f"M{C1 + 36},764 L{BUS1},764", marker=None)
-path(f"M{BUS1},{lane_cy[0]} L{BUS1},{lane_cy[3]}", marker=None)
-for cy in lane_cy:
-    path(f"M{BUS1},{cy} L{QX - 32},{cy}")
-
-# ---------------------------------------------------------------- 3. state & tools
-C3 = 1035
-BUS2 = 885
-for cy in lane_cy:
-    path(f"M{LX + LW},{cy} L{BUS2},{cy}", marker=None)
-path(f"M{BUS2},160 L{BUS2},{lane_cy[3]}", marker=None)
-icon("dynamodb", C3, 250, 68)
-label(C3, 306, ["DynamoDB", "(Job + checkpoint", "+ metadata)"])
-icon("s3", C3, 450, 68)
-label(C3, 506, ["S3", "(snapshots, reports,", "patches, plans)"])
-icon("tool", C3, 660, 60)
-label(C3, 712, ["AWS Resource Tool", "(Read-only)"])
-for ty, half in ((250, 36), (450, 36), (660, 32)):
-    path(f"M{BUS2},{ty} L{C3 - half - 4},{ty}")
-path(f"M{C3},746 L{C3},768")
-box(925, 772, 220, 118, "#9CA3AF", dash="7 5", r=10, sw=1.5)
-label(C3, 794, ["Customer Workload", "(Read-only)"], size=13.5)
-for j, (k, lab) in enumerate((("ec2", "EC2"), ("rds", "RDS"), ("alb", "ALB"), ("s3s", "S3"))):
-    x = 958 + j * 51
-    icon(k, x, 848, 32)
-    text(x, 882, lab, size=12, weight=500)
-
-# workers -> GitHub (PR, plan/apply dispatch)
-path(f"M{BUS2},160 L1236,160")
-
-# ---------------------------------------------------------------- 4. deployment integration
-C4 = 1360
-CW = 244
-for cy, kind, title, sub in (
-    (160, "github", "GitHub App", None),
-    (262, "repo", "Customer", "Terraform Repository"),
-    (370, "actions", "GitHub Actions", "CI / Plan / approved Apply"),
-):
-    box(C4 - CW / 2, cy - 34, CW, 68, "#9CA3AF", fill="#FFFFFF", r=8, sw=1.5)
-    icon(kind, C4 - CW / 2 + 34, cy, 42)
-    tx = C4 - CW / 2 + 66
-    if sub:
-        text(tx, cy - 4, title, size=14, weight=700, anchor="start")
-        text(tx, cy + 14, sub, size=11.5, fill=INK, anchor="start")
-    else:
-        text(tx, cy + 5, title, size=14, weight=700, anchor="start")
-path(f"M{C4},194 L{C4},226")
-path(f"M{C4},296 L{C4},334")
-path(f"M{C4 - 30},404 L{C4 - 30},468")
-lines(
-    C4 - 22,
-    432,
-    [("Apply completion", 400, INK), ("event", 400, INK)],
-    size=12.5,
-    gap=16,
-    anchor="start",
-)
-icon("eventbridge", C4 - 30, 500, 54)
-label(C4 - 30, 546, ["Amazon EventBridge"], size=13.5)
-path(f"M{C4 - 30},556 L{C4 - 30},584")
-icon("lambda", C4 - 30, 616, 54)
-label(C4 - 30, 662, ["Apply Completion Lambda"], size=13.5)
-
-# Apply Completion -> Deployment SQS
-ROUTE = 927
-path(
-    f"M{C4 - 58},616 L1180,616 L1180,{ROUTE} L330,{ROUTE} L330,{lane_cy[3] + 16} "
-    f"L{QX - 32},{lane_cy[3] + 16}"
-)
-text(760, ROUTE - 6, "Apply completed → Deployment SQS", size=12.5, fill=INK)
-
-# approved apply -> customer workload
-path(f"M{C4 + CW / 2},370 L1508,370 L1508,700 L{C4 + 60},700 L{C4 + 60},728")
-lines(1500, 690, [("Approved Apply", 500, INK)], size=13, anchor="end")
-box(1225, 732, 270, 158, "#9CA3AF", dash="7 5", r=10, sw=1.5)
-label(C4, 760, ["Customer Workload", "(Write access)"], size=13.5)
-for j, (k, lab) in enumerate((("ec2", "EC2"), ("rds", "RDS"), ("alb", "ALB"), ("s3s", "S3"))):
-    x = 1270 + j * 60
-    icon(k, x, 830, 36)
-    text(x, 868, lab, size=12, weight=500)
-
-# ---------------------------------------------------------------- legend
-LY = 948
-box(15, LY, 960, 66, "#D1D5DB", fill="#FFFFFF", r=10, sw=1.2)
-path(f"M38,{LY + 33} L82,{LY + 33}")
-lines(
-    94,
-    LY + 29,
-    [("Synchronous", 400, INK), ("(HTTP)", 400, INK)],
-    size=12.5,
-    gap=16,
-    anchor="start",
-)
-path(f"M220,{LY + 33} L264,{LY + 33}")
-lines(
-    276,
-    LY + 29,
-    [("Asynchronous", 400, INK), ("(Message/Events)", 400, INK)],
-    size=12.5,
-    gap=16,
-    anchor="start",
-)
-path(f"M430,{LY + 33} L474,{LY + 33}", stroke="#DC2626", dash="4 3", marker="arrowRed")
-lines(
-    486,
-    LY + 29,
-    [("DLQ (after 3 retryable", 400, INK), ("failures only)", 400, INK)],
-    size=12.5,
-    gap=16,
-    anchor="start",
-)
-box(660, LY + 18, 40, 30, "#9CA3AF", dash="6 4", r=6, sw=1.3)
-text(712, LY + 38, "Read-only access", size=12.5, anchor="start")
-box(840, LY + 18, 40, 30, "#9CA3AF", dash="6 4", r=6, sw=1.3)
-text(892, LY + 38, "Write access", size=12.5, anchor="start")
-
+head += ["</defs>", f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>']
+out[body_start:body_start] = head
 add("</svg>")
+
 DEFAULT = Path(__file__).resolve().parents[1] / "docs/design/architecture/architecture.svg"
 target = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT
 target.write_text("\n".join(out) + "\n", encoding="utf-8")

@@ -1,5 +1,7 @@
 # C4 Container
 
+그림: 요약본은 [README 구조 그림](../../../README.md#아키텍처-개요), 단계별 순서는 [DESIGN Closed-loop flow](../../DESIGN.md#closed-loop-flow), 배포 단위는 [C4-DEPLOYMENT](C4-DEPLOYMENT.md)다.
+
 - React SPA: S3 + CloudFront 정적 호스팅
 - Cognito: 사용자 인증 및 JWT 발급
 - API Gateway + API Lambda: JWT/RBAC, Domain API, Job/Outbox orchestration. 모든 라우트를 Lambda

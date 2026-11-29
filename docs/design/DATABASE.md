@@ -388,6 +388,21 @@ policy profile, and AWS Account selectors but never `customer_id`, `job_id`, tim
 revision, GSI, or TTL attributes. The Backend derives customer scope from the verified JWT,
 generates the Job ID, and owns `created_at`, `updated_at`, revision, and `expires_at`.
 
+## Runtime access by role
+
+[DESIGN Closed-loop flow](../DESIGN.md#closed-loop-flow)의 단계별 DynamoDB·S3 읽기·쓰기는 이 표의 범위 안에 있다. IAM은 Role 단위라 Domain API·Parent Router·Outbox Sweeper·Apply Completion이 `ApiRuntimeRole` 하나를, Assessment·Remediation·Deployment Worker가 `WorkflowRuntimeRole` 하나를 공유한다(`infrastructure/cloudformation/platform-foundation.yaml`). 같은 Role 안의 더 좁은 범위는 코드 경계다.
+
+| 역할 (Lambda, IAM Role) | DynamoDB | S3 Artifact 버킷 | 현재 배포와 차이 |
+| --- | --- | --- | --- |
+| Domain API (`ApiRuntimeFunction`, `ApiRuntimeRole`) | 읽기·쓰기(조건부 write·트랜잭션 포함). Job·Outbox를 함께 기록 | `customers/*` 읽기·쓰기, `customers/*/policy-sources/*` 삭제(정책 원문·정규화본) | 없음 |
+| Parent Router (같은 Lambda) | Policy Context(승인된 Rule·Profile) 읽기만. Job을 만들지 않는다 | 사용하지 않음 | 없음(IAM은 Domain API와 같다) |
+| Outbox Sweeper (`OutboxSweeperFunction`, `ApiRuntimeRole`) | `PENDING` Outbox 항목 조회와 전송 상태 갱신만 | 사용하지 않음 | 없음 |
+| Apply Completion (`ApplyCompletionFunction`, `ApiRuntimeRole`) | `DEPLOYMENT#…#EVENT#{run_id}` 검증 좌표 조건부 write 하나([완료 Event 경계](#완료-event-경계-ad-공유-계약-adr-0019-7)) | 사용하지 않음 | 없음 |
+| Policy Authoring Worker (`PolicyAuthoringRuntimeRole`) | 읽기·쓰기(추출 요청·결과 항목, 결정적 key) | `customers/*` 읽기만 | 없음 |
+| Assessment·Remediation·Deployment Worker (`WorkflowRuntimeRole`) | 읽기·쓰기(Job revision·checkpoint 조건부 갱신) | 목표: 각자의 Artifact(`TERRAFORM_SNAPSHOT`·`AWS_SNAPSHOT`·`REMEDIATION_PATCH`·`TERRAFORM_PLAN`)를 쓴다 | **미배포**: `WorkflowRuntimeRole`에 S3 권한이 없다. 부여할 때는 아래 tenant 경계(ADR-0014)를 따른다 |
+
+대부분의 기록은 조건부·불변 write라 재시도나 중복 전달이 기존 항목을 덮어쓰지 않는다(위 [Consistency, state, and retention](#consistency-state-and-retention)).
+
 ## Security and tenant isolation
 
 - The Backend derives `customer_id` and allowed repository/account scope from verified JWT claims; callers cannot select an arbitrary partition key.
