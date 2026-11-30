@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="770" viewBox="0 0 1100 770" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="800" viewBox="0 0 1100 800" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <defs>
 <marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
 <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
 <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#EA580C"/></marker>
 </defs>
-<rect width="1100" height="770" fill="#FFFFFF"/>
+<rect width="1100" height="800" fill="#FFFFFF"/>
 <rect x="20" y="60" width="300" height="600" rx="16" fill="#F8F9FA" stroke="#24292F" stroke-width="2"/>
 <text x="36" y="48" font-size="19" font-weight="800" fill="#24292F" text-anchor="start">GITHUB</text>
 <rect x="35.0" y="98.0" width="270" height="64" rx="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.4"/>
@@ -57,24 +57,23 @@
 <rect x="470" y="60" width="610" height="600" rx="16" fill="#FAFAFA" stroke="#232F3E" stroke-width="2"/>
 <text x="486" y="48" font-size="19" font-weight="800" fill="#232F3E" text-anchor="start">AWS ACCOUNT · sandbox</text>
 <rect x="490" y="92" width="390" height="240" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="1.4" stroke-dasharray="6 4"/>
-<rect x="498.0" y="100.0" width="20" height="20" rx="3.2" fill="#E7157B"/>
-<g transform="translate(498.0,100.0) scale(0.2)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M50,20 L80,35 L50,50 L20,35 Z"/><path d="M20,50 L50,65 L80,50 M20,65 L50,80 L80,65"/>
-</g>
-<text x="524" y="115" font-size="12.5" font-weight="700" fill="#E7157B" text-anchor="start">stack *-bootstrap</text>
+<circle cx="510" cy="113" r="11" fill="#111827"/>
+<text x="510" y="117.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="528" y="118" font-size="13.5" font-weight="800" fill="#E7157B" text-anchor="start">bootstrap</text>
+<text x="528" y="134" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start">stack *-bootstrap</text>
 <rect x="541.0" y="216.0" width="48" height="48" rx="7.68" fill="#DD344C"/>
 <g transform="translate(541.0,216.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <rect x="24" y="24" width="52" height="56" rx="6"/><path d="M42,24 L42,16 L58,16 L58,24"/><circle cx="50" cy="45" r="9"/><path d="M34,70 C34,58 66,58 66,70"/>
 </g>
 <text x="565" y="284" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">GitHub deploy Role</text>
 <text x="565" y="299" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">trust: Env platform-*</text>
-<rect x="544.0" y="137.0" width="42" height="42" rx="6.72" fill="#7AA116"/>
-<g transform="translate(544.0,137.0) scale(0.42)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="544.0" y="145.0" width="42" height="42" rx="6.72" fill="#7AA116"/>
+<g transform="translate(544.0,145.0) scale(0.42)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
 </g>
-<text x="597" y="154" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">Lambda code bucket</text>
-<text x="597" y="169" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">immutable package</text>
-<path d="M565,214 L565,181" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<text x="597" y="162" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">Lambda code bucket</text>
+<text x="597" y="177" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">immutable package</text>
+<path d="M565,214 L565,189" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <rect x="516.04" y="193" width="44.96" height="16" fill="#FFFFFF"/>
 <text x="557" y="204" font-size="11" font-weight="500" fill="#4B5563" text-anchor="end">upload</text>
 <rect x="766.0" y="216.0" width="48" height="48" rx="7.68" fill="#DD344C"/>
@@ -90,18 +89,19 @@
 <g transform="translate(964.0,214.0) scale(0.52)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <path d="M50,20 L80,35 L50,50 L20,35 Z"/><path d="M20,50 L50,65 L80,50 M20,65 L50,80 L80,65"/>
 </g>
-<text x="990" y="286" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">stack *-foundation</text>
-<text x="990" y="301" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">platform runtime</text>
-<text x="990" y="316" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">→ figure 2</text>
+<circle cx="952" cy="210" r="11" fill="#111827"/>
+<text x="952" y="214.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="990" y="286" font-size="12" font-weight="800" fill="#E7157B" text-anchor="middle">foundation</text>
+<text x="990" y="301" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">stack *-foundation</text>
+<text x="990" y="316" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">platform · figure 2</text>
 <path d="M816,240 L962,240" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <rect x="843.8" y="221" width="100.4" height="16" fill="#FFFFFF"/>
 <text x="894.0" y="232" font-size="11" font-weight="500" fill="#4B5563" text-anchor="middle">create · update</text>
-<rect x="490" y="380" width="400" height="262" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="1.4" stroke-dasharray="6 4"/>
-<rect x="498.0" y="388.0" width="20" height="20" rx="3.2" fill="#E7157B"/>
-<g transform="translate(498.0,388.0) scale(0.2)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M50,20 L80,35 L50,50 L20,35 Z"/><path d="M20,50 L50,65 L80,50 M20,65 L50,80 L80,65"/>
-</g>
-<text x="524" y="403" font-size="12.5" font-weight="700" fill="#E7157B" text-anchor="start">stacks *-workload-*</text>
+<rect x="490" y="366" width="400" height="276" rx="10" fill="#FFFFFF" stroke="#E7157B" stroke-width="1.4" stroke-dasharray="6 4"/>
+<circle cx="510" cy="387" r="11" fill="#111827"/>
+<text x="510" y="391.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="528" y="392" font-size="13.5" font-weight="800" fill="#E7157B" text-anchor="start">onboarding</text>
+<text x="528" y="408" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start">stacks *-workload-onboarding · *-workload-policy</text>
 <rect x="566.0" y="446.0" width="48" height="48" rx="7.68" fill="#DD344C"/>
 <g transform="translate(566.0,446.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <rect x="24" y="24" width="52" height="56" rx="6"/><path d="M42,24 L42,16 L58,16 L58,24"/><circle cx="50" cy="45" r="9"/><path d="M34,70 C34,58 66,58 66,70"/>
@@ -152,9 +152,11 @@
 <ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
 </g>
 <text x="1028.75" y="619.25" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">S3</text>
-<path d="M590,444 L590,416 L992,416 L992,430" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#m1)"/>
-<rect x="709.0" y="411" width="162.00000000000003" height="16" fill="#FFFFFF"/>
-<text x="790" y="422" font-size="11" font-weight="700" fill="#16A34A" text-anchor="middle">plan: Describe / Get only</text>
+<circle cx="924" cy="436" r="11" fill="#111827"/>
+<text x="924" y="440.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">4</text>
+<path d="M590,444 L590,424 L992,424 L992,430" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#m1)"/>
+<rect x="709.0" y="419" width="162.00000000000003" height="16" fill="#FFFFFF"/>
+<text x="790" y="430" font-size="11" font-weight="700" fill="#16A34A" text-anchor="middle">plan: Describe / Get only</text>
 <path d="M616,578 L918,578" fill="none" stroke="#EA580C" stroke-width="3" stroke-linejoin="round" marker-end="url(#m2)"/>
 <rect x="685.52" y="589" width="198.96" height="16" fill="#FFFFFF"/>
 <text x="785" y="600" font-size="11" font-weight="700" fill="#EA580C" text-anchor="middle">approved apply · the only write</text>
@@ -170,16 +172,19 @@
 <circle cx="333" cy="538" r="9" fill="#B45309" stroke="#FFFFFF" stroke-width="2"/>
 <circle cx="333" cy="535.4" r="2.6" fill="#FFFFFF"/>
 <path d="M328.4,543 C328.4,538.6 337.6,538.6 337.6,543 Z" fill="#FFFFFF"/>
-<rect x="20" y="700" width="1066" height="52" rx="16" fill="#FFFFFF" stroke="#4B5563" stroke-width="2"/>
+<rect x="20" y="700" width="1068" height="80" rx="16" fill="#FFFFFF" stroke="#4B5563" stroke-width="2"/>
 <text x="36" y="688" font-size="19" font-weight="800" fill="#4B5563" text-anchor="start">LEGEND</text>
 <path d="M38,728 L72,728" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <text x="82" y="732" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">OIDC token → AssumeRole · call</text>
-<path d="M300,728 L334,728" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#m1)"/>
-<text x="344" y="732" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">read-only (customer)</text>
-<path d="M562,728 L596,728" fill="none" stroke="#EA580C" stroke-width="3" stroke-linejoin="round" marker-end="url(#m2)"/>
-<text x="606" y="732" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">write (approved apply)</text>
-<circle cx="841" cy="728" r="9" fill="#B45309" stroke="#FFFFFF" stroke-width="2"/>
-<circle cx="841" cy="725.4" r="2.6" fill="#FFFFFF"/>
-<path d="M836.4,733 C836.4,728.6 845.6,728.6 845.6,733 Z" fill="#FFFFFF"/>
-<text x="868" y="732" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">Environment required reviewers</text>
+<path d="M38,756 L72,756" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#m1)"/>
+<text x="82" y="760" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">read-only (customer)</text>
+<path d="M388,728 L422,728" fill="none" stroke="#EA580C" stroke-width="3" stroke-linejoin="round" marker-end="url(#m2)"/>
+<text x="432" y="732" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">write (approved apply)</text>
+<circle cx="405" cy="756" r="9" fill="#B45309" stroke="#FFFFFF" stroke-width="2"/>
+<circle cx="405" cy="753.4" r="2.6" fill="#FFFFFF"/>
+<path d="M400.4,761 C400.4,756.6 409.6,756.6 409.6,761 Z" fill="#FFFFFF"/>
+<text x="432" y="760" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">Environment required reviewers</text>
+<circle cx="755" cy="728" r="9" fill="#111827"/>
+<text x="755" y="732.5" font-size="10.35" font-weight="800" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="782" y="732" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">order: 1–3 bootstrap script, 4 apply</text>
 </svg>

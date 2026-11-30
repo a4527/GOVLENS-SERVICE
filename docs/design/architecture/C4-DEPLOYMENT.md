@@ -8,6 +8,7 @@
 
 ![배포 경로: GitHub Environment 승인 → OIDC → IAM Role → 스택](deployment-path.svg)
 
+- 번호는 구성 순서다. 1–3은 `scripts/sandbox-bootstrap.sh`의 `platform`·`foundation`·`customer` 단계이고, 4는 고객 Terraform의 승인된 apply가 만드는 실제 리소스다. 3 onboarding은 고객 Terraform이 돌기 위한 준비물(state·Role)이고 4 workload 자체는 아니다.
 - 플랫폼은 GOVLENS-SERVICE의 `platform-*` Environment 승인 → OIDC → deploy Role → CloudFormation execution Role 경로로만 바뀐다.
 - 고객 workload는 GOVLENS-CUSTOMER의 `workload-*` Environment에서 도는 apply workflow(terraform-apply Role)만 바꾼다. 플랫폼 Worker는 이 Role을 직접 쓰지 않고 workflow를 dispatch한다.
 - sandbox의 OIDC provider는 다른 개인 프로젝트의 Terraform이 관리한다. 그 프로젝트를 destroy하기 전에 provider를 그쪽 state에서 빼야 한다([2026-11-27 worklog](../../worklogs/2026-11-27.md)).
