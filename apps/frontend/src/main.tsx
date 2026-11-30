@@ -1215,7 +1215,7 @@ function UsersPanel({ session }: { session: Session }) {
   return <div className="panel">
     <div className="card">
       <h2>사용자 등록</h2>
-      <p className="hint">고객(kosa-sandbox) 스코프의 사용자를 생성합니다. 이메일은 소문자로 저장됩니다. 임시 비밀번호는 8자 이상 + 대문자·소문자·숫자·기호 각 1개 이상 — 이 값이 그대로 로그인 비밀번호가 됩니다. 정책 Profile은 사용자에게 지정하지 않고, 평가할 때 게시된 Profile 중에서 고릅니다.</p>
+      <p className="hint">내 고객 스코프의 사용자를 생성합니다. 이메일은 소문자로 저장됩니다. 임시 비밀번호는 8자 이상 + 대문자·소문자·숫자·기호 각 1개 이상 — 이 값이 그대로 로그인 비밀번호가 됩니다. 정책 Profile은 사용자에게 지정하지 않고, 평가할 때 게시된 Profile 중에서 고릅니다.</p>
       <div className="row">
         <label style={{ flex: 2 }}>이메일<input value={email} onChange={e => setEmail(e.target.value)} placeholder="user@example.com" /></label>
         <label style={{ flex: 1 }}>역할<select value={role} onChange={e => setRole(e.target.value)}><option>User</option><option>Admin</option></select></label>
