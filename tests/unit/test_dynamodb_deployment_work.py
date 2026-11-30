@@ -209,6 +209,42 @@ class DeploymentWorkRepositoryTest(unittest.TestCase):
         self.assertEqual(work.run_reference.deployment_id, DEPLOYMENT_ID)
         self.assertEqual(work.run_reference.repository_id, REPOSITORY_ID)
 
+    def _verified_run_table(self, *, verification_assessment_id):
+        record = _deployment_item(with_plan=True)
+        record["verification_assessment_id"] = verification_assessment_id
+        event = {**_pending_event_item("run-apply-42"), "status": "VERIFIED"}
+        return FakeTable(
+            job=_job_item(revision=2),
+            items={
+                (f"CUSTOMER#{CUSTOMER_ID}", f"DEPLOYMENT#{DEPLOYMENT_ID}"): record,
+                (
+                    f"CUSTOMER#{CUSTOMER_ID}",
+                    f"DEPLOYMENT#{DEPLOYMENT_ID}#APPROVAL#approval-{DEPLOYMENT_ID}",
+                ): _approval_item(),
+                (
+                    f"CUSTOMER#{CUSTOMER_ID}",
+                    f"REMEDIATION#{REMEDIATION_ID}",
+                ): _remediation_item(),
+            },
+            events=[event],
+        )
+
+    def test_a_verified_run_resumes_while_verification_has_not_started(self) -> None:
+        """Run 확정 뒤 검증 Assessment 시작만 실패한 재시도는 그 run으로 이어간다."""
+        repo = DynamoDbDeploymentWorkRepository(
+            self._verified_run_table(verification_assessment_id=None), aws_account_id_for=_resolver
+        )
+        work = repo.get_work(job_id=JOB_ID, expected_revision=2)
+        self.assertEqual(work.run_reference.run_id, "run-apply-42")
+
+    def test_a_verified_run_is_not_reused_once_verification_started(self) -> None:
+        repo = DynamoDbDeploymentWorkRepository(
+            self._verified_run_table(verification_assessment_id="asm-verify-1"),
+            aws_account_id_for=_resolver,
+        )
+        work = repo.get_work(job_id=JOB_ID, expected_revision=2)
+        self.assertIsNone(work.run_reference)
+
     def test_fails_closed_on_multiple_pending_events(self) -> None:
         table = FakeTable(
             job=_job_item(revision=2),
