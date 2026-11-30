@@ -25,9 +25,9 @@ only AWS identifiers needed by `Deploy Platform Foundation`; see
 `cloudformation/workload-onboarding.yaml` turns the manual checklist in
 `docs/RUNBOOK.md` (§6) into one customer-operated stack per Terraform
 workload repository: a retained, versioned, TLS-only state bucket and lock table, Plan and Apply
-OIDC roles that each trust one exact protected Environment subject, and the cross-account read
-role that the platform Worker assumes with the External ID the platform generated and passes in as
-the NoEcho `ReadRoleExternalId` parameter (ADR-0028).
+OIDC roles that each trust one exact protected Environment subject, and the read role that only
+the platform Worker role may assume. There is no External ID: the platform runs in the customer's
+own account and assumes only the Role ARNs its configuration lists (DEC-0034).
 It grants no workload permissions: the customer attaches its own managed policies through
 `PlanWorkloadPolicyArns`/`ApplyWorkloadPolicyArns` (the demo repository ships
 `onboarding/workload-policy.yaml`). The Worker role must exist first, so deploy it after the

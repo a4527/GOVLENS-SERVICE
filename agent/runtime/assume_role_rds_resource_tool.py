@@ -69,7 +69,6 @@ class AssumeRoleRdsResourceTool(AwsResourceTool):
         customer_id: str,
         aws_account_id: str,
         role_arn: str,
-        external_id: str,
         sts: object,
         rds_client_factory: Callable[[Mapping[str, str]], RdsClient],
         ec2_client_factory: Callable[[Mapping[str, str]], Ec2SecurityGroupClient],
@@ -83,9 +82,7 @@ class AssumeRoleRdsResourceTool(AwsResourceTool):
         self._customer_id, self._aws_account_id = customer_id, aws_account_id
         self._rds_client_factory = rds_client_factory
         self._ec2_client_factory = ec2_client_factory
-        self._session = AssumeRoleReadSession(
-            role_arn=role_arn, external_id=external_id, sts=sts, clock=clock
-        )
+        self._session = AssumeRoleReadSession(role_arn=role_arn, sts=sts, clock=clock)
 
     def read_resource(self, query: AwsResourceQuery) -> AwsResourceView:
         query = require_read_operation(query, AwsResourceOperation.READ_RESOURCE)

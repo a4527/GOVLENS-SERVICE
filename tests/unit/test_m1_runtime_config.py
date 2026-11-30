@@ -31,7 +31,6 @@ TARGET = {
     "github_token_secret_id": "github-token",
     "aws_account_id": "123456789012",
     "aws_read_role_arn": "arn:aws:iam::123456789012:role/Read",
-    "aws_external_id_secret_id": "external-id",
     "s3_bucket_id": "customer-test-bucket",
 }
 
@@ -379,7 +378,7 @@ class ActualResourceToolWiringTest(unittest.TestCase):
             ]
         )
 
-        tool = _actual_resource_tool(boto3, target=target, external_id="external")
+        tool = _actual_resource_tool(boto3, target=target)
 
         self.assertEqual(
             tool.resource_types,
@@ -400,7 +399,7 @@ class ActualResourceToolWiringTest(unittest.TestCase):
             resource_types = ("AWS::DynamoDB::Table",)
 
         with self.assertRaisesRegex(RuntimeError, "no Actual read adapter exists"):
-            _actual_resource_tool(boto3, target=Unbuildable(), external_id="external")
+            _actual_resource_tool(boto3, target=Unbuildable())
 
     def test_a_type_the_deployment_did_not_declare_is_not_readable(self) -> None:
         boto3 = FakeBoto3()
@@ -408,7 +407,7 @@ class ActualResourceToolWiringTest(unittest.TestCase):
             [{"resource_type": "AWS::S3::Bucket", "resource_id": "customer-test-bucket"}]
         )
 
-        tool = _actual_resource_tool(boto3, target=target, external_id="external")
+        tool = _actual_resource_tool(boto3, target=target)
 
         self.assertTrue(tool.supports("AWS::S3::Bucket"))
         self.assertFalse(tool.supports("AWS::RDS::DBInstance"))

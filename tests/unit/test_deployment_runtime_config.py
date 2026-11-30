@@ -15,7 +15,6 @@ TARGET = {
     "github_token_secret_id": "github-token",
     "aws_account_id": "123456789012",
     "aws_read_role_arn": "arn:aws:iam::123456789012:role/Read",
-    "aws_external_id_secret_id": "external-id",
     "resource_types": ["AWS::S3::Bucket"],
 }
 
@@ -47,10 +46,11 @@ class DeploymentRuntimeConfigurationTest(unittest.TestCase):
         with self.assertRaises(DeploymentRuntimeConfigurationError):
             DeploymentRuntimeConfiguration.from_json(json.dumps([empty]))
 
-    def test_rejects_overlapping_secret_roles(self) -> None:
-        overlapping = {**TARGET, "aws_external_id_secret_id": "github-token"}
+    def test_rejects_a_leftover_external_id_field(self) -> None:
+        # DEC-0034: the field is gone; a configuration still carrying it is stale, not ignored.
+        stale = {**TARGET, "aws_external_id_secret_id": "external-id"}
         with self.assertRaises(DeploymentRuntimeConfigurationError):
-            DeploymentRuntimeConfiguration.from_json(json.dumps([overlapping]))
+            DeploymentRuntimeConfiguration.from_json(json.dumps([stale]))
 
     def test_rejects_duplicate_target_scope(self) -> None:
         with self.assertRaises(DeploymentRuntimeConfigurationError):

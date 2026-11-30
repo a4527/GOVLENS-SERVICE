@@ -87,8 +87,8 @@ type GraphNodeId = "parent" | "policy_qa" | "assessment" | "remediation" | "depl
 type QueueJob = { id: string; label: string; queue: string; state: LightState; meta?: string };
 type PipelineStep = { key: string; label: string; state: LightState };
 type RepoScope = { repository_id: string; github_repository?: string; aws_account_id?: string };
-type Observer = { nodeStates: Partial<Record<GraphNodeId, LightState>>; jobs: QueueJob[]; pipeline: PipelineStep[] | null; repos: RepoScope[]; userProfiles: { email: string; profile: string | null; profiles?: string[] }[] };
-const OBS_DEFAULT: Observer = { nodeStates: {}, jobs: [], pipeline: null, repos: [], userProfiles: [] };
+type Observer = { nodeStates: Partial<Record<GraphNodeId, LightState>>; jobs: QueueJob[]; pipeline: PipelineStep[] | null; repos: RepoScope[] };
+const OBS_DEFAULT: Observer = { nodeStates: {}, jobs: [], pipeline: null, repos: [] };
 
 function useObserver() {
   const [obs, setObs] = useState<Observer>(OBS_DEFAULT);
@@ -102,7 +102,6 @@ function useObserver() {
     setPipeline(steps: PipelineStep[] | null) { setObs(o => ({ ...o, pipeline: steps })); },
     patchPipeline(key: string, state: LightState) { setObs(o => o.pipeline ? { ...o, pipeline: o.pipeline.map(s => s.key === key ? { ...s, state } : s) } : o); },
     setRepos(repos: RepoScope[]) { setObs(o => ({ ...o, repos })); },
-    setUserProfiles(userProfiles: { email: string; profile: string | null; profiles?: string[] }[]) { setObs(o => ({ ...o, userProfiles })); },
   }), []);
   return { obs, ...api };
 }
@@ -123,7 +122,7 @@ async function startLogin() {
   // prompt=login forces the Hosted UI to re-authenticate every time instead of silently reusing
   // its session cookie. Without it, clicking "일반 사용자로 로그인" after an admin session just
   // lands back in the same account, so a role switch is impossible without a full logout.
-  const q = new URLSearchParams({ client_id: COGNITO_CLIENT_ID, response_type: "code", scope: "openid email profile", redirect_uri: REDIRECT_URI, state, prompt: "login", code_challenge_method: "S256", code_challenge: await sha256(verifier) });
+  const q = new URLSearchParams({ client_id: COGNITO_CLIENT_ID, response_type: "code", scope: "openid email", redirect_uri: REDIRECT_URI, state, prompt: "login", code_challenge_method: "S256", code_challenge: await sha256(verifier) });
   window.location.assign(`https://${COGNITO_DOMAIN}/oauth2/authorize?${q}`);
 }
 /* Hosted UI keeps its own session cookie. Without ending it, "log in as someone else" silently
@@ -146,15 +145,7 @@ function passwordProblems(pw: string): string[] {
   if (!/[\^$*.\[\]{}()?"!@#%&/\\,><':;|_~`=+\-]/.test(pw)) out.push("기호");
   return out;
 }
-/* `profiles`는 관리자가 지정한 Policy Profile 전부(쉼표 목록을 token에서 읽음). `profile`은 그 첫 값 —
- * 하나만 알던 코드와의 호환용이다. */
-type Session = { accessToken: string; email: string; groups: string[]; sub: string; customerId: string | null; profile: string | null; profiles: string[] };
-function splitProfiles(value: unknown): string[] {
-  if (typeof value !== "string") return [];
-  const out: string[] = [];
-  for (const part of value.split(",")) { const item = part.trim(); if (item && !out.includes(item)) out.push(item); }
-  return out;
-}
+type Session = { accessToken: string; email: string; groups: string[]; sub: string; customerId: string | null };
 function decodeJwt(token: string): Record<string, unknown> {
   const json = atob(token.split(".")[1].replaceAll("-", "+").replaceAll("_", "/"));
   return JSON.parse(decodeURIComponent(escape(json)));
@@ -175,8 +166,7 @@ async function exchangeCallback(): Promise<Session | null> {
   history.replaceState({}, "", window.location.pathname);
   const claims = decodeJwt(tok.id_token);
   const groups = Array.isArray(claims["cognito:groups"]) ? (claims["cognito:groups"] as string[]) : [];
-  const profiles = splitProfiles(claims["profile"]);
-  return { accessToken: tok.access_token, email: String(claims["email"] ?? ""), groups, sub: String(claims["sub"] ?? ""), customerId: (claims["custom:customer_id"] as string) ?? null, profile: profiles[0] ?? null, profiles };
+  return { accessToken: tok.access_token, email: String(claims["email"] ?? ""), groups, sub: String(claims["sub"] ?? ""), customerId: (claims["custom:customer_id"] as string) ?? null };
 }
 
 /* =========================================================================
@@ -296,13 +286,6 @@ async function fetchAllCandidateResults(token: string, sourceId: string, sourceV
   return { ...first, candidates, unsupported, rejected, cursor: null };
 }
 
-/* per-user profile assignment + known profiles (client-side for the demo) */
-const profKey = "gov.knownProfiles";
-/* Per-user profile assignment now lives on the Cognito `profile` attribute (backend). Only the
- * published-profile list is kept client-side because there is no list-profiles API yet. */
-function loadProfiles(): string[] { try { return JSON.parse(localStorage.getItem(profKey) ?? "[]"); } catch { return []; } }
-function addProfile(id: string) { const p = new Set(loadProfiles()); p.add(id); localStorage.setItem(profKey, JSON.stringify([...p])); }
-
 /* =========================================================================
  * Left observability panel
  * =======================================================================*/
@@ -345,10 +328,6 @@ function ObserverPanel({ obs }: { obs: Observer }) {
           </div>
         </div>)}</div>}
 
-    <div className="obs-title">사용자 · 지정 Profile</div>
-    {obs.userProfiles.length === 0
-      ? <div className="obs-empty">등록된 사용자가 없습니다.</div>
-      : obs.userProfiles.map(u => <div key={u.email} className="queue-item"><span className={`light ${(u.profiles?.length ?? (u.profile ? 1 : 0)) ? "done" : "pending"}`} /><span className="q-label">{u.email}</span><span className="q-meta">{(u.profiles && u.profiles.length ? u.profiles : (u.profile ? [u.profile] : [])).join(", ") || "미지정"}</span></div>)}
   </aside>;
 }
 
@@ -360,8 +339,8 @@ function Login({ error }: { error: string | null }) {
     <h1>Cloud Governance Console</h1>
     <p>역할을 선택해 로그인하세요. 실제 권한은 로그인 후 토큰의 그룹으로 결정됩니다.</p>
     <div className="role-btns">
-      <button className="role-btn" onClick={() => void startLogin()}><span className="r-title">관리자로 로그인</span><span className="r-desc">문서 업로드 · Profile 생성 · 사용자별 Profile 지정 · 평가/조치/배포</span></button>
-      <button className="role-btn" onClick={() => void startLogin()}><span className="r-title">일반 사용자로 로그인</span><span className="r-desc">챗봇으로 평가 요청 · 지정된 Profile 확인 · Finding 검토</span></button>
+      <button className="role-btn" onClick={() => void startLogin()}><span className="r-title">관리자로 로그인</span><span className="r-desc">문서 업로드 · Profile 게시 · 사용자 관리 · 배포 승인</span></button>
+      <button className="role-btn" onClick={() => void startLogin()}><span className="r-title">일반 사용자로 로그인</span><span className="r-desc">챗봇으로 평가 요청 · Profile 선택 · Finding 검토</span></button>
     </div>
     {error && <p className="alert" style={{ marginTop: 16 }}>{error}</p>}
     <p className="hint" style={{ marginTop: 14 }}>
@@ -624,7 +603,7 @@ function Chat({ session, obs, profileId, assessmentId, completedAssessmentId, on
     }
     const policyProfileId = profileId ?? (sel.policy_profile_id as string | undefined);
     if (!policyProfileId) {
-      setTurns(t => [...t, { role: "bot", text: "지정된 정책 Profile이 없습니다. 관리자에게 Profile 지정을 요청하세요." }]);
+      setTurns(t => [...t, { role: "bot", text: "정책 Profile을 선택하세요(상단 Profile). 게시된 Profile이 없으면 관리자에게 게시를 요청하세요." }]);
       return;
     }
     obs.resetNodes({ assessment: "active" });
@@ -1046,12 +1025,11 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
       };
       if (baseline) body.baseline = { policy_profile_id: baseline.policy_profile_id, version: baseline.version };
       await api("/policy-profiles", session.accessToken, { method: "POST", body: JSON.stringify(body) });
-      addProfile(profileId.trim());
       const parts = [
         bySource.size > 0 ? `사내 문서 ${bySource.size}건의 승인 Rule` : null,
         baseline ? `기준선 ${baseline.policy_profile_id}@${baseline.version} (Rule ${baseline.rule_count}개)` : null,
       ].filter(Boolean);
-      setNotice(`Profile '${profileId.trim()}' 게시 완료 — ${parts.join(" + ")}. 준비도는 정책 원본별로 따로 표시됩니다. '사용자 관리'에서 지정하세요.`);
+      setNotice(`Profile '${profileId.trim()}' 게시 완료 — ${parts.join(" + ")}. 준비도는 정책 원본별로 따로 표시됩니다.`);
       setCart([]);
       await refreshProfiles();
     } catch (e) {
@@ -1064,7 +1042,7 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
 
   async function retireProfile(p: PublishedProfile) {
     setError(null); setNotice(null);
-    if (!confirm(`Profile '${p.policy_profile_id}'를 삭제(retire)할까요? 목록과 사용자 지정에서 빠지고 새 평가에 쓸 수 없게 됩니다. 이미 실행된 평가가 고정한 판본 기록은 보고서를 위해 남습니다.`)) return;
+    if (!confirm(`Profile '${p.policy_profile_id}'를 삭제(retire)할까요? 목록에서 빠지고 새 평가에 쓸 수 없게 됩니다. 이미 실행된 평가가 고정한 판본 기록은 보고서를 위해 남습니다.`)) return;
     try {
       await api(`/policy-profiles/${enc(p.policy_profile_id)}`, session.accessToken, { method: "DELETE" });
       setNotice(`Profile 삭제됨: ${p.policy_profile_id}`);
@@ -1178,7 +1156,7 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
 
     <div className="card">
       <h2>Profile 목록 ({published.length})</h2>
-      <p className="hint">삭제는 retire입니다 — 목록과 사용자 지정에서 빠지고 새 평가에 쓸 수 없게 됩니다. 이미 실행된 평가가 고정한 판본 기록은 보고서를 위해 남습니다. 문서를 지우려면 그 문서를 참조하는 Profile을 먼저 여기서 삭제하세요.</p>
+      <p className="hint">삭제는 retire입니다 — 목록에서 빠지고 새 평가에 쓸 수 없게 됩니다. 이미 실행된 평가가 고정한 판본 기록은 보고서를 위해 남습니다. 문서를 지우려면 그 문서를 참조하는 Profile을 먼저 여기서 삭제하세요.</p>
       {published.length === 0 ? <p className="obs-empty">게시된 Profile이 없습니다.</p>
         : <table><thead><tr><th>Profile</th><th>버전</th><th>Rule</th><th>원본</th><th>게시</th><th></th></tr></thead>
           <tbody>{published.map(p => <tr key={p.policy_profile_id}>
@@ -1194,28 +1172,20 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
 }
 
 /* =========================================================================
- * Admin: user registration, list, and per-user profile assignment (backend)
+ * Admin: user registration, list, and deletion (backend)
  * =======================================================================*/
-function UsersPanel({ session, obs }: { session: Session; obs: ObserverApi }) {
-  type User = { username: string; email: string; customer_id: string; profile: string | null; profiles?: string[]; status: string; enabled: boolean };
+function UsersPanel({ session }: { session: Session }) {
+  type User = { username: string; email: string; customer_id: string; status: string; enabled: boolean };
   const [users, setUsers] = useState<User[]>([]);
-  // 지정 가능한 Profile은 게시된 것 전부다. 이 브라우저에서 게시한 것(loadProfiles)은 그 부분집합이라
-  // 백엔드 목록을 못 읽을 때의 대체로만 쓴다.
-  const [profiles, setProfiles] = useState<string[]>(loadProfiles());
-  const assigned = (u: User) => u.profiles && u.profiles.length ? u.profiles : (u.profile ? [u.profile] : []);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("User");
   const [pw, setPw] = useState("");
-  const [assignEmail, setAssignEmail] = useState("");
-  const [assignPid, setAssignPid] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = async () => {
-    try { const r = await api<{ users: User[] }>("/admin/users", session.accessToken); setUsers(r.users); obs.setUserProfiles(r.users.map(u => ({ email: u.email, profile: u.profile, profiles: assigned(u) }))); }
+    try { const r = await api<{ users: User[] }>("/admin/users", session.accessToken); setUsers(r.users); }
     catch (e) { setError((e as Error).message); }
-    try { const r = await api<{ profiles: PublishedProfile[] }>("/policy-profiles", session.accessToken); setProfiles(r.profiles.map(p => p.policy_profile_id)); }
-    catch { /* 목록을 못 읽으면 이 브라우저에서 게시한 것으로 대체 */ }
   };
   useEffect(() => { void refresh(); /* eslint-disable-next-line */ }, []);
 
@@ -1231,23 +1201,6 @@ function UsersPanel({ session, obs }: { session: Session; obs: ObserverApi }) {
       await refresh();
     } catch (e) { setError(`생성 실패: ${(e as Error).message}`); }
   }
-  async function assign() {
-    setError(null); setNotice(null);
-    if (!assignEmail.trim() || !assignPid) { setError("사용자와 Profile을 선택하세요."); return; }
-    try {
-      const r = await api<{ profiles: string[] }>("/admin/users/profile", session.accessToken, { method: "POST", body: JSON.stringify({ email: assignEmail.trim(), policy_profile_id: assignPid, action: "add" }) });
-      setNotice(`${assignEmail.trim()} ← ${assignPid} 추가 (현재 ${r.profiles.length}개 · 다음 로그인부터 적용)`);
-      await refresh();
-    } catch (e) { setError(`지정 실패: ${(e as Error).message}`); }
-  }
-  async function unassign(u: User, pid: string) {
-    setError(null); setNotice(null);
-    try {
-      const r = await api<{ profiles: string[] }>("/admin/users/profile", session.accessToken, { method: "POST", body: JSON.stringify({ email: u.email, policy_profile_id: pid, action: "remove" }) });
-      setNotice(`${u.email}에서 ${pid} 해제 (남은 Profile ${r.profiles.length}개 · 다음 로그인부터 적용)`);
-      await refresh();
-    } catch (e) { setError(`해제 실패: ${(e as Error).message}`); }
-  }
   async function deleteUser(u: User) {
     setError(null); setNotice(null);
     if (u.email === session.email) { setError("현재 로그인한 사용자는 삭제할 수 없습니다."); return; }
@@ -1262,7 +1215,7 @@ function UsersPanel({ session, obs }: { session: Session; obs: ObserverApi }) {
   return <div className="panel">
     <div className="card">
       <h2>사용자 등록</h2>
-      <p className="hint">고객(kosa-sandbox) 스코프의 사용자를 생성합니다. 이메일은 소문자로 저장됩니다. 임시 비밀번호는 8자 이상 + 대문자·소문자·숫자·기호 각 1개 이상 — 이 값이 그대로 로그인 비밀번호가 됩니다.</p>
+      <p className="hint">고객(kosa-sandbox) 스코프의 사용자를 생성합니다. 이메일은 소문자로 저장됩니다. 임시 비밀번호는 8자 이상 + 대문자·소문자·숫자·기호 각 1개 이상 — 이 값이 그대로 로그인 비밀번호가 됩니다. 정책 Profile은 사용자에게 지정하지 않고, 평가할 때 게시된 Profile 중에서 고릅니다.</p>
       <div className="row">
         <label style={{ flex: 2 }}>이메일<input value={email} onChange={e => setEmail(e.target.value)} placeholder="user@example.com" /></label>
         <label style={{ flex: 1 }}>역할<select value={role} onChange={e => setRole(e.target.value)}><option>User</option><option>Admin</option></select></label>
@@ -1271,18 +1224,11 @@ function UsersPanel({ session, obs }: { session: Session; obs: ObserverApi }) {
       </div>
     </div>
     <div className="card">
-      <h2>사용자 목록 · Profile 지정</h2>
-      <div className="row">
-        <label style={{ flex: 2 }}>사용자<select value={assignEmail} onChange={e => setAssignEmail(e.target.value)}><option value="">선택</option>{users.map(u => <option key={u.username} value={u.email}>{u.email}</option>)}</select></label>
-        <label style={{ flex: 2 }}>Profile<select value={assignPid} onChange={e => setAssignPid(e.target.value)}><option value="">선택</option>{profiles.filter(p => { const u = users.find(x => x.email === assignEmail.trim()); return !u || !assigned(u).includes(p); }).map(p => <option key={p} value={p}>{p}</option>)}</select></label>
-        <button onClick={() => void assign()}>추가</button>
-      </div>
-      <p className="hint">한 사용자에게 여러 Profile을 지정할 수 있습니다 — 사내 정책과 ISMS-P 기준선을 따로 평가해 보려면 둘 다 지정하세요. 이미 지정된 Profile은 목록에서 빠지고, ✕로 해제합니다. 변경은 그 사용자의 다음 로그인부터 적용됩니다.</p>
-      <table><thead><tr><th>이메일</th><th>역할/상태</th><th>지정 Profile</th><th></th></tr></thead>
+      <h2>사용자 목록</h2>
+      <table><thead><tr><th>이메일</th><th>역할/상태</th><th></th></tr></thead>
         <tbody>{users.map(u => <tr key={u.username}><td>{u.email}</td><td>{u.status}{u.enabled ? "" : " (비활성)"}</td>
-          <td>{assigned(u).length === 0 ? "-" : <span className="chips">{assigned(u).map(pid => <span key={pid} className="chip"><code>{pid}</code><button className="chip-x" title={`${pid} 해제`} aria-label={`${pid} 해제`} onClick={() => void unassign(u, pid)}>✕</button></span>)}</span>}</td>
           <td><button className="ghost" style={{ borderColor: "var(--err)", color: "var(--err)" }} disabled={u.email === session.email} onClick={() => void deleteUser(u)}>삭제</button></td></tr>)}
-          {users.length === 0 && <tr><td colSpan={4} className="obs-empty">사용자가 없습니다.</td></tr>}</tbody></table>
+          {users.length === 0 && <tr><td colSpan={3} className="obs-empty">사용자가 없습니다.</td></tr>}</tbody></table>
     </div>
     {notice && <p className="status">{notice}</p>}
     {error && <p className="alert">{error}</p>}
@@ -1372,30 +1318,18 @@ function severityRank(severity: string): number {
 
 /* Assessment 결과 탭에서 버튼으로 평가를 시작한다. 챗봇의 startAssessment와 같은 API·같은
  * 관측 job 생명주기를 쓴다 — 두 경로가 다른 요청을 보내면 어느 쪽이 맞는지 말할 수 없다.
- * 리포지토리는 /scope의 연결 목록에서, Profile은 사용자에게 지정된 것(관리자는 게시된 Profile 중
- * 선택)을 쓴다. */
-function StartAssessmentCard({ session, obs, profileId, isAdmin, onAssessment }: { session: Session; obs: ObserverApi; profileId: string | null; isAdmin: boolean; onAssessment: (id: string, meta?: { repository: string; profile: string }) => void }) {
+ * 리포지토리는 /scope의 연결 목록에서, Profile은 게시된 Profile 중에서 고른다(상단 선택과 같은 값). */
+function StartAssessmentCard({ session, obs, profileId, published, onProfileChange, onAssessment }: { session: Session; obs: ObserverApi; profileId: string | null; published: PublishedProfile[]; onProfileChange: (id: string) => void; onAssessment: (id: string, meta?: { repository: string; profile: string }) => void }) {
   const repos = obs.obs.repos;
   const [repositoryId, setRepositoryId] = useState<string>("");
-  const [published, setPublished] = useState<PublishedProfile[]>([]);
-  const [selectedProfile, setSelectedProfile] = useState<string>(profileId ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (!repositoryId && repos.length > 0) setRepositoryId(repos[0].repository_id); }, [repos, repositoryId]);
-  useEffect(() => {
-    if (!isAdmin) return;
-    void (async () => {
-      try { const r = await api<{ profiles: PublishedProfile[] }>("/policy-profiles", session.accessToken); setPublished(r.profiles); }
-      catch { /* 목록을 못 읽어도 지정된 Profile로는 실행할 수 있다 */ }
-    })();
-  }, [isAdmin, session.accessToken]);
-  const [userChoice, setUserChoice] = useState<string>(profileId ?? "");
-  useEffect(() => { setUserChoice(profileId ?? ""); }, [profileId]);
-  const effectiveProfile = isAdmin ? selectedProfile : userChoice;
+  const effectiveProfile = profileId ?? "";
   async function start() {
     setError(null);
     if (!repositoryId) { setError("연결된 리포지토리가 없습니다. 관리자에게 리포지토리 연결을 요청하세요."); return; }
-    if (!effectiveProfile) { setError("지정된 정책 Profile이 없습니다. 관리자에게 Profile 지정을 요청하세요."); return; }
+    if (!effectiveProfile) { setError("정책 Profile을 선택하세요. 게시된 Profile이 없으면 관리자에게 게시를 요청하세요."); return; }
     setBusy(true);
     obs.resetNodes({ assessment: "active" });
     const jobId = "assess-" + Date.now();
@@ -1413,7 +1347,7 @@ function StartAssessmentCard({ session, obs, profileId, isAdmin, onAssessment }:
     } finally { setBusy(false); }
   }
   return <div className="card"><h2>평가 실행</h2>
-    <p className="hint">연결된 리포지토리를 지정된 정책 Profile로 평가합니다. 챗봇에서 요청하는 것과 같은 평가이며, 결과는 이 화면에 표시됩니다.</p>
+    <p className="hint">연결된 리포지토리를 선택한 정책 Profile로 평가합니다. 챗봇에서 요청하는 것과 같은 평가이며, 결과는 이 화면에 표시됩니다.</p>
     <div className="row">
       <label style={{ flex: 1, marginBottom: 0 }}>리포지토리
         <select value={repositoryId} onChange={e => setRepositoryId(e.target.value)} disabled={repos.length === 0}>
@@ -1422,15 +1356,10 @@ function StartAssessmentCard({ session, obs, profileId, isAdmin, onAssessment }:
         </select>
       </label>
       <label style={{ flex: 1, marginBottom: 0 }}>정책 Profile
-        {isAdmin
-          ? <select value={selectedProfile} onChange={e => setSelectedProfile(e.target.value)}>
-              {!selectedProfile && <option value="">선택</option>}
-              {profileId && !published.some(p => p.policy_profile_id === profileId) && <option value={profileId}>{profileId} (지정됨)</option>}
-              {published.map(p => <option key={p.policy_profile_id} value={p.policy_profile_id}>{p.policy_profile_id}@{p.version} · Rule {p.rule_count}개{p.policy_profile_id === profileId ? " (지정됨)" : ""}</option>)}
-            </select>
-          : session.profiles.length > 1
-            ? <select value={userChoice} onChange={e => setUserChoice(e.target.value)}>{session.profiles.map(p => <option key={p} value={p}>{p}</option>)}</select>
-            : <input value={profileId ?? "지정된 Profile 없음"} readOnly />}
+        <select value={effectiveProfile} onChange={e => onProfileChange(e.target.value)} disabled={published.length === 0}>
+          {published.length === 0 && <option value="">게시된 Profile 없음</option>}
+          {published.map(p => <option key={p.policy_profile_id} value={p.policy_profile_id}>{p.policy_profile_id}@{p.version} · Rule {p.rule_count}개</option>)}
+        </select>
       </label>
       <button disabled={busy || !repositoryId || !effectiveProfile} onClick={() => void start()}>{busy ? "요청 중…" : "평가 실행"}</button>
     </div>
@@ -1794,6 +1723,7 @@ function App() {
     return () => window.removeEventListener("gov:session-expired", onExpired);
   }, []);
   const [activeProfile, setActiveProfile] = useState<string | null>(null);
+  const [published, setPublished] = useState<PublishedProfile[]>([]);
   const observer = useObserver();
   // 토큰 교환은 새 로그인에서만 일어난다(code 파라미터). 그때 이전 로그인의 기록을 비운다.
   useEffect(() => { exchangeCallback().then(s => { if (s) { clearAssessmentStorage(); setSession(s); } }).catch(e => setError((e as Error).message)); }, []);
@@ -1820,23 +1750,23 @@ function App() {
     if (!session) return;
     // /scope is available to any authenticated caller and returns only their own customer's
     // connected repositories — the chatbot needs it to resolve an assessment target, so load it
-    // for everyone. Only the admin roster (/admin/users) is admin-only.
+    // for everyone.
     void (async () => {
       try { const r = await api<{ repositories: RepoScope[] }>("/scope", session.accessToken); observer.setRepos(r.repositories); } catch { /* keep panel */ }
     })();
-    if (!isAdmin) {
-      // A regular user cannot call the admin list; show only their own assignment from the token.
-      observer.setUserProfiles([{ email: session.email, profile: session.profile }]);
-      return;
-    }
-    void (async () => {
-      try { const r = await api<{ users: { email: string; profile: string | null }[] }>("/admin/users", session.accessToken); observer.setUserProfiles(r.users.map(u => ({ email: u.email, profile: u.profile }))); } catch { /* keep panel */ }
-    })();
     /* eslint-disable-next-line */
-  }, [session, isAdmin]);
+  }, [session]);
+  // 평가에 쓸 Profile은 사용자에게 지정하지 않고 게시된 Profile 중에서 고른다(Admin·User 같음).
+  // 화면을 옮길 때마다 다시 읽어, 정책 문서 화면에서 게시·삭제한 Profile이 바로 반영되게 한다.
+  useEffect(() => {
+    if (!session) return;
+    void (async () => {
+      try { const r = await api<{ profiles: PublishedProfile[] }>("/policy-profiles", session.accessToken); setPublished(r.profiles); } catch { setPublished([]); }
+    })();
+  }, [session, view]);
   if (!session) return <Login error={error} />;
-  // 지정된 Profile이 여럿이면 그중 하나를 골라 평가한다(사내 정책 vs ISMS-P 기준선). 기본은 첫 값.
-  const myProfile = activeProfile ?? session.profiles[0] ?? session.profile;
+  // 게시된 Profile 중 하나를 골라 평가한다(사내 정책 vs ISMS-P 기준선). 기본은 첫 값.
+  const myProfile = (activeProfile && published.some(p => p.policy_profile_id === activeProfile) ? activeProfile : null) ?? published[0]?.policy_profile_id ?? null;
   const nav: { id: View; label: string; admin?: boolean }[] = [
     { id: "chat", label: "챗봇" },
     { id: "report", label: "Assessment 결과" },
@@ -1853,10 +1783,10 @@ function App() {
           {nav.filter(n => !n.admin || isAdmin).map(n => <button key={n.id} className={view === n.id ? "active" : ""} onClick={() => setView(n.id)}>{n.label}</button>)}
         </nav>
         <span className="spacer" />
-        {session.profiles.length > 1
-          ? <label className="profile-pick">Profile<select value={myProfile ?? ""} onChange={e => setActiveProfile(e.target.value)}>{session.profiles.map(p => <option key={p} value={p}>{p}</option>)}</select></label>
+        {published.length > 0
+          ? <label className="profile-pick">Profile<select value={myProfile ?? ""} onChange={e => setActiveProfile(e.target.value)}>{published.map(p => <option key={p.policy_profile_id} value={p.policy_profile_id}>{p.policy_profile_id}</option>)}</select></label>
           : null}
-        <span className="who">{session.email}{myProfile && session.profiles.length <= 1 ? ` · profile: ${myProfile}` : ""}</span>
+        <span className="who">{session.email}</span>
         <button className="logout-btn" title="Cognito 세션을 끝내고 로그인 화면으로" onClick={() => endCognitoSession()}>로그아웃</button>
       </div>
       {sessionExpired && <p className="alert" style={{ margin: "8px 16px", display: "flex", alignItems: "center", gap: 12 }}>
@@ -1865,9 +1795,9 @@ function App() {
       </p>}
       {view === "chat" && <Chat session={session} obs={observer} profileId={myProfile} assessmentId={assessmentId} completedAssessmentId={completedAssessmentId} onAssessment={id => { recordAssessment(id); setView("report"); }} />}
       {view === "documents" && isAdmin && <DocumentsPanel session={session} obs={observer} />}
-      {view === "users" && isAdmin && <UsersPanel session={session} obs={observer} />}
+      {view === "users" && isAdmin && <UsersPanel session={session} />}
       {view === "report" && <div className="panel">
-        <StartAssessmentCard session={session} obs={observer} profileId={myProfile} isAdmin={isAdmin} onAssessment={recordAssessment} />
+        <StartAssessmentCard session={session} obs={observer} profileId={myProfile} published={published} onProfileChange={id => setActiveProfile(id)} onAssessment={recordAssessment} />
         <AssessmentHistoryCard history={history} current={assessmentId} reports={reports} onSelect={id => setAssessmentId(id)} />
         {assessmentId
           ? <ReportPanel key={assessmentId} session={session} assessmentId={assessmentId} obs={observer} onComplete={id => setCompletedAssessmentId(id)} onReport={(id, rep) => setReports(prev => ({ ...prev, [id]: rep }))} onNotFound={forgetAssessment} cached={reports[assessmentId]} isAdmin={isAdmin} />

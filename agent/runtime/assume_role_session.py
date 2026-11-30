@@ -1,8 +1,10 @@
 """Shared AssumeRole session for the read-only AWS Resource Tool adapters.
 
 Every Actual-state adapter reaches the customer account the same way: one approved
-Role ARN, a customer-bound ExternalId, and short-lived credentials that are refreshed
-before they expire. Keeping that in one place means adding a resource type cannot
+Role ARN and short-lived credentials that are refreshed before they expire. There is no
+ExternalId: the platform runs in the customer's own account and only assumes the Role ARNs
+its deployment configuration lists, so the confused-deputy case it guards does not arise
+(DEC-0034). Keeping that in one place means adding a resource type cannot
 accidentally introduce a second, weaker way of obtaining credentials.
 
 The session hands out credentials only; it never builds a client, so it cannot be the
@@ -31,14 +33,12 @@ class AssumeRoleReadSession:
         self,
         *,
         role_arn: str,
-        external_id: str,
         sts: object,
         clock: Callable[[], float] = time,
         session_name: str = "governance-read",
     ) -> None:
         for name, value in (
             ("role_arn", role_arn),
-            ("external_id", external_id),
             ("session_name", session_name),
         ):
             if not isinstance(value, str) or not value.strip():
@@ -46,7 +46,6 @@ class AssumeRoleReadSession:
         if sts is None or not callable(clock):
             raise TypeError("sts and clock are required")
         self._role_arn = role_arn
-        self._external_id = external_id
         self._sts = sts
         self._clock = clock
         self._session_name = session_name
@@ -60,7 +59,6 @@ class AssumeRoleReadSession:
                 response = self._sts.assume_role(
                     RoleArn=self._role_arn,
                     RoleSessionName=self._session_name,
-                    ExternalId=self._external_id,
                 )
                 values = response.get("Credentials")
                 if not isinstance(values, Mapping):

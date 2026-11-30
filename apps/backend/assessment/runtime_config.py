@@ -73,7 +73,6 @@ class M1AssessmentTarget:
     github_token_secret_id: str
     aws_account_id: str
     aws_read_role_arn: str
-    aws_external_id_secret_id: str
     resources: tuple[M1AssessmentResource, ...]
 
     def __post_init__(self) -> None:
@@ -84,7 +83,6 @@ class M1AssessmentTarget:
             "github_token_secret_id",
             "aws_account_id",
             "aws_read_role_arn",
-            "aws_external_id_secret_id",
         ):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
@@ -146,10 +144,6 @@ class M1RuntimeConfiguration:
     def __init__(self, targets: tuple[M1AssessmentTarget, ...]) -> None:
         if not targets or not all(isinstance(target, M1AssessmentTarget) for target in targets):
             raise ValueError("targets must contain M1AssessmentTarget values")
-        github_secret_ids = {target.github_token_secret_id for target in targets}
-        external_id_secret_ids = {target.aws_external_id_secret_id for target in targets}
-        if github_secret_ids & external_id_secret_ids:
-            raise ValueError("M1 credential secret roles must be disjoint")
         self._targets = {(target.customer_id, target.repository_id): target for target in targets}
         if len(self._targets) != len(targets):
             raise ValueError("M1 assessment target scope must be unique")
@@ -189,7 +183,6 @@ _COMMON_FIELDS = frozenset(
         "github_token_secret_id",
         "aws_account_id",
         "aws_read_role_arn",
-        "aws_external_id_secret_id",
     }
 )
 

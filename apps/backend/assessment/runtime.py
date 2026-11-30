@@ -487,11 +487,7 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
         # 바로 그 재시도·DLQ 경로다.
         works = _evaluable_works(works)
         github = _snapshot_tool(secrets, target)
-        aws = _actual_resource_tool(
-            boto3,
-            target=target,
-            external_id=_secret_string(secrets, target.aws_external_id_secret_id),
-        )
+        aws = _actual_resource_tool(boto3, target=target)
         bedrock = BedrockConverseClientFactory(boto3).for_assessment(profile)
         result_store = DynamoDbEvaluationResultStore(
             table, table_name=table_name, transaction_client=boto3.client("dynamodb")
@@ -741,14 +737,12 @@ def _actual_resource_tool(
     boto3: object,
     *,
     target: object,
-    external_id: str,
 ) -> AwsResourceTool:
     """Build the read-only tool for exactly the resource types this target approves."""
     return build_actual_resource_tool(
         customer_id=target.customer_id,
         aws_account_id=target.aws_account_id,
         role_arn=target.aws_read_role_arn,
-        external_id=external_id,
         resource_types=target.resource_types,
         client_factory_provider=_client_factory_provider(boto3),
         sts=boto3.client("sts"),

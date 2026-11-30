@@ -143,7 +143,6 @@ _TARGET = {
     "github_token_secret_id": "github-token",
     "aws_account_id": "123456789012",
     "aws_read_role_arn": "arn:aws:iam::123456789012:role/Read",
-    "aws_external_id_secret_id": "external-id",
     "resource_types": ["AWS::S3::Bucket"],
 }
 

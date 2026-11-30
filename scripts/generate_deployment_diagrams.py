@@ -180,7 +180,7 @@ def deployment_path(target: Path) -> None:
     route([(CR + 26, ROW), (FX - 28, ROW)])
     tag((CR + FX) / 2 + 4, ROW - 8, "create · update", size=11)
 
-    # what the foundation leaves running: the Worker and the two Secrets it reads
+    # what the foundation leaves running: the Worker and the App credential Secret it reads
     box(515, 345, 650, 140, COL["mgmt"], fill="#FFFFFF", dash="6 4", r=10, sw=1.2)
     text(530, 366, "platform runtime", size=12.5, weight=800, fill=COL["mgmt"], anchor="start")
     lines(
@@ -192,11 +192,9 @@ def deployment_path(target: Path) -> None:
     )
     route([(FX, ROW + 64), (FX, 345)])
     tag(FX + 8, 330, "creates", size=11, anchor="start")
-    WX, EX, KX, RT = 828, 980, 1100, 410
+    WX, KX, RT = 828, 1040, 410
     icon("iam", WX, RT, 44)
     lines(WX, RT + 40, [("Worker Role", 700, INK), "*-workflow-runtime"], size=11.5)
-    icon("secrets", EX, RT, 40)
-    lines(EX, RT + 40, [("External ID", 700, INK), "one per workload repo"], size=11.5)
     icon("secrets", KX, RT, 40)
     lines(KX, RT + 40, [("App credential", 700, INK), "app id · key"], size=11.5)
 
@@ -221,7 +219,7 @@ def deployment_path(target: Path) -> None:
 
     READ_Y = 700
     icon("iam", WX, READ_Y, 48)
-    lines(WX, READ_Y + 42, [("customer-read Role", 700, INK), "trust: Worker + External ID"])
+    lines(WX, READ_Y + 42, [("customer-read Role", 700, INK), "trust: Worker Role only"])
 
     WL_X, WL_Y = 1005, 740
     workload(WL_X, WL_Y, 150, 220, cols=2, title=("Customer", "Workload"))
@@ -236,17 +234,10 @@ def deployment_path(target: Path) -> None:
     route([(RX + 26, APPLY + 16), (WL_X - 2, APPLY + 16)], color=WRITE, sw=3)
     tag(830, APPLY + 38, "approved apply · the only write", fill=WRITE, size=11, weight=700)
 
-    # ---- across the account boundary: the Worker reads B through one Role; the External ID
-    # value is handed over once and becomes an onboarding stack parameter (ADR-0028)
-    route([(WX - 6, RT + 60), (WX - 6, READ_Y - 26)])
-    tag(WX - 14, 530, "AssumeRole · cross-account", size=11, anchor="end")
-    route(
-        [(EX, RT + 60), (EX, 640), (WX + 12, 640), (WX + 12, READ_Y - 26)],
-        color=MUTED,
-        dash="5 4",
-        sw=1.5,
-    )
-    tag(EX + 8, 530, "value handed over → parameter", size=11, anchor="start")
+    # ---- across the account boundary: the Worker reads B through one Role. The read Role
+    # trusts that one Worker Role ARN; there is no External ID (DEC-0034)
+    route([(WX, RT + 60), (WX, READ_Y - 26)])
+    tag(WX - 8, 530, "AssumeRole · cross-account", size=11, anchor="end")
 
     # ---- GitHub -> OIDC -> Roles, each run only after its Environment reviewers approve
     route([(PX + BW / 2, ROW), (DR - 26, ROW)])
@@ -264,7 +255,6 @@ def deployment_path(target: Path) -> None:
             (dict(color=INK), "OIDC token → AssumeRole · call"),
             (dict(color=READ, dash="2 4", sw=2.4), "read-only (workload)"),
             (dict(color=WRITE, sw=3), "write (approved apply)"),
-            (dict(color=MUTED, dash="5 4", sw=1.5), "value handed over once"),
             ("gate", "Environment required reviewers"),
             (None, "setup order 1–4"),
         ],
@@ -321,13 +311,13 @@ def runtime_security(target: Path) -> None:
 
     # trunk from the Lambdas to every runtime dependency
     BUS, NX = 630, 775
-    S1, S2, CR, ST = R1, 248, 410, 630
+    S1, CR, ST = R1, 410, 630
     route([(LX + 28, R1), (BUS, R1)], end=False)
     route([(BUS, R1), (BUS, ST)], end=False)
-    for y in (S2, CR, ST):
+    for y in (CR, ST):
         dot(BUS, y)
 
-    group(700, 95, 380, 205, COL["cognito"], "SECRETS MANAGER", "#FFF7F7")
+    group(700, 95, 380, 115, COL["cognito"], "SECRETS MANAGER", "#FFF7F7")
     icon("secrets", NX, S1, 44)
     lines(
         NX + 34,
@@ -335,22 +325,13 @@ def runtime_security(target: Path) -> None:
         [("GitHub App credential", 700, INK), "app id · installation · key"],
         anchor="start",
     )
-    icon("secrets", NX, S2, 44)
-    lines(
-        NX + 34,
-        S2 - 6,
-        [("read Role External ID", 700, INK), "platform-made, one per repository"],
-        anchor="start",
-    )
     route([(BUS, S1), (NX - 24, S1)])
     tag(BUS + 6, S1 - 8, "mint token", size=10.5, anchor="start")
-    route([(BUS, S2), (NX - 24, S2)])
-    tag(BUS + 6, S2 - 8, "Assessment", size=10.5, anchor="start")
 
     group(700, 340, 380, 190, "#0F766E", "AWS ACCOUNT B · workload", "#F7FDFC")
     icon("iam", NX, CR, 46)
     lines(
-        NX, CR + 42, [("customer-read Role", 700, INK), "Describe / Get only", "trust: External ID"]
+        NX, CR + 42, [("customer-read Role", 700, INK), "Describe / Get only", "trust: Worker Role"]
     )
     route([(BUS, CR), (NX - 25, CR)])
     tag(BUS + 6, CR - 8, "AssumeRole", size=10.5, anchor="start")

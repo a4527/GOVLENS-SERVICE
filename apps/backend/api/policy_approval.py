@@ -129,11 +129,12 @@ class PolicyApprovalApiService:
         """List the Profiles already published for this customer.
 
         게시 화면이 기준선을 고르려면 무엇이 있는지 보여줘야 한다. 이름을 손으로 적게 하면
-        오타 하나가 "기준선 없음"으로 조용히 게시된다.
+        오타 하나가 "기준선 없음"으로 조용히 게시된다. 평가를 시작하는 사용자도 여기서 Profile을
+        고르므로 읽기 권한은 User에게도 있다(DEC-0033).
         """
         if not isinstance(principal, Principal):
             raise TypeError("principal must be a Principal")
-        authorize(principal, Action.PUBLISH_POLICY_PROFILE)
+        authorize(principal, Action.READ_POLICY_PROFILES)
         return self._repository.list_profiles(customer_id=principal.customer_id)
 
     def retire(self, principal: Principal, *, policy_profile_id: str) -> None:

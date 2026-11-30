@@ -75,7 +75,6 @@ def _tool(adapter, factory_name):
         customer_id=CUSTOMER,
         aws_account_id=ACCOUNT,
         role_arn=f"arn:aws:iam::{ACCOUNT}:role/read",
-        external_id="random-customer-bound-external-id",
         sts=Sts(),
         **factories,
     )

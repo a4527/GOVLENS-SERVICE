@@ -42,7 +42,6 @@ class FakeCognito:
         #: email -> owning customer_id
         self.users = dict(users or {})
         self.calls: list[tuple[str, dict]] = []
-        self.profiles: dict[str, str] = {}
         self.groups: dict[str, str] = {}
         self.passwords: dict[str, tuple[str, bool]] = {}
         self.pages: list[dict] | None = None
@@ -75,12 +74,6 @@ class FakeCognito:
         self.passwords[kwargs["Username"]] = (kwargs["Password"], kwargs["Permanent"])
         return {}
 
-    def admin_update_user_attributes(self, **kwargs):
-        self.calls.append(("admin_update_user_attributes", kwargs))
-        attributes = {a["Name"]: a["Value"] for a in kwargs["UserAttributes"]}
-        self.profiles[kwargs["Username"]] = attributes["profile"]
-        return {}
-
     def admin_delete_user(self, **kwargs):
         self.calls.append(("admin_delete_user", kwargs))
         if self.delete_error is not None:
@@ -100,8 +93,6 @@ class FakeCognito:
             {"Name": "email", "Value": email},
             {"Name": "custom:customer_id", "Value": self.users[email]},
         ]
-        if email in self.profiles:
-            attributes.append({"Name": "profile", "Value": self.profiles[email]})
         return {"Username": email, "UserAttributes": attributes}
 
     def list_users(self, **kwargs):
@@ -241,78 +232,8 @@ class ListUsersTest(unittest.TestCase):
         users = _service(client).list_users(ADMIN)
         self.assertEqual([u["email"] for u in users], ["a@example.com"])
 
-    def test_a_non_admin_cannot_list_users(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        with self.assertRaises(AuthorizationDenied):
-            _service(client).list_users(USER)
-        self.assertEqual(client.calls, [])
-
-
-class AssignProfileTest(unittest.TestCase):
-    def test_a_profile_is_assigned_within_the_callers_customer(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        result = _service(client).assign_profile(
-            ADMIN, email="a@example.com", policy_profile_id="profile-1"
-        )
-        self.assertEqual(client.profiles["a@example.com"], "profile-1")
-        self.assertEqual(
-            result, {"email": "a@example.com", "profile": "profile-1", "profiles": ["profile-1"]}
-        )
-
-    def test_a_second_profile_is_added_without_dropping_the_first(self) -> None:
-        """사내 정책 Profile과 ISMS-P 기준선 Profile을 따로 평가해 보려면 둘 다 가져야 한다."""
-        client = FakeCognito({"a@example.com": "cust-a"})
-        client.profiles["a@example.com"] = "profile-1"
-
-        result = _service(client).assign_profile(
-            ADMIN, email="a@example.com", policy_profile_id="profile-2"
-        )
-
-        self.assertEqual(client.profiles["a@example.com"], "profile-1,profile-2")
-        self.assertEqual(result["profiles"], ["profile-1", "profile-2"])
-
-    def test_assigning_an_already_assigned_profile_does_not_repeat_it(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        client.profiles["a@example.com"] = "profile-1,profile-2"
-
-        result = _service(client).assign_profile(
-            ADMIN, email="a@example.com", policy_profile_id="profile-1"
-        )
-
-        self.assertEqual(result["profiles"], ["profile-1", "profile-2"])
-
-    def test_a_profile_can_be_removed_leaving_the_others(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        client.profiles["a@example.com"] = "profile-1,profile-2"
-
-        result = _service(client).assign_profile(
-            ADMIN, email="a@example.com", policy_profile_id="profile-1", action="remove"
-        )
-
-        self.assertEqual(client.profiles["a@example.com"], "profile-2")
-        self.assertEqual(result["profiles"], ["profile-2"])
-
-    def test_set_replaces_the_whole_list(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        client.profiles["a@example.com"] = "profile-1,profile-2"
-
-        result = _service(client).assign_profile(
-            ADMIN, email="a@example.com", policy_profile_id="profile-3", action="set"
-        )
-
-        self.assertEqual(result["profiles"], ["profile-3"])
-
-    def test_an_unknown_action_and_a_comma_are_client_errors(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        with self.assertRaises(UserManagementError):
-            _service(client).assign_profile(
-                ADMIN, email="a@example.com", policy_profile_id="p", action="replace"
-            )
-        with self.assertRaises(UserManagementError):
-            _service(client).assign_profile(ADMIN, email="a@example.com", policy_profile_id="a,b")
-        self.assertEqual(client.profiles, {})
-
-    def test_the_listing_splits_the_stored_profiles(self) -> None:
+    def test_the_listing_carries_no_per_user_profile(self) -> None:
+        # 사용자별 Profile 지정은 없다(DEC-0033). 남아 있는 옛 `profile` 속성도 내보내지 않는다.
         client = FakeCognito({"a@example.com": "cust-a"})
         client.pages = [
             {
@@ -324,7 +245,7 @@ class AssignProfileTest(unittest.TestCase):
                         "Attributes": [
                             {"Name": "email", "Value": "a@example.com"},
                             {"Name": "custom:customer_id", "Value": "cust-a"},
-                            {"Name": "profile", "Value": "profile-1, profile-2,profile-1"},
+                            {"Name": "profile", "Value": "profile-1"},
                         ],
                     }
                 ]
@@ -333,66 +254,14 @@ class AssignProfileTest(unittest.TestCase):
 
         (user,) = _service(client).list_users(ADMIN)
 
-        self.assertEqual(user["profiles"], ["profile-1", "profile-2"])
+        self.assertNotIn("profile", user)
+        self.assertNotIn("profiles", user)
 
-    def test_another_customers_user_cannot_be_reassigned(self) -> None:
-        """The regression this pins: a write aimed at a foreign account by address alone."""
-        client = FakeCognito({"victim@example.com": "cust-b"})
-        with self.assertRaises(AuthorizationDenied):
-            _service(client).assign_profile(
-                ADMIN, email="victim@example.com", policy_profile_id="profile-1"
-            )
-        self.assertEqual(client.profiles, {})
-        self.assertNotIn("admin_update_user_attributes", [method for method, _ in client.calls])
-
-    def test_an_unknown_user_fails_the_same_way_as_a_foreign_one(self) -> None:
-        """Same denial for both, so the endpoint is not a cross-tenant existence oracle."""
-        client = FakeCognito({"victim@example.com": "cust-b"})
-        foreign = self._denial(client, "victim@example.com")
-        missing = self._denial(client, "nobody@example.com")
-        self.assertEqual(str(foreign), str(missing))
-
-    @staticmethod
-    def _denial(client: FakeCognito, email: str) -> BaseException:
-        try:
-            _service(client).assign_profile(ADMIN, email=email, policy_profile_id="profile-1")
-        except AuthorizationDenied as error:
-            return error
-        raise AssertionError("expected AuthorizationDenied")
-
-    def test_an_infrastructure_failure_is_not_reported_as_a_denial(self) -> None:
-        """A missing IAM grant must surface as a server fault, not as the boundary refusing.
-
-        Reporting it as 403 would make a broken deployment indistinguishable from a working one,
-        and every legitimate assignment would fail with an answer that says the caller is at fault.
-        """
-        client = FakeCognito({"a@example.com": "cust-a"})
-        client.get_user_error = ClientError("AccessDeniedException")
-        with self.assertRaises(ClientError):
-            _service(client).assign_profile(
-                ADMIN, email="a@example.com", policy_profile_id="profile-1"
-            )
-        self.assertEqual(client.profiles, {})
-
-    def test_a_non_admin_cannot_assign_a_profile(self) -> None:
+    def test_a_non_admin_cannot_list_users(self) -> None:
         client = FakeCognito({"a@example.com": "cust-a"})
         with self.assertRaises(AuthorizationDenied):
-            _service(client).assign_profile(
-                USER, email="a@example.com", policy_profile_id="profile-1"
-            )
+            _service(client).list_users(USER)
         self.assertEqual(client.calls, [])
-
-    def test_an_invalid_profile_id_is_a_client_error(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        with self.assertRaises(UserManagementError):
-            _service(client).assign_profile(ADMIN, email="a@example.com", policy_profile_id="  ")
-
-    def test_an_invalid_email_is_a_client_error(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        with self.assertRaises(UserManagementError):
-            _service(client).assign_profile(
-                ADMIN, email="not-an-email", policy_profile_id="profile-1"
-            )
 
 
 class DeleteUserTest(unittest.TestCase):
@@ -507,11 +376,6 @@ class EmailNormalizationTest(unittest.TestCase):
         self.assertIn("jin.test@example.com", client.users)
         for _method, kwargs in client.calls:
             self.assertEqual(kwargs.get("Username"), "jin.test@example.com")
-
-    def test_profile_assignment_finds_the_user_regardless_of_typed_case(self) -> None:
-        client = FakeCognito({"a@example.com": "cust-a"})
-        _service(client).assign_profile(ADMIN, email="A@Example.com", policy_profile_id="p-1")
-        self.assertEqual(client.profiles["a@example.com"], "p-1")
 
 
 class HalfCreatedUserRollbackTest(unittest.TestCase):

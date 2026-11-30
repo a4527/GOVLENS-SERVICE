@@ -108,7 +108,7 @@ class JobHttpHandler:
         # Duck-typed to avoid importing the LangGraph-backed service (and its Layer-only
         # dependency) into the handler module; only .orchestrate(principal, request) is used.
         self._orchestrations = orchestrations
-        # Duck-typed user-management service: create_user/list_users/assign_profile.
+        # Duck-typed user-management service: create_user/list_users/delete_user.
         self._users = users
         # Duck-typed scope read service: get_scope(principal).
         self._scope = scope
@@ -191,28 +191,6 @@ class JobHttpHandler:
                 except (TypeError, ValueError, json.JSONDecodeError) as error:
                     raise RequestValidationError("user create body is invalid") from error
                 return _response(201, self._users.create_user(principal, req))
-            if method == "POST" and path == "/admin/users/profile":
-                if self._users is None:
-                    raise JobNotFoundError("user management route not found")
-                try:
-                    body = _mapping(
-                        json.loads(
-                            event.get("body") if isinstance(event.get("body"), str) else "{}"
-                        )
-                    )
-                    email = _non_empty_string(body.get("email"), "email")
-                    pid = _non_empty_string(body.get("policy_profile_id"), "policy_profile_id")
-                    action = body.get("action", "add")
-                    if action not in ("add", "remove", "set"):
-                        raise ValueError("action must be add, remove, or set")
-                except (TypeError, ValueError, json.JSONDecodeError) as error:
-                    raise RequestValidationError("profile assign body is invalid") from error
-                return _response(
-                    200,
-                    self._users.assign_profile(
-                        principal, email=email, policy_profile_id=pid, action=str(action)
-                    ),
-                )
             if method == "DELETE" and path == "/admin/users":
                 if self._users is None:
                     raise JobNotFoundError("user management route not found")

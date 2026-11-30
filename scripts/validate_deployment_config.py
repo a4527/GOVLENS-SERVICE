@@ -41,7 +41,6 @@ COMMON_TARGET_FIELDS = frozenset(
         "github_token_secret_id",
         "aws_account_id",
         "aws_read_role_arn",
-        "aws_external_id_secret_id",
     }
 )
 #: A target declares the evaluated resources one of two ways and never both: the legacy
@@ -125,7 +124,6 @@ def validate_environment(environment: Mapping[str, str]) -> str:
     configured_secret_arns = _csv(secret_arns_raw, "ASSESSMENT_SECRET_ARNS")
     configured_read_roles = _csv(read_role_arns_raw, "ASSESSMENT_READ_ROLE_ARNS")
     github_secret_arns: set[str] = set()
-    external_id_secret_arns: set[str] = set()
     target_read_roles: set[str] = set()
     for target in targets:
         if "commit_sha" in target:
@@ -150,10 +148,6 @@ def validate_environment(environment: Mapping[str, str]) -> str:
             raise DeploymentConfigurationError(
                 "github_token_secret_id must be an approved Secrets Manager ARN"
             )
-        if not _secret_arn(target["aws_external_id_secret_id"], region, expected_account):
-            raise DeploymentConfigurationError(
-                "aws_external_id_secret_id must be an approved Secrets Manager ARN"
-            )
         if not _role_arn(target["aws_read_role_arn"], expected_account):
             raise DeploymentConfigurationError("aws_read_role_arn must be an approved IAM role ARN")
         if not _repository_name(target["github_repository"]):
@@ -161,15 +155,9 @@ def validate_environment(environment: Mapping[str, str]) -> str:
                 "github_repository must be a canonical owner/repository name"
             )
         github_secret_arns.add(target["github_token_secret_id"])
-        external_id_secret_arns.add(target["aws_external_id_secret_id"])
         target_read_roles.add(target["aws_read_role_arn"])
 
-    if github_secret_arns & external_id_secret_arns:
-        raise DeploymentConfigurationError(
-            "GitHub token and AWS External ID secret ARN sets must be disjoint"
-        )
-    target_secret_arns = github_secret_arns | external_id_secret_arns
-    if configured_secret_arns != target_secret_arns:
+    if configured_secret_arns != github_secret_arns:
         raise DeploymentConfigurationError(
             "ASSESSMENT_SECRET_ARNS must match runtime secret references exactly"
         )

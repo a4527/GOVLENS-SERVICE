@@ -5,7 +5,7 @@ Govlens를 고객 AWS 계정에 설치하고 첫 Terraform workload를 연결해
 - **Govlens는 고객 계정 배포형이다**([PRD](PRD.md), README "Customer-Deployed"). 다른 회사 계정에서 돌리는 서비스가 아니다. 아래 1–4단계를 모두 고객사가 자기 AWS 계정과 GitHub에서 실행한다.
 - **역할 두 개.** *플랫폼 관리자*는 Govlens 플랫폼을 설치·운영하는 팀이고, *workload 소유자*는 평가받을 Terraform workload를 가진 팀이다. 보통 같은 고객사 안의 두 역할이며 한 사람이 둘 다 맡을 수 있다.
 - **계정 구성.** 플랫폼과 workload를 한 AWS 계정에 둘 수도, 고객사의 서로 다른 계정에 나눌 수도 있다. 다른 부분은 해당 절에 적었다. 운영 계정에 처음 연결하지 않는다. 첫 연습은 운영과 분리된 sandbox 계정에서 한다.
-- **저장소에 넣지 않는 값.** 계정 ID, Role ARN, state 버킷 이름, GitHub App 자격, External ID, Terraform 변수, 정책 원문, Terraform state는 어느 저장소에도 커밋하지 않는다. GitHub Environment 변수·Secret과 Secrets Manager에만 둔다.
+- **저장소에 넣지 않는 값.** 계정 ID, Role ARN, state 버킷 이름, GitHub App 자격, Terraform 변수, 정책 원문, Terraform state는 어느 저장소에도 커밋하지 않는다. GitHub Environment 변수·Secret과 Secrets Manager에만 둔다.
 
 ## 0. 전체 순서
 
@@ -14,11 +14,11 @@ Govlens를 고객 AWS 계정에 설치하고 첫 Terraform workload를 연결해
 그림은 `scripts/generate_deployment_diagrams.py`로 생성하며, 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. 사람 모양 표식은 GitHub Environment의 required reviewers다.
 
 - **계정 수.** 실제 고객 배포 기준으로 그렸다. GitHub는 고객 조직 1개(저장소 2개: 플랫폼·workload, Govlens App 1개, 사람 2명 이상), AWS는 계정 2개(A 플랫폼, B workload)다. workload가 늘면 B를 workload마다 새로 두거나 하나를 같이 쓰며, A와 B를 한 계정으로 합쳐도 된다. 개인 sandbox는 A = B 한 계정, GitHub 개인 계정 하나로 돌린다([DEC-0030](DECISIONS.md#dec-0030)).
-- GitHub OIDC provider는 계정 단위라 GitHub Actions가 배포하는 A와 B에 각각 있어야 한다. 계정을 넘는 연결은 두 가지뿐이다. A의 Worker가 B의 customer-read Role을 External ID와 함께 AssumeRole하는 읽기 경로, 그리고 A의 Secret에 있는 External ID 값을 한 번 넘겨받아 B의 onboarding 스택 파라미터로 넣는 것이다.
+- GitHub OIDC provider는 계정 단위라 GitHub Actions가 배포하는 A와 B에 각각 있어야 한다. 계정을 넘는 연결은 하나뿐이다. A의 Worker가 B의 customer-read Role을 AssumeRole하는 읽기 경로다. B의 onboarding 스택은 A의 Worker Role ARN만 받는다.
 - 번호 1–3은 `scripts/sandbox-bootstrap.sh`의 `platform`·`foundation`·`customer` 단계이고, 4는 고객 Terraform의 승인된 apply가 만드는 실제 리소스다. 3 onboarding은 Terraform이 돌기 위한 준비물(state·Role)이고 workload 자체가 아니다.
 - 플랫폼은 플랫폼 저장소의 `platform-*` Environment 승인 → OIDC → deploy Role → CloudFormation execution Role 경로로만 바뀐다.
 - workload는 workload 저장소의 `workload-*` Environment에서 도는 apply workflow(terraform-apply Role)로만 바뀐다. 플랫폼 Worker는 이 Role을 쓰지 않고 workflow를 dispatch한다.
-- Govlens GitHub App은 workload 저장소에만 설치하며 Contents·Pull requests·Actions write를 갖고 Workflows 권한은 없다. customer-read Role은 플랫폼 Worker Role만 믿고, 그 trust의 External ID는 플랫폼이 저장소마다 만든 Secret 값을 onboarding 스택 파라미터로 받은 것이다([ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md)).
+- Govlens GitHub App은 workload 저장소에만 설치하며 Contents·Pull requests·Actions write를 갖고 Workflows 권한은 없다. customer-read Role은 플랫폼 Worker Role ARN 하나만 믿는다. External ID는 쓰지 않는다. 플랫폼이 고객 자기 계정에 설치되고 설정된 Role ARN만 assume하므로 External ID가 막는 제3자 혼동(confused deputy)이 생기지 않는다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)).
 
 그림의 번호는 만드는 것의 순서이고, 실제 작업은 아래 순서로 한다. foundation은 두 번 배포한다. onboarding에는 foundation의 Worker Role이 이미 있어야 하고, `live` 모드 foundation에는 onboarding이 만든 read Role ARN이 들어가야 하기 때문이다.
 
@@ -26,7 +26,7 @@ Govlens를 고객 AWS 계정에 설치하고 첫 Terraform workload를 연결해
 | --- | --- | --- | --- | --- |
 | 1 | [§3](#3-bootstrap) | 플랫폼 관리자 | bootstrap 스택: 배포 Role, CloudFormation 실행 Role, Lambda 코드 버킷 | 관리자 로컬 AWS 자격 증명 |
 | 2 | [§4](#4-foundation-첫-배포-fixture) | 플랫폼 관리자 | foundation을 `fixture` 모드로 배포 → Worker Role 생성 | GitHub OIDC → deploy Role |
-| 3 | [§5](#5-github-app과-external-id) | 플랫폼 관리자 | GitHub App 등록·자격 Secret, workload별 External ID Secret | 관리자 로컬 AWS 자격 증명 |
+| 3 | [§5](#5-github-app) | 플랫폼 관리자 | GitHub App 등록·자격 Secret | 관리자 로컬 AWS 자격 증명 |
 | 4 | [§6](#6-workload-onboarding) | workload 소유자 | state backend, Plan/Apply Role, read Role, GitHub Environment, 저장소 초기화, App 설치 | workload 계정 관리자 로컬 AWS 자격 증명 |
 | 5 | [§7](#7-foundation-재배포-live) | 플랫폼 관리자 | 대상 설정을 넣고 foundation을 `live` 모드로 재배포 | GitHub OIDC → deploy Role |
 | 6 | [§8](#8-정책-카탈로그와-사용자) | 플랫폼 관리자 | 정책 카탈로그 게시, Cognito 사용자, 콘솔 | 별도 승인 신원, 관리자 자격 증명 |
@@ -49,7 +49,7 @@ AWS 계정과 GitHub 계정 외에 아래가 필요하다. 하나라도 없으�
 | workload 저장소 | 비어 있는 private Terraform 저장소와 기본 브랜치 이름 | 고객사가 관리 권한과 브랜치 보호를 가진다. |
 | 리뷰어 | 플랫폼 배포 승인자, Terraform·보안 리뷰어 | apply는 workflow를 실행한 사람이 아닌 리뷰어 한 명 이상이 승인한다. GitHub 사용자가 최소 두 명 필요하다. |
 | workload 권한 정책 | Plan·Apply Role에 붙일 관리형 정책을 workload 소유자가 직접 작성([§6.3](#63-workload-권한-정책)) | Plan은 `Describe*`/`Get*`/`List*`만. Apply는 관리하는 서비스만. `AdministratorAccess`·와일드카드 쓰기 금지. |
-| 보호된 전달 경로 | External ID 값과 계정 ID·ARN을 주고받을 승인된 경로 | 저장소 이슈·PR 본문·채팅 기록이 아니다. |
+| 보호된 전달 경로 | 계정 ID·ARN을 주고받을 승인된 경로 | 저장소 이슈·PR 본문·채팅 기록이 아니다. |
 | 사내 정책 문서 | 평가 기준으로 쓸 사내 보안 정책(허용 형식: [POLICY_INGESTION](design/POLICY_INGESTION.md)) | ISMS-P 기준선은 플랫폼이 제공하므로 업로드하지 않는다. |
 | 로컬 도구 | `aws` CLI, `gh` CLI(두 저장소 관리 권한으로 로그인), Terraform `1.9.5`, Python 3.12 | |
 
@@ -59,14 +59,13 @@ GitHub에는 장기 AWS access key를 두지 않는다. 모든 GitHub Actions jo
 
 | 자격 증명 | 보관 | 수명 | 용도 | 전달 방식 |
 | --- | --- | --- | --- | --- |
-| 관리자 AWS 자격 증명 | 관리자 PC | 장기 | bootstrap, External ID·App Secret 생성, onboarding 스택 | PC를 떠나지 않는다. |
+| 관리자 AWS 자격 증명 | 관리자 PC | 장기 | bootstrap, App Secret 생성, onboarding 스택 | PC를 떠나지 않는다. |
 | 관리자 GitHub 로그인(`gh`) | 관리자 PC | 장기 | OIDC subject 조회, Environment·변수·Secret 설정 | 저장소에 저장하지 않는다. |
 | GitHub OIDC token | job마다 GitHub가 발급 | 수 분 | AWS STS에 "이 저장소, 이 Environment"를 증명 | `aud`는 `sts.amazonaws.com`, `sub`는 Role trust의 `<subject prefix>:environment:<Environment>`와 같아야 한다. |
 | 플랫폼 deploy Role 자격 | 실행 중인 job | 1시간(STS) | bootstrap이 허용한 foundation 스택과 Lambda 코드 업로드 | Environment 승인 뒤 workflow 입력의 Role ARN으로 assume. |
 | Plan / Apply Role 자격 | 실행 중인 job | 1시간(STS) | `terraform plan`(읽기 + state lock) / 승인된 `terraform apply` | `configure-aws-credentials`가 Environment 변수의 Role ARN으로 얻는다. |
-| External ID | 플랫폼 계정 Secrets Manager(workload 저장소마다 하나) | 교체 전까지 | read Role trust 조건. 호출자가 이 workload의 플랫폼 Worker임을 증명 | 플랫폼 관리자가 보호된 경로로 workload 계정 관리자에게 값을 주고, onboarding 스택이 NoEcho 파라미터 `ReadRoleExternalId`로 받는다. 저장소·PR·티켓·채팅에 복사하지 않는다. |
 | GitHub App 자격(`app_id`, `installation_id`, `private_key`) | 플랫폼 계정 Secrets Manager | key 교체 전까지 | Worker가 필요할 때 저장소 하나·용도 하나로 좁힌 1시간 installation token을 직접 발급 | 플랫폼 관리자가 JSON으로 한 번 저장하고 플랫폼은 Secret ARN으로 읽는다. 사람이 token을 갱신하지 않는다. PAT는 지원하지 않는다. |
-| 플랫폼 Worker Role 자격 | 플랫폼 Lambda | 1시간(STS) | External ID와 함께 customer-read Role로 `AssumeRole` | 플랫폼 관리자가 설정한 read Role ARN에만 허용된다. |
+| 플랫폼 Worker Role 자격 | 플랫폼 Lambda | 1시간(STS) | customer-read Role로 `AssumeRole` | 플랫폼 관리자가 설정한 read Role ARN에만 허용된다. |
 
 ### GitHub OIDC subject
 
@@ -138,11 +137,9 @@ bootstrap은 첫 신뢰 경계를 만드는 단계라서 GitHub Actions가 아�
 
 `platform-artifact` 승인 → 패키지 증거 검토 → `platform-deploy` 승인 순서로 진행한다. 성공하면 foundation 출력에서 `UserPoolId`, `UserPoolClientId`, `CognitoHostedUiDomain`, `HttpApiEndpoint`, `MetadataTableName`을 기록하고, Worker Role `<project>-<environment>-workflow-runtime`이 생겼는지 확인한다.
 
-## 5. GitHub App과 External ID
+## 5. GitHub App
 
-플랫폼 관리자가 플랫폼 계정에서 한다. workload 저장소가 늘 때마다 External ID를 하나씩 더 만든다.
-
-### 5.1 GitHub App
+플랫폼 관리자가 플랫폼 계정에서 한다.
 
 고객 조직에 GitHub App 하나를 등록한다([ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md)). workload 소유자가 이 App을 workload 저장소 **하나에만** 설치한다([§6.6](#66-github-app-설치)).
 
@@ -167,11 +164,7 @@ Worker는 App 권한 전체를 쓰지 않는다. 발급하는 token마다 대상
 {"app_id": "<App ID>", "installation_id": "<installation ID>", "private_key": "-----BEGIN RSA PRIVATE KEY-----\n…"}
 ```
 
-### 5.2 External ID
-
-workload 저장소마다 무작위 External ID를 만들어 플랫폼 계정 Secrets Manager에 둔다. Secret에는 External ID 값만 넣는다. sandbox 스크립트는 `<project>-<environment>/external-id/<repository>` 이름에 영문·숫자 48자를 쓴다. 값은 보호된 경로로 workload 계정 관리자에게 주고, onboarding 스택이 파라미터로 받는다. AWS 권장 형태대로 External ID는 제3자(플랫폼)가 정해 상대에게 준다.
-
-App 자격 Secret과 External ID Secret은 서로 다른 Secret이어야 한다. 전체 대상 목록에서 GitHub Secret ARN 집합과 External ID Secret ARN 집합은 겹치지 않아야 하며, 하나의 Secret이 두 역할을 겸할 수 없다(대상이 달라도 마찬가지).
+App 자격 Secret이 대상 설정에 들어가는 유일한 Secret이다. read Role은 External ID 없이 Worker Role ARN만 믿는다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)).
 
 ## 6. workload onboarding
 
@@ -185,7 +178,6 @@ workload 소유자가 workload 계정의 관리자 자격 증명으로 한다. o
 | `PlatformWorkerRoleArn` | 플랫폼 관리자(foundation) | `arn:aws:iam::<platform account>:role/<project>-<environment>-workflow-runtime` |
 | `GitHubOidcProviderArn` | workload 계정([§6.2](#62-github-oidc-provider)) | `arn:aws:iam::<account>:oidc-provider/token.actions.githubusercontent.com` |
 | `WorkloadRepositorySubjectPrefix` | workload 저장소에 대해 [§2](#github-oidc-subject) | `repo:<owner>@<id>/<repository>@<id>` |
-| `ReadRoleExternalId` | 플랫폼 관리자(§5.2 값, 보호된 경로) | 영문·숫자 48자 |
 | `PlanEnvironment`, `ApplyEnvironment` | 기본값 | `workload-plan`, `workload-apply` |
 | workload 정책 ARN | [§6.3](#63-workload-권한-정책) 출력 | Plan: 읽기 정책 / Apply: 읽기 + 쓰기 정책 |
 | sandbox 버킷 이름 | workload 소유자 | 전역에서 고유하고 의미 없는 이름. 고객명·정책 문구·운영 식별자를 넣지 않는다 |
@@ -217,7 +209,7 @@ aws cloudformation deploy --stack-name <project>-<environment>-workload-policy \
 
 ### 6.4 onboarding 스택
 
-[`workload-onboarding.yaml`](../infrastructure/cloudformation/workload-onboarding.yaml)은 state backend, Plan·Apply OIDC Role, read Role을 만든다. read Role trust는 플랫폼이 만든 External ID를 쓰며 스택이 Secret을 따로 만들지 않는다.
+[`workload-onboarding.yaml`](../infrastructure/cloudformation/workload-onboarding.yaml)은 state backend, Plan·Apply OIDC Role, read Role을 만든다. read Role trust는 플랫폼 Worker Role ARN 하나만 믿으며 스택이 Secret을 만들지 않는다.
 
 ```bash
 aws cloudformation deploy --stack-name <project>-<environment>-workload-onboarding \
@@ -227,7 +219,6 @@ aws cloudformation deploy --stack-name <project>-<environment>-workload-onboardi
     GitHubOidcProviderArn=<provider ARN> \
     WorkloadRepositorySubjectPrefix=<subject prefix> \
     PlatformWorkerRoleArn=<Worker role ARN> \
-    ReadRoleExternalId=<External ID from the platform> \
     PlanWorkloadPolicyArns=<PlanPolicyArn> \
     ApplyWorkloadPolicyArns=<PlanPolicyArn>,<ApplyPolicyArn> \
   --tags Owner=<owner> Project=<project> Layer=workload-onboarding
@@ -243,7 +234,7 @@ aws cloudformation deploy --stack-name <project>-<environment>-workload-onboardi
 | `TerraformApplyRoleArn` | `TF_APPLY_ROLE_ARN` |
 | `CustomerReadRoleArn` | 플랫폼 대상 설정([§7](#7-foundation-재배포-live)) |
 
-배포 후 read Role을 확인한다. trust는 `PlatformWorkerRoleArn`과 `sts:ExternalId` 조건만 허용하고, 권한은 읽기 전용이며 와일드카드 action이 없어야 한다. 필요한 읽기는 평가할 리소스 유형의 것뿐이다.
+배포 후 read Role을 확인한다. trust는 `PlatformWorkerRoleArn` 하나만 허용하고(조건 없음), 권한은 읽기 전용이며 와일드카드 action이 없어야 한다. 필요한 읽기는 평가할 리소스 유형의 것뿐이다.
 
 | 유형 | read Role에 필요한 action |
 | --- | --- |
@@ -293,11 +284,11 @@ gh variable set TF_APPLY_ROLE_ARN --repo <owner>/<repository> --env workload-app
 
 ### 6.6 GitHub App 설치
 
-§5.1의 App을 workload 저장소 하나에만 설치하고, 설치 ID를 플랫폼 관리자에게 알려 App 자격 Secret을 완성하게 한다.
+§5의 App을 workload 저장소 하나에만 설치하고, 설치 ID를 플랫폼 관리자에게 알려 App 자격 Secret을 완성하게 한다.
 
 ### 6.7 플랫폼에 넘길 값
 
-보호된 경로로 넘긴다. 두 Secret은 이미 플랫폼 계정에 있으므로 대상 설정에는 ARN만 들어간다.
+보호된 경로로 넘긴다. App 자격 Secret은 이미 플랫폼 계정에 있으므로 대상 설정에는 ARN만 들어간다.
 
 | 값 | 출처 | 대상 필드 |
 | --- | --- | --- |
@@ -305,7 +296,6 @@ gh variable set TF_APPLY_ROLE_ARN --repo <owner>/<repository> --env workload-app
 | workload AWS 계정 ID | workload 소유자 | `aws_account_id` |
 | `CustomerReadRoleArn` | workload 소유자(§6.4 출력) | `aws_read_role_arn` |
 | 평가할 리소스 | workload 소유자 | `s3_bucket_id` 또는 `resources` |
-| External ID Secret ARN | 플랫폼 관리자 | `aws_external_id_secret_id` |
 | GitHub App 자격 Secret ARN | 플랫폼 관리자 | `github_token_secret_id` |
 
 ## 7. foundation 재배포 (`live`)
@@ -317,9 +307,9 @@ gh variable set TF_APPLY_ROLE_ARN --repo <owner>/<repository> --env workload-app
 | Secret | 값 |
 | --- | --- |
 | `ASSESSMENT_RUNTIME_JSON` | 아래 형식의 승인된 대상 JSON 배열 |
-| `ASSESSMENT_SECRET_ARNS` | 대상들의 자격 Secret ARN(App 자격·External ID) 합집합, 쉼표 구분 |
+| `ASSESSMENT_SECRET_ARNS` | 대상들의 App 자격 Secret ARN, 쉼표 구분 |
 | `ASSESSMENT_READ_ROLE_ARNS` | 정확한 customer-read Role ARN, 쉼표 구분 |
-| `DEPLOYMENT_RUNTIME_JSON` | 승인된 배포 대상 정확히 하나의 JSON 배열(고객·저장소·전체 이름, App 자격 Secret ARN, AWS 계정, read Role ARN, External ID Secret ARN, 리소스 유형) |
+| `DEPLOYMENT_RUNTIME_JSON` | 승인된 배포 대상 정확히 하나의 JSON 배열(고객·저장소·전체 이름, App 자격 Secret ARN, AWS 계정, read Role ARN, 리소스 유형) |
 | `DEPLOYMENT_GITHUB_SECRET_ARNS` | 그 저장소의 App 자격 Secret ARN, 쉼표 구분 |
 
 뒤의 두 개는 함께 있거나 함께 없어야 한다(workflow와 템플릿 Rule `DeploymentCommitResolutionAllOrNone`이 모두 검사). 둘 다 비우면 조치 PR 쓰기와 apply 대상 commit 해석이 fail-closed로 남고, `ACTUAL_SYNC`만 동작한다.
@@ -336,7 +326,6 @@ S3 대상 하나의 형식:
     "github_token_secret_id": "<GitHub App credential Secret ARN>",
     "aws_account_id": "<12-digit workload AWS account ID>",
     "aws_read_role_arn": "<exact customer-read Role ARN>",
-    "aws_external_id_secret_id": "<External ID Secret ARN>",
     "s3_bucket_id": "<approved sandbox bucket name>"
   }
 ]
@@ -367,8 +356,8 @@ selector는 Repository 경계만 정한다. Policy Profile은 평가마다 고�
 
 배포 후 지켜져야 할 것:
 
-- App은 `github_repository` 하나에만 설치돼 있고 권한은 §5.1과 같다.
-- customer-read Role은 플랫폼 Worker Role만 믿고, External ID를 요구하며, 쓰기 권한이 없다.
+- App은 `github_repository` 하나에만 설치돼 있고 권한은 §5와 같다.
+- customer-read Role은 플랫폼 Worker Role만 믿고, 쓰기 권한이 없다.
 - deploy Role은 세 값을 스택에 넘기기만 하고, Worker Role은 나열된 Secret만 읽고 나열된 read Role만 assume하며 승인된 모델만 호출한다.
 - `AssessmentScopeJson`이 API 경계에서 같은 고객·저장소를 따로 허용한다.
 
@@ -396,16 +385,18 @@ foundation과 같은 revision에서 카탈로그 계획을 먼저 dry-run으로 
 
 ### 8.2 Cognito 사용자
 
-스택은 `Admin`·`User` 그룹만 만들고 초기 비밀번호를 만들거나 저장하지 않는다. 플랫폼 관리자가 승인된 자격 증명으로 사용자를 만들고 제품 그룹 하나에 넣는다(`Admin`은 관리 기능을 시험할 때만). 비밀번호나 access token을 저장소·셸 기록·PR에 남기지 않는다.
+스택은 `Admin`·`User` 그룹만 만들고 초기 비밀번호를 만들거나 저장하지 않는다. 자가 가입은 꺼져 있다. 플랫폼 관리자가 승인된 자격 증명으로 **첫 Admin 한 명만** CLI로 만들고, 나머지 사용자는 그 Admin이 콘솔 사용자 관리에서 만든다(콘솔이 만든 사용자는 Admin과 같은 고객 값을 받는다). 비밀번호나 access token을 저장소·셸 기록·PR에 남기지 않는다.
 
 ```bash
 aws cognito-idp admin-create-user --user-pool-id '<UserPoolId>' \
-  --username '<controlled-email>' --user-attributes Name=email,Value='<controlled-email>'
+  --username '<controlled-email>' \
+  --user-attributes Name=email,Value='<controlled-email>' Name=email_verified,Value=true \
+    Name=custom:customer_id,Value='<approved-customer-id>'
 aws cognito-idp admin-add-user-to-group --user-pool-id '<UserPoolId>' \
-  --username '<controlled-email>' --group-name User
+  --username '<controlled-email>' --group-name Admin
 ```
 
-Cognito의 임시 비밀번호 전달과 필수 비밀번호 변경 흐름을 쓴다. 사용자의 고객 claim이 `AssessmentScopeJson`의 고객과 같아야 평가를 요청할 수 있다.
+`custom:customer_id`가 없으면 로그인은 되지만 Backend가 모든 요청을 거부한다. 값은 `AssessmentScopeJson`의 고객과 같아야 평가를 요청할 수 있다. Cognito가 임시 비밀번호를 메일로 보내고 Hosted UI가 첫 로그인 때 새 비밀번호를 받는다. 사용자가 자기 속성 중 고칠 수 있는 것은 `email`뿐이다(앱 클라이언트 `WriteAttributes`). Policy Profile은 사용자에게 지정하지 않고 평가할 때 게시된 것 중에서 고른다([DEC-0033](DECISIONS.md#dec-0033)).
 
 ### 8.3 콘솔 호스팅
 
@@ -465,7 +456,7 @@ starter의 첫 리소스는 비공개 S3 버킷 하나다(public access block, b
 | --- | --- | --- |
 | `platform` | bootstrap 스택(OIDC provider·deploy/실행 Role·코드 버킷), 플랫폼 저장소의 `OIDC_SUBJECT_PREFIX` 변수 | §3 |
 | `foundation` | 보호된 foundation workflow dispatch(로컬 배포는 하지 않음) | §4, §7 |
-| `customer` | workload subject 조회, External ID Secret 생성·재사용, workload-policy·onboarding 스택 | §5.2, §6 |
+| `customer` | workload subject 조회, workload-policy·onboarding 스택 | §6 |
 | `status` | GitHub Environment·Secret에 넣을 스택 출력 | |
 | `recover-foundation` | sandbox 전용. 깨진 foundation 스택과 이름이 고정된 Retain 리소스(메타데이터 테이블, Artifact·감사 버킷, CloudTrail trail, Cognito user pool)를 지운다. 평가 기록·감사 로그·사용자가 **삭제된다** | |
 
@@ -491,7 +482,6 @@ starter의 첫 리소스는 비공개 S3 버킷 하나다(public access block, b
 - [ ] bootstrap 스택 배포, 출력 기록
 - [ ] foundation `fixture` 배포, Worker Role 확인
 - [ ] GitHub App 등록(Contents·Pull requests·Actions write, Workflows 없음), App 자격 Secret
-- [ ] workload별 External ID Secret, 값은 보호된 경로로 전달
 
 **workload**
 

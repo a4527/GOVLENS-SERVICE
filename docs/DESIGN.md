@@ -316,10 +316,10 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 | --- | --- | --- |
 | `ApiRuntimeRole` | API(Domain API + Parent Router), Outbox Sweeper, Apply Completion | GitHub App 자격(Domain API의 commit 확인, `contents: read` token) |
 | `PolicyAuthoringRuntimeRole` | Policy Authoring Worker | 없음 |
-| `WorkflowRuntimeRole` | Assessment · Remediation · Deployment Worker | GitHub App 자격(용도별 token), read Role External ID, customer-read Role AssumeRole |
+| `WorkflowRuntimeRole` | Assessment · Remediation · Deployment Worker | GitHub App 자격(용도별 token), customer-read Role AssumeRole |
 | `PreTokenGenerationRole` | Pre-Token Lambda | 없음(로그만) |
 
-- Worker가 고객 AWS에 닿는 방법은 customer-read Role AssumeRole 하나이고 trust에 External ID가 필요하다. 고객 GitHub에는 Secrets Manager의 App 자격으로 발급한 installation token으로만 닿으며, token은 저장소 하나·용도 하나로 좁힌다(읽기 `contents: read`, 조치 PR `contents`·`pull_requests` write, plan/apply 실행 `actions: write`).
+- Worker가 고객 AWS에 닿는 방법은 customer-read Role AssumeRole 하나이고, 그 trust는 Worker Role ARN 하나만 믿는다. External ID는 쓰지 않는다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)). 고객 GitHub에는 Secrets Manager의 App 자격으로 발급한 installation token으로만 닿으며, token은 저장소 하나·용도 하나로 좁힌다(읽기 `contents: read`, 조치 PR `contents`·`pull_requests` write, plan/apply 실행 `actions: write`).
 - CloudTrail은 Artifact 버킷의 객체 단위 읽기·쓰기를 별도 감사 버킷에 남긴다. 감사 기록에는 객체 key가 남으므로 key에 비밀값·정책 원문·prompt를 넣지 않는다([DATABASE](design/DATABASE.md#security-and-tenant-isolation)).
 - CloudWatch는 Lambda 로그와 Policy Authoring DLQ 알람 하나가 현재 구현의 전부다. 나머지 알람·지표·추적은 O-01–O-05다.
 - 그림에서 Frontend 호스팅(`frontend-spa.yaml`)과 데모 영상(`demo-video-vod.yaml`) 스택은 bootstrap 순서에 없어 생략했다. 배포 절차는 [RUNBOOK](RUNBOOK.md)이 정본이다.
@@ -327,8 +327,9 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 - `AgentRuntimeRole`: Customer Workload 읽기 전용 및 필요한 App Data
 - `TerraformPlanRole`: plan에 필요한 읽기 중심 권한
 - `TerraformDeploymentRole`: 제한된 Infrastructure write
-- 고객 AWS Account의 Read-only Role AssumeRole은 customer-role 연결마다 생성한 랜덤
-  `ExternalId`를 trust policy와 요청 양쪽에서 일치시켜 confused deputy를 방지하며, 임시
+- 고객 AWS Account의 Read-only Role AssumeRole은 배포 설정에 적힌 Role ARN에만 하고, 그 Role의
+  trust는 Worker Role ARN 하나만 믿는다. 플랫폼이 고객 자기 계정에 설치되고 호출자가 Role ARN을
+  고를 수 없으므로 `ExternalId`가 막는 confused deputy가 생기지 않아 쓰지 않는다(DEC-0034). 임시
   자격증명은 만료 60초 전까지만 메모리에 재사용한다. 자격증명 획득은 서비스별 read adapter가
   공유하는 한 곳(`AssumeRoleReadSession`)에만 있다 — Resource 유형을 늘리는 것이 두 번째, 더 약한
   자격증명 경로를 만들 수 없어야 한다.
@@ -379,8 +380,8 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   고객 관리자가 1회 수동 설치한다. GitHub App은 `contents`/`pull_requests`/`actions` write를 갖고
   `workflows: write`는 요청하지 않는다. App이 workflow를 쓸 수 있으면 승인 경계를 우회한 임의 코드
   실행 경로가 생긴다. Worker는 저장된 App 자격으로 대상 저장소 하나·용도 하나로 좁힌 installation
-  token을 발급한다(ADR-0028, `Accepted`). customer read Role의 External ID는 플랫폼이 대상마다 만들어
-  보관하고 onboarding 스택에는 파라미터로만 준다.
+  token을 발급한다(ADR-0028, `Accepted`). customer read Role에는 External ID를 두지 않는다(DEC-0034가
+  ADR-0028 §3을 대체).
 - (ADR-0019, `Accepted`) 승인은 apply를 트리거하지 않는다. A는 승인 record와 dispatch outbox만 쓰고 D
   Deployment Worker가 재검증 뒤 dispatch한다. 이중 apply는 `APPROVED → APPLYING` 조건부 전이로 막는다.
   Plan/Apply 완료 Event는 신호일 뿐이며 D가 `run_id`로 Actions run을 다시 읽어 대조한다. GitHub

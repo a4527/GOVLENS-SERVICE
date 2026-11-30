@@ -77,7 +77,6 @@ class AssumeRoleEc2ResourceTool(AwsResourceTool):
         customer_id: str,
         aws_account_id: str,
         role_arn: str,
-        external_id: str,
         sts: object,
         ec2_client_factory: Callable[[Mapping[str, str]], Ec2Client],
         clock: Callable[[], float] = time,
@@ -89,9 +88,7 @@ class AssumeRoleEc2ResourceTool(AwsResourceTool):
             raise TypeError("ec2_client_factory is required")
         self._customer_id, self._aws_account_id = customer_id, aws_account_id
         self._ec2_client_factory = ec2_client_factory
-        self._session = AssumeRoleReadSession(
-            role_arn=role_arn, external_id=external_id, sts=sts, clock=clock
-        )
+        self._session = AssumeRoleReadSession(role_arn=role_arn, sts=sts, clock=clock)
 
     def read_resource(self, query: AwsResourceQuery) -> AwsResourceView:
         query = require_read_operation(query, AwsResourceOperation.READ_RESOURCE)

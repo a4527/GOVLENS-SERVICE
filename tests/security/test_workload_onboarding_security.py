@@ -121,29 +121,24 @@ class CustomerOnboardingSecurityTest(unittest.TestCase):
     def test_template_never_attaches_administrator_access(self) -> None:
         self.assertNotIn("AdministratorAccess", TEMPLATE_PATH.read_text(encoding="utf-8"))
 
-    def test_read_role_trusts_only_the_worker_with_external_id_and_only_reads(self) -> None:
+    def test_read_role_trusts_only_the_worker_role_and_only_reads(self) -> None:
         role = self.resources["CustomerReadRole"]
         statements = role["Properties"]["AssumeRolePolicyDocument"]["Statement"]
         self.assertEqual(len(statements), 1)
         self.assertEqual(statements[0]["Principal"], {"AWS": {"Ref": "PlatformWorkerRoleArn"}})
         self.assertEqual(statements[0]["Action"], "sts:AssumeRole")
-        self.assertIn("sts:ExternalId", statements[0]["Condition"]["StringEquals"])
         self.assertEqual(_actions(role), READ_ROLE_ACTIONS)
 
-    def test_external_id_comes_from_the_platform_as_a_hidden_parameter(self) -> None:
-        """The platform owns the External ID (ADR-0028 §3); this stack never generates one."""
-        parameter = self.template["Parameters"]["ReadRoleExternalId"]
-        self.assertEqual(parameter["NoEcho"], True)
-        self.assertGreaterEqual(parameter["MinLength"], 32)
+    def test_the_read_role_has_no_external_id(self) -> None:
+        """DEC-0034: the platform runs in the customer's own account, so the trust is one exact
+        Worker role ARN and nothing else. A leftover ExternalId condition would demand a value no
+        Worker is configured to send, and every Actual read would fail."""
         trust = self.resources["CustomerReadRole"]["Properties"]["AssumeRolePolicyDocument"]
-        self.assertEqual(
-            trust["Statement"][0]["Condition"]["StringEquals"]["sts:ExternalId"],
-            {"Ref": "ReadRoleExternalId"},
-        )
+        self.assertNotIn("Condition", trust["Statement"][0])
+        self.assertNotIn("ReadRoleExternalId", self.template["Parameters"])
         self.assertFalse(
             any(r["Type"] == "AWS::SecretsManager::Secret" for r in self.resources.values())
         )
-        self.assertNotIn("ReadRoleExternalIdSecretArn", self.template.get("Outputs", {}))
 
 
 if __name__ == "__main__":

@@ -77,7 +77,6 @@ def build_actual_resource_tool(
     customer_id: str,
     aws_account_id: str,
     role_arn: str,
-    external_id: str,
     resource_types: Iterable[str],
     client_factory_provider: ClientFactoryProvider,
     sts: object,
@@ -102,7 +101,6 @@ def build_actual_resource_tool(
             customer_id=customer_id,
             aws_account_id=aws_account_id,
             role_arn=role_arn,
-            external_id=external_id,
             sts=sts,
             **{
                 factory_keyword: client_factory_provider(service)

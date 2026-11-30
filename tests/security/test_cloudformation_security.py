@@ -962,14 +962,27 @@ class HttpApiCorsTest(unittest.TestCase):
         for branch in self._origin_branches():
             self.assertNotIn("*", branch)
 
-    def test_oauth_scopes_carry_the_profile_claim(self) -> None:
-        """The per-user Policy Profile lives on the Cognito standard `profile` attribute, and the
-        SPA reads it from the ID token. Cognito only emits that claim when the client requests the
-        `profile` scope, so dropping it silently strips every user's assigned Profile — the console
-        shows "profile 미지정" even after an admin assigns one and the user signs in again.
+    def test_users_cannot_rewrite_admin_owned_attributes(self) -> None:
+        """An unset WriteAttributes lets a signed-in user rewrite every mutable attribute with their
+        own access token — including custom:customer_id, the tenant claim only an admin may set.
         """
         client = _properties(_template()["Resources"]["UserPoolClient"])
-        self.assertIn("profile", client["AllowedOAuthScopes"])
+        self.assertEqual(client.get("WriteAttributes"), ["email"])
+
+    def test_there_is_no_per_user_profile_claim(self) -> None:
+        # DEC-0033: no per-user Policy Profile, so the client neither requests nor exposes it.
+        client = _properties(_template()["Resources"]["UserPoolClient"])
+        self.assertNotIn("profile", client["AllowedOAuthScopes"])
+        routes = [
+            _properties(resource).get("RouteKey")
+            for resource in _template()["Resources"].values()
+            if resource.get("Type") == "AWS::ApiGatewayV2::Route"
+        ]
+        self.assertNotIn("POST /admin/users/profile", routes)
+
+    def test_only_admins_create_accounts(self) -> None:
+        pool = _properties(_template()["Resources"]["UserPool"])
+        self.assertIs(pool["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"], True)
 
 
 class CloudFormationTemplateDeliveryTest(unittest.TestCase):

@@ -17,7 +17,6 @@ from scripts.validate_deployment_config import (  # noqa: E402
 ACCOUNT = "123456789012"
 REGION = "us-east-1"
 GITHUB_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:m1/github-token-AbCdEf"
-EXTERNAL_ID_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:m1/external-id-AbCdEf"
 READ_ROLE = f"arn:aws:iam::{ACCOUNT}:role/GovernanceRead"
 
 COMMON = {
@@ -28,7 +27,6 @@ COMMON = {
     "github_token_secret_id": GITHUB_SECRET,
     "aws_account_id": ACCOUNT,
     "aws_read_role_arn": READ_ROLE,
-    "aws_external_id_secret_id": EXTERNAL_ID_SECRET,
 }
 
 
@@ -40,7 +38,7 @@ def _environment(target: dict) -> dict[str, str]:
         # Assessment scope는 Repository 경계만 선언한다. Profile은 고객 Catalog가 정한다.
         "ASSESSMENT_SCOPE_JSON": json.dumps({"cust-001": [{"repository_id": "repo-001"}]}),
         "ASSESSMENT_RUNTIME_JSON": json.dumps([target]),
-        "ASSESSMENT_SECRET_ARNS": f"{GITHUB_SECRET},{EXTERNAL_ID_SECRET}",
+        "ASSESSMENT_SECRET_ARNS": GITHUB_SECRET,
         "ASSESSMENT_READ_ROLE_ARNS": READ_ROLE,
     }
 

@@ -53,10 +53,9 @@
 <path d="M280,150 L460,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <path d="M518,150 L630,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round"/>
 <path d="M630,150 L630,630" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round"/>
-<circle cx="630" cy="248" r="4" fill="#1F2937"/>
 <circle cx="630" cy="410" r="4" fill="#1F2937"/>
 <circle cx="630" cy="630" r="4" fill="#1F2937"/>
-<rect x="700" y="95" width="380" height="205" rx="16" fill="#FFF7F7" stroke="#DD344C" stroke-width="2"/>
+<rect x="700" y="95" width="380" height="115" rx="16" fill="#FFF7F7" stroke="#DD344C" stroke-width="2"/>
 <text x="716" y="83" font-size="19" font-weight="800" fill="#DD344C" text-anchor="start">SECRETS MANAGER</text>
 <rect x="753.0" y="128.0" width="44" height="44" rx="7.04" fill="#DD344C"/>
 <g transform="translate(753.0,128.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
@@ -64,18 +63,9 @@
 </g>
 <text x="809" y="144" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">GitHub App credential</text>
 <text x="809" y="159" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">app id · installation · key</text>
-<rect x="753.0" y="226.0" width="44" height="44" rx="7.04" fill="#DD344C"/>
-<g transform="translate(753.0,226.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<rect x="28" y="46" width="44" height="34" rx="4"/><path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/><path d="M50,58 L50,68"/>
-</g>
-<text x="809" y="242" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">read Role External ID</text>
-<text x="809" y="257" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">platform-made, one per repository</text>
 <path d="M630,150 L751,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <rect x="632" y="131.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
 <text x="636" y="142" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">mint token</text>
-<path d="M630,248 L751,248" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
-<rect x="632" y="229.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
-<text x="636" y="240" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">Assessment</text>
 <rect x="700" y="340" width="380" height="190" rx="16" fill="#F7FDFC" stroke="#0F766E" stroke-width="2"/>
 <text x="716" y="328" font-size="19" font-weight="800" fill="#0F766E" text-anchor="start">AWS ACCOUNT B · workload</text>
 <rect x="752.0" y="387.0" width="46" height="46" rx="7.36" fill="#DD344C"/>
@@ -84,7 +74,7 @@
 </g>
 <text x="775" y="452" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">customer-read Role</text>
 <text x="775" y="467" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Describe / Get only</text>
-<text x="775" y="482" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">trust: External ID</text>
+<text x="775" y="482" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">trust: Worker Role</text>
 <path d="M630,410 L750,410" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <rect x="632" y="391.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
 <text x="636" y="402" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">AssumeRole</text>

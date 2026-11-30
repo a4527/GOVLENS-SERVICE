@@ -24,7 +24,6 @@ from packages.contracts import AwsResourceOperation, AwsResourceQuery
 CUSTOMER = "cust-001"
 ACCOUNT = "123456789012"
 ROLE = "arn:aws:iam::123456789012:role/read"
-EXTERNAL_ID = "random-customer-bound-external-id"
 INSTANCE_ID = "i-0123456789abcdef0"
 DB_IDENTIFIER = "demo-db-001"
 ALB_ARN = (
@@ -145,7 +144,6 @@ class Ec2AdapterTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             sts=Sts(),
             ec2_client_factory=lambda credentials: client,
         )
@@ -247,7 +245,6 @@ class RdsAdapterTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             sts=Sts(),
             rds_client_factory=lambda credentials: client,
             ec2_client_factory=lambda credentials: ec2 or Ec2(),
@@ -356,7 +353,6 @@ class AlbAdapterTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             sts=Sts(),
             elbv2_client_factory=lambda credentials: client,
         )
@@ -414,7 +410,6 @@ class ResourceTypeRoutingTest(unittest.TestCase):
                     customer_id=CUSTOMER,
                     aws_account_id=ACCOUNT,
                     role_arn=ROLE,
-                    external_id=EXTERNAL_ID,
                     sts=Sts(),
                     ec2_client_factory=lambda credentials: Ec2(),
                 ),
@@ -422,7 +417,6 @@ class ResourceTypeRoutingTest(unittest.TestCase):
                     customer_id=CUSTOMER,
                     aws_account_id=ACCOUNT,
                     role_arn=ROLE,
-                    external_id=EXTERNAL_ID,
                     sts=Sts(),
                     rds_client_factory=lambda credentials: Rds(),
                     ec2_client_factory=lambda credentials: Ec2(),
@@ -479,7 +473,6 @@ class ResourceTypeRoutingTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             resource_types=(RDS_INSTANCE_RESOURCE_TYPE,),
             client_factory_provider=provider,
             sts=Sts(),
@@ -618,7 +611,6 @@ class PaginatedListTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             sts=Sts(),
             **factories,
         )
@@ -632,7 +624,6 @@ class IncompleteEvidenceTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             sts=Sts(),
             ec2_client_factory=lambda credentials: client,
         )
@@ -738,7 +729,6 @@ class ProjectedFieldBoundaryTest(unittest.TestCase):
             customer_id=CUSTOMER,
             aws_account_id=ACCOUNT,
             role_arn=ROLE,
-            external_id=EXTERNAL_ID,
             sts=Sts(),
             rds_client_factory=lambda credentials: Rds(),
             ec2_client_factory=lambda credentials: Ec2(),
