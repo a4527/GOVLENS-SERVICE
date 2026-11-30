@@ -17,7 +17,9 @@
 # OIDC trust uses the subject prefix GitHub actually issues for each repository. A repository
 # with immutable subjects gets repo:<owner>@<owner-id>/<name>@<repo-id>, and a name-based
 # prefix then fails every AssumeRoleWithWebIdentity, so the prefix is read with the gh CLI
-# (authenticated, read access to both repositories) instead of being built from the name.
+# (authenticated, read access to both repositories) instead of being built from the name. The
+# platform phase also writes it to the OIDC_SUBJECT_PREFIX Variable of the deploy Environment
+# (needs admin access to the service repository).
 #
 # Every stack gets the common tags Owner/Project/Layer. Values that identify the account or
 # owner come from the environment, never from this public repository.
@@ -159,6 +161,10 @@ phase_platform() {
   else
     deploy "${BOOTSTRAP_STACK}" "${CFN}/platform-bootstrap.yaml" bootstrap "${params[@]}"
   fi
+  # The foundation workflow passes this Variable to the frontend deploy Role trust and checks
+  # it against its own OIDC token, so keep it equal to the prefix the bootstrap trust uses.
+  gh variable set OIDC_SUBJECT_PREFIX --repo "${SERVICE_REPOSITORY}" --env "${DEPLOY_ENVIRONMENT}" \
+    --body "${subject_prefix}"
 }
 
 phase_foundation() {
