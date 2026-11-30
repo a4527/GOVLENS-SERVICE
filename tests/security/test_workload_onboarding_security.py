@@ -8,7 +8,7 @@ from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 
 TEMPLATE_PATH = Path(__file__).parents[2] / "infrastructure/cloudformation/workload-onboarding.yaml"
 
-#: The Actual read adapters' reads (docs/sandbox/PLATFORM_DEPLOYMENT.md). Nothing more.
+#: The Actual read adapters' reads (docs/RUNBOOK.md §6.4). Nothing more.
 READ_ROLE_ACTIONS = {
     "s3:ListAllMyBuckets",
     "s3:GetBucketPublicAccessBlock",

@@ -50,7 +50,8 @@ Policy / ISMS-P + Customer IaC + AWS Actual
 | --- | --- |
 | **구조** (위 그림) | 무엇으로 이루어졌고 누가 누구를 부르나 |
 | **흐름** ([DESIGN Closed-loop flow](docs/DESIGN.md#closed-loop-flow)) | 폐루프 단계 1~5(구조 그림의 번호 배지)가 어떤 순서로 돌고, 단계마다 DynamoDB·S3에 무엇을 읽고 쓰나. 단계마다 시퀀스 다이어그램 한 장 |
-| **배포·보안** ([C4-DEPLOYMENT](docs/design/architecture/C4-DEPLOYMENT.md)) | 누가 어떤 경로로 플랫폼과 workload를 바꿀 수 있고, 인증·비밀값·고객 접근·감사·관측이 어디에 연결되나. 두 장 |
+| **배포 경로** ([RUNBOOK](docs/RUNBOOK.md#0-전체-순서)) | 누가 어떤 승인·OIDC·Role로 플랫폼과 workload를 바꾸나, 구성 순서 1–4 |
+| **런타임 보안** ([DESIGN Security](docs/DESIGN.md#security)) | 인증·비밀값·고객 접근·감사·관측이 어디에 연결되나 |
 
 > 구조 그림은 [DESIGN](docs/DESIGN.md)이 정의한 **최종 목표 구조**이며 `scripts/generate_architecture_diagram.py`로 생성합니다. 현재 배포에 아직 없는 연결(GitHub Actions의 apply 완료 Event 발행, Worker의 S3 Artifact 저장)은 ◇ planned로 표시합니다. 배포의 사람 승인 두 곳(apply dispatch 전 Govlens 승인, apply job 전 GitHub Environment reviewers)은 승인 표식으로 표시합니다. 역할별 모델명은 승인된 Model Profile에서 읽으며, 그림이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패합니다.
 
@@ -164,8 +165,8 @@ npm run build    # 프로덕션 빌드
 | [API](docs/design/API.md) | HTTP API와 오류 형식 |
 | [CONTRACTS](docs/design/CONTRACTS.md) | 도메인 / structured-output 스키마 |
 | [DATABASE](docs/design/DATABASE.md) | DynamoDB / S3 Artifact 모델과 접근 패턴 |
-| [design/](docs/design/) | 위 상세 설계와 정책 수집 경계, 이름 규칙, C4 다이어그램 |
-| [sandbox/](docs/sandbox/) · [demo/](docs/demo/) | 고객 sandbox 연동 절차와 데모 실행 런북 |
+| [design/](docs/design/) | 위 상세 설계와 정책 수집 경계, 이름 규칙, 아키텍처 그림 |
+| [RUNBOOK](docs/RUNBOOK.md) · [demo/](docs/demo/) | 고객 계정 배포 절차(bootstrap·foundation·onboarding·첫 workload)와 데모 실행 런북 |
 | [evaluations/](docs/evaluations/) | 평가 품질 측정, 모델 선택, release gate |
 | [DECISIONS](docs/DECISIONS.md) · [adr/](docs/adr/) | 결정 목록과 장기 기술 결정(ADR)의 이유 |
 | [TASKS](docs/TASKS.md) · [PROGRESS](docs/PROGRESS.md) | 남은 작업과 현재 진행 상태 |

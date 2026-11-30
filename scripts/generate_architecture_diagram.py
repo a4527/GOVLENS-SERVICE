@@ -8,7 +8,7 @@ scripts/diagram_kit.py, shared with scripts/generate_deployment_diagrams.py.
 This is the structure view (C4 Container, summarised) for the README: what the system is made
 of and who calls whom. Step order and per-step store reads/writes live in the DESIGN.md
 "Closed-loop flow" sequence diagram, and stacks/IAM/secrets/audit live in
-docs/design/architecture/C4-DEPLOYMENT.md, so this picture keeps one line to the state band.
+the deployment-path and runtime-security diagrams, so this picture keeps one line to the state band.
 
 Layout rule: the canvas stays 1300 px wide so the README shows the text larger. Each workflow
 lane keeps its own integration on the same row (straight lines), Bedrock and the Policy Context

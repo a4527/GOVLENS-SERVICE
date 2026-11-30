@@ -18,15 +18,16 @@ The bootstrap supports an existing account-level GitHub OIDC provider through
 this stack with its own approved administrator path. It is not run by a local
 Agent session or by the repository workflow it enables. Its outputs are the
 only AWS identifiers needed by `Deploy Platform Foundation`; see
-`docs/sandbox/PLATFORM_DEPLOYMENT.md` for the complete M1 sequence.
+`docs/RUNBOOK.md` for the complete sequence.
 
 ## Customer onboarding and sandbox bootstrap
 
 `cloudformation/workload-onboarding.yaml` turns the manual checklist in
-`docs/sandbox/WORKLOAD_ONBOARDING.md` into one customer-operated stack per Terraform
+`docs/RUNBOOK.md` (§6) into one customer-operated stack per Terraform
 workload repository: a retained, versioned, TLS-only state bucket and lock table, Plan and Apply
 OIDC roles that each trust one exact protected Environment subject, and the cross-account read
-role that the platform Worker assumes with a generated External ID (stored in Secrets Manager).
+role that the platform Worker assumes with the External ID the platform generated and passes in as
+the NoEcho `ReadRoleExternalId` parameter (ADR-0028).
 It grants no workload permissions: the customer attaches its own managed policies through
 `PlanWorkloadPolicyArns`/`ApplyWorkloadPolicyArns` (the demo repository ships
 `onboarding/workload-policy.yaml`). The Worker role must exist first, so deploy it after the
@@ -92,7 +93,7 @@ and tags the stack with `Owner`, `Project`, and `Layer=foundation` (DEC-0030).
 
 For M1 sandbox frontend testing, the stack also creates Cognito `Admin`/`User` groups and a
 Hosted UI domain with Authorization Code OAuth enabled. The customer-operated local-user
-handoff and PKCE frontend test are documented in `docs/sandbox/AUTH-FRONTEND-TEST.md`; no user
+handoff and PKCE frontend test are documented in `docs/RUNBOOK.md` (§8); no user
 password is a CloudFormation parameter or repository value.
 
 ## Storage hardening and validation

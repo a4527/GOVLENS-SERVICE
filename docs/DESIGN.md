@@ -63,13 +63,14 @@ Customer Workload (EC2 / RDS / ALB / S3)
 └── AWS Resource Tool read-only access or approved GitHub Actions Apply only
 ```
 
-아키텍처 그림은 세 장이다. 같은 대상을 관점별로 나눠 한 장에 담지 않는다.
+아키텍처 그림은 `design/architecture/`의 SVG 세 장과 아래 흐름 시퀀스다. 같은 대상을 관점별로 나눠 한 장에 담지 않는다. SVG는 `scripts/generate_architecture_diagram.py`·`scripts/generate_deployment_diagrams.py`로 생성하며 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. `◇ planned`는 목표 구조에 있지만 아직 배포되지 않은 연결, 사람 모양 표식은 GitHub Environment required reviewers다.
 
 | 그림 | 답하는 질문 | 위치 |
 | --- | --- | --- |
 | 구조 (C4 Container 요약) | 무엇으로 이루어졌고 누가 누구를 부르나 | [README](../README.md#아키텍처-개요) (`architecture/architecture.svg`) |
 | 흐름 (폐루프 시퀀스) | 어떤 순서로 일어나며 그때 무엇을 읽고 쓰나 | 아래 [Closed-loop flow](#closed-loop-flow) |
-| 배포·보안 (C4 Deployment) | 어느 스택·IAM Role로 배포되고 무엇이 지키나 | [C4-DEPLOYMENT](design/architecture/C4-DEPLOYMENT.md) |
+| 배포 경로 | 누가 어떤 승인·OIDC·Role로 플랫폼과 workload를 바꾸나, 구성 순서 1–4 | [RUNBOOK](RUNBOOK.md#0-전체-순서) (`architecture/deployment-path.svg`) |
+| 런타임 보안 | 인증·비밀값·고객 접근·감사·관측이 어디에 연결되나 | 아래 [Security](#security) (`architecture/runtime-security.svg`) |
 
 ## Closed-loop flow
 
@@ -306,6 +307,22 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 승인으로 처리한다. Admin 재시도는 실패 이력을 보존한 새 Job revision과 Queue 메시지를 만든다.
 
 ## Security
+
+![런타임 보안: 인증 · 비밀값 · 고객 접근 · 감사 · 관측](design/architecture/runtime-security.svg)
+
+플랫폼 Lambda와 IAM Role(`platform-foundation.yaml`). 같은 Role 안에서 더 좁은 접근은 코드 경계다. 데이터 접근(어떤 Role이 DynamoDB·S3·Bedrock을 쓰는지)은 [DATABASE](design/DATABASE.md#runtime-access-by-role)가 정본이다.
+
+| IAM Role | Lambda | 비밀값 · 고객 접근 |
+| --- | --- | --- |
+| `ApiRuntimeRole` | API(Domain API + Parent Router), Outbox Sweeper, Apply Completion | GitHub App 자격(Domain API의 commit 확인, `contents: read` token) |
+| `PolicyAuthoringRuntimeRole` | Policy Authoring Worker | 없음 |
+| `WorkflowRuntimeRole` | Assessment · Remediation · Deployment Worker | GitHub App 자격(용도별 token), read Role External ID, customer-read Role AssumeRole |
+| `PreTokenGenerationRole` | Pre-Token Lambda | 없음(로그만) |
+
+- Worker가 고객 AWS에 닿는 방법은 customer-read Role AssumeRole 하나이고 trust에 External ID가 필요하다. 고객 GitHub에는 Secrets Manager의 App 자격으로 발급한 installation token으로만 닿으며, token은 저장소 하나·용도 하나로 좁힌다(읽기 `contents: read`, 조치 PR `contents`·`pull_requests` write, plan/apply 실행 `actions: write`).
+- CloudTrail은 Artifact 버킷의 객체 단위 읽기·쓰기를 별도 감사 버킷에 남긴다. 감사 기록에는 객체 key가 남으므로 key에 비밀값·정책 원문·prompt를 넣지 않는다([DATABASE](design/DATABASE.md#security-and-tenant-isolation)).
+- CloudWatch는 Lambda 로그와 Policy Authoring DLQ 알람 하나가 현재 구현의 전부다. 나머지 알람·지표·추적은 O-01–O-05다.
+- 그림에서 Frontend 호스팅(`frontend-spa.yaml`)과 데모 영상(`demo-video-vod.yaml`) 스택은 bootstrap 순서에 없어 생략했다. 배포 절차는 [RUNBOOK](RUNBOOK.md)이 정본이다.
 
 - `AgentRuntimeRole`: Customer Workload 읽기 전용 및 필요한 App Data
 - `TerraformPlanRole`: plan에 필요한 읽기 중심 권한

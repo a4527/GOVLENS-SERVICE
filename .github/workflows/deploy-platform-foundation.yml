@@ -338,7 +338,7 @@ jobs:
           print(json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))["sub"])' "${token}")
           expected="${OIDC_SUBJECT_PREFIX}:environment:${FRONTEND_DEPLOYMENT_ENVIRONMENT}"
           if [[ "${sub}" != "${expected}" ]]; then
-            echo "::error::OIDC_SUBJECT_PREFIX does not match this job's OIDC subject. Set it to '${sub%:environment:*}' (see docs/sandbox/PLATFORM_DEPLOYMENT.md)."
+            echo "::error::OIDC_SUBJECT_PREFIX does not match this job's OIDC subject. Set it to '${sub%:environment:*}' (see docs/RUNBOOK.md)."
             exit 1
           fi
 
