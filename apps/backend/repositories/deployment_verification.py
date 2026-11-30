@@ -194,15 +194,19 @@ class DynamoDbPostDeployVerificationStore:
                             ),
                             "UpdateExpression": "SET verification_assessment_id = :assessment_id",
                             # 한 Deployment는 한 번만 검증 Assessment를 얻는다. 두 번째 write는
-                            # 조용히 덮어쓰지 않고 충돌로 드러난다.
+                            # 조용히 덮어쓰지 않고 충돌로 드러난다. Deployment record는 이 값을
+                            # `None`으로 저장하므로 실제 item에는 NULL 타입 속성이 있다 —
+                            # `attribute_not_exists`만 보면 첫 write도 늘 실패한다(plan_hash와 같은 규칙).
                             "ConditionExpression": (
                                 "deployment_id = :deployment_id "
-                                "AND attribute_not_exists(verification_assessment_id)"
+                                "AND (attribute_not_exists(verification_assessment_id) "
+                                "OR attribute_type(verification_assessment_id, :null_type))"
                             ),
                             "ExpressionAttributeValues": marshal_item(
                                 {
                                     ":assessment_id": assessment.assessment_id,
                                     ":deployment_id": deployment_id,
+                                    ":null_type": "NULL",
                                 }
                             ),
                         }
