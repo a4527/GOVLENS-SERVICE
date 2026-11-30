@@ -396,16 +396,18 @@ foundation과 같은 revision에서 카탈로그 계획을 먼저 dry-run으로 
 
 ### 8.2 Cognito 사용자
 
-스택은 `Admin`·`User` 그룹만 만들고 초기 비밀번호를 만들거나 저장하지 않는다. 플랫폼 관리자가 승인된 자격 증명으로 사용자를 만들고 제품 그룹 하나에 넣는다(`Admin`은 관리 기능을 시험할 때만). 비밀번호나 access token을 저장소·셸 기록·PR에 남기지 않는다.
+스택은 `Admin`·`User` 그룹만 만들고 초기 비밀번호를 만들거나 저장하지 않는다. 자가 가입은 꺼져 있다. 플랫폼 관리자가 승인된 자격 증명으로 **첫 Admin 한 명만** CLI로 만들고, 나머지 사용자는 그 Admin이 콘솔 사용자 관리에서 만든다(콘솔이 만든 사용자는 Admin과 같은 고객 값을 받는다). 비밀번호나 access token을 저장소·셸 기록·PR에 남기지 않는다.
 
 ```bash
 aws cognito-idp admin-create-user --user-pool-id '<UserPoolId>' \
-  --username '<controlled-email>' --user-attributes Name=email,Value='<controlled-email>'
+  --username '<controlled-email>' \
+  --user-attributes Name=email,Value='<controlled-email>' Name=email_verified,Value=true \
+    Name=custom:customer_id,Value='<approved-customer-id>'
 aws cognito-idp admin-add-user-to-group --user-pool-id '<UserPoolId>' \
-  --username '<controlled-email>' --group-name User
+  --username '<controlled-email>' --group-name Admin
 ```
 
-Cognito의 임시 비밀번호 전달과 필수 비밀번호 변경 흐름을 쓴다. 사용자의 고객 claim이 `AssessmentScopeJson`의 고객과 같아야 평가를 요청할 수 있다.
+`custom:customer_id`가 없으면 로그인은 되지만 Backend가 모든 요청을 거부한다. 값은 `AssessmentScopeJson`의 고객과 같아야 평가를 요청할 수 있다. Cognito가 임시 비밀번호를 메일로 보내고 Hosted UI가 첫 로그인 때 새 비밀번호를 받는다. 사용자가 자기 속성 중 고칠 수 있는 것은 `email`뿐이다(앱 클라이언트 `WriteAttributes`). Policy Profile은 사용자에게 지정하지 않고 평가할 때 게시된 것 중에서 고른다([DEC-0033](DECISIONS.md#dec-0033)).
 
 ### 8.3 콘솔 호스팅
 

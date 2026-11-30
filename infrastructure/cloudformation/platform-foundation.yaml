@@ -557,7 +557,7 @@ Resources:
               - Effect: Allow
                 Action: s3:DeleteObject
                 Resource: !Sub "${ArtifactBucket.Arn}/customers/*/policy-sources/*"
-              # Admin 사용자 관리(POST/GET /admin/users, profile 지정)와 Parent orchestrate가
+              # Admin 사용자 관리(POST/GET/DELETE /admin/users)와 Parent orchestrate가
               # 쓰는 Bedrock. 사용자 관리는 이 UserPool로만, Bedrock은 승인된 Parent 모델로만.
               - Effect: Allow
                 Action:
@@ -565,7 +565,6 @@ Resources:
                     "cognito-idp:AdminCreateUser",
                     "cognito-idp:AdminAddUserToGroup",
                     "cognito-idp:AdminSetUserPassword",
-                    "cognito-idp:AdminUpdateUserAttributes",
                     # 쓰기 전에 대상 사용자의 custom:customer_id를 읽어 호출자 customer 소속인지
                     # 확인한다. 이 권한이 없으면 그 확인이 통째로 실패한다.
                     "cognito-idp:AdminGetUser",
@@ -717,6 +716,10 @@ Resources:
       UserPoolName: !Sub "${ProjectName}-${Environment}-users"
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
+      # 계정은 Admin(POST /admin/users)이나 운영자 CLI만 만든다. 자가 가입을 열면 공개된 client ID로
+      # 누구나 계정을 만들 수 있다 — 그룹이 없어 Backend가 거부하지만 막을 이유가 없는 표면이다.
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
       # Backend identity 경계(apps.backend.auth.principal)는 access token에 non-empty
       # custom:customer_id claim을 요구한다. 이 커스텀 속성은 관리자만 설정하며 caller가
       # 조작할 수 없는 tenant 식별자다. Cognito는 커스텀 속성을 access token에 기본으로
@@ -761,11 +764,11 @@ Resources:
       PreventUserExistenceErrors: ENABLED
       AllowedOAuthFlowsUserPoolClient: true
       AllowedOAuthFlows: [code]
-      # `profile` is required so Cognito places the user's standard `profile` attribute — where an
-      # admin stores the per-user Policy Profile via POST /admin/users/profile — into the ID token
-      # as a claim. Without this scope the SPA never sees the assignment and shows "profile 미지정"
-      # even after the user signs in again. `openid`/`email` alone do not carry `profile`.
-      AllowedOAuthScopes: [openid, email, profile]
+      # 사용자별 Policy Profile 지정이 없으므로(DEC-0033) `profile` scope를 요청하지 않는다.
+      AllowedOAuthScopes: [openid, email]
+      # 사용자가 자기 token으로 고칠 수 있는 속성. 지정하지 않으면 바꿀 수 있는 속성 전부가 열려
+      # 사용자가 관리자만 정하는 custom:customer_id를 스스로 바꿀 수 있다. email만 둔다.
+      WriteAttributes: [email]
       # The Hosted UI only redirects to a listed URL, so the callback list must agree with the
       # API's CORS origins: a sandbox that serves the SPA from CloudFront still signs in from
       # the Vite dev server. Both lists are built from the one parameter plus the local origin,
@@ -1151,14 +1154,6 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: "POST /admin/users"
-      AuthorizationType: JWT
-      AuthorizerId: !Ref HttpApiAuthorizer
-      Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]
-  PostAdminUserProfileRoute:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref HttpApi
-      RouteKey: "POST /admin/users/profile"
       AuthorizationType: JWT
       AuthorizerId: !Ref HttpApiAuthorizer
       Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]

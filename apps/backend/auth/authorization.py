@@ -17,6 +17,9 @@ class Action(StrEnum):
     MANAGE_REMEDIATION_EXCEPTIONS = "MANAGE_REMEDIATION_EXCEPTIONS"
     MANAGE_POLICY_SOURCES = "MANAGE_POLICY_SOURCES"
     PUBLISH_POLICY_PROFILE = "PUBLISH_POLICY_PROFILE"
+    # Listing published Profiles is read-only. Every user picks one when starting an Assessment,
+    # so anyone who may start one may see the choices (DEC-0033).
+    READ_POLICY_PROFILES = "READ_POLICY_PROFILES"
     READ_OBSERVABILITY = "READ_OBSERVABILITY"
     READ_AUDIT_EVENTS = "READ_AUDIT_EVENTS"
     MANAGE_USERS = "MANAGE_USERS"
@@ -32,6 +35,7 @@ class AuthorizationDenied(PermissionError):
 _USER_ACTIONS = frozenset(
     {
         Action.START_ASSESSMENT,
+        Action.READ_POLICY_PROFILES,
         Action.START_REMEDIATION,
         Action.START_DEPLOYMENT,
         Action.READ_JOB,

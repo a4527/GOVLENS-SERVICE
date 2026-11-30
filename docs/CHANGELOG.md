@@ -4,6 +4,8 @@
 
 ## 2026-11-30
 
+- 관리자가 사용자마다 Policy Profile을 지정하던 기능을 없앴다. 모든 사용자가 평가할 때 게시된 Profile 중에서 고른다. 사용자는 자기 계정에서 `email` 외의 속성(고객 값 포함)을 고칠 수 없고, 자가 가입은 꺼졌다. 첫 관리자만 CLI로 만들고 나머지는 콘솔에서 만든다([DEC-0033](DECISIONS.md#dec-0033)).
+- ISMS-P 인증기준 원문(2023-10-31 세부점검항목 엑셀)을 다시 확보해 저장소의 기준선과 101개 항목 지문이 모두 맞음을 확인하고, sandbox 고객 `cust-001`에 ISMS-P 기준선을 게시했다.
 - 배포 문서를 [RUNBOOK](RUNBOOK.md) 하나로 합쳤다. `docs/sandbox/`의 세 문서(workload onboarding, 플랫폼 배포, Cognito·콘솔 확인)를 고객 계정 배포형 기준으로 다시 쓰고, foundation을 `fixture`로 먼저 배포한 뒤 onboarding 후 `live`로 재배포하는 실제 순서와 고객사 준비물 표를 넣었다. `docs/design/architecture/`에는 SVG 세 장만 남기고 C4 문서 세 개를 지웠다. 배포 경로 그림은 RUNBOOK, 런타임 보안 그림과 IAM Role 표는 DESIGN Security로 옮겼다. 배포 경로 그림은 실제 고객 기준으로 GitHub 조직 1개와 AWS 계정 A(플랫폼)·B(workload)를 나눠 필요한 계정 수가 보이게 다시 그렸다.
 - 개인 sandbox에 플랫폼(foundation, `fixture`)과 고객 onboarding을 배포했다. OIDC trust는 저장소 이름으로 조립하지 않고 GitHub가 실제 발급하는 subject(immutable 형식 포함)를 읽어 쓰며, Foundation 배포는 `OIDC_SUBJECT_PREFIX`가 토큰과 다르면 시작 전에 멈춘다([TROUBLESHOOTING](TROUBLESHOOTING.md)).
 - GitHub App 권한을 Contents·Pull requests·Actions write로 정하고(Workflows 없음), Worker가 발급하는 token을 저장소 하나·용도 하나로 좁혔다. customer read Role의 External ID는 플랫폼이 저장소마다 만들어 보관하고 onboarding 스택은 파라미터로만 받는다([ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md)). 고객 onboarding 런북을 자격 증명·전달 방식·인계 중심으로 다시 썼다.

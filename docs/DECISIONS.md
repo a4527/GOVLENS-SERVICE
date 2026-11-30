@@ -67,6 +67,12 @@
 - 결정일: 2026-11-27 · 상태: Accepted · 대체: DEC-0030의 Layer 태그 값 `customer-onboarding`·`customer-workload` → `workload-onboarding`·`workload`
 - 결정·이유: `customer`가 제품 도메인의 Customer(Govlens를 배포해 쓰는 회사)와 평가 대상 workload를 함께 가리키고, 팀 기간 마일스톤 번호(`m0`·`m1`·`m4`)가 이름에 남아 단일 계정 운영에서 무엇이 서비스이고 무엇이 평가 대상인지 읽기 어려웠다. 아직 배포된 리소스·GitHub 설정이 없어 지금 바꾸는 비용이 가장 적다. 서비스 배포 Environment `customer-sandbox-artifact`·`customer-sandbox-deploy` → `platform-artifact`·`platform-deploy`, workload Environment `customer-terraform-plan`·`customer-terraform-apply` → `workload-plan`·`workload-apply`, 템플릿 `m1-customer-bootstrap`·`m0-foundation`·`customer-onboarding` → `platform-bootstrap`·`platform-foundation`·`workload-onboarding`, 배포 변수 `M1_ASSESSMENT_*` → `ASSESSMENT_*`. 제품 도메인의 Customer, 저장소 이름, ADR·archive·worklog 등 기록 본문, 평가 기록과 연결된 버전 ID(모델 profile·rubric·Golden Case ID)는 바꾸지 않는다. 내부 코드·fixture·테스트 이름의 마일스톤 번호도 같은 원칙으로 뺀다.
 
+<a id="dec-0033"></a>
+### DEC-0033 · 사용자별 Policy Profile 지정을 없애고, 평가할 때 게시된 Profile을 고른다
+
+- 결정일: 2026-11-30 · 상태: Accepted
+- 결정·이유: Admin이 사용자마다 Profile을 지정해 Cognito `profile` 속성에 두던 기능(`POST /admin/users/profile`)을 없앤다. 서버는 평가 요청 때 그 지정을 확인하지 않아 화면 필터일 뿐이었고, PRD·ADR-0023의 "평가마다 게시된 Profile을 고른다"에 없는 팀 기간 데모 기능이면서 관리 화면·token·재로그인 흐름의 복잡도와 사용자가 자기 속성을 고칠 수 있는 표면을 만들었다. `Admin`·`User` 역할은 승인 경계 때문에 유지하고, `User`도 `GET /policy-profiles`로 게시된 Profile을 조회해 고른다. 같은 변경에서 앱 클라이언트 쓰기 속성을 `email`로 좁히고(`custom:customer_id` 보호) 자가 가입을 끈다. 고객사마다 자기 계정에 설치하므로 사용자는 한 고객사의 직원이고, 운영은 당분간 Admin 계정만 둔다.
+
 ## 기록·변경 규칙
 
 - 사용자와의 핵심 약속, 되돌리기 큰 비용이 드는 선택, 보안·데이터 경계, 결론만으로는 오해하기 쉬운 중요한 절충은 ADR로 남긴다. 여러 구성 요소에 영향을 주거나 논의가 길었다는 사실만으로 ADR을 만들지 않는다.

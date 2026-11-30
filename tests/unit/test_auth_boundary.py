@@ -78,6 +78,7 @@ class AuthBoundaryTest(unittest.TestCase):
                 "MANAGE_REMEDIATION_EXCEPTIONS",
                 "MANAGE_POLICY_SOURCES",
                 "PUBLISH_POLICY_PROFILE",
+                "READ_POLICY_PROFILES",
                 "READ_OBSERVABILITY",
                 "READ_AUDIT_EVENTS",
                 "MANAGE_USERS",

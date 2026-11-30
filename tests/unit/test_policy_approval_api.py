@@ -3,7 +3,7 @@
 import unittest
 
 from apps.backend.api.policy_approval import PolicyApprovalApiService
-from apps.backend.auth import AuthorizationDenied, Principal, Role
+from apps.backend.auth import Action, AuthorizationDenied, Principal, Role, authorize
 from apps.backend.policy.ingestion import ProfileBaseline
 from packages.contracts import (
     AssessmentPhase,
@@ -313,14 +313,16 @@ class CombinedPublicationTest(unittest.TestCase):
                 self.admin, sources=(), policy_profile_id="profile-empty", version="v1"
             )
 
-    def test_listing_profiles_needs_the_publish_action(self) -> None:
+    def test_any_user_may_list_profiles_in_their_own_customer(self) -> None:
+        # 평가를 시작하는 User도 게시된 Profile 중에서 고른다(DEC-0033). 게시는 여전히 Admin 전용이다.
         user = Principal(
             subject="user", client_id="client", customer_id="cust-a", roles=frozenset({Role.USER})
         )
-        with self.assertRaises(AuthorizationDenied):
-            self.service.list_profiles(user)
-        self.assertEqual(len(self.service.list_profiles(self.admin)), 1)
+        self.assertEqual(len(self.service.list_profiles(user)), 1)
         self.assertEqual(self.repository.listed, "cust-a")
+        self.assertEqual(len(self.service.list_profiles(self.admin)), 1)
+        with self.assertRaises(AuthorizationDenied):
+            authorize(user, Action.PUBLISH_POLICY_PROFILE)
 
 
 class RuleSubsetAndRetireTest(unittest.TestCase):
