@@ -16,6 +16,8 @@
 | 품질 근거 확장 (F-01, V-06, V-07) | TODO | EC2/RDS/ALB Golden Case, 점수 경계 라이브 측정, M4 release gate 실측 |
 | 관측 구현 (O-01–O-05) | TODO | 현재는 Artifact CloudTrail과 정책 추출 DLQ 알람 1개뿐. 구조화 로그·핵심 알람부터 |
 
+다음 작업(사용자 지정 순서): 파일 정리(D-06) → 모델 재선정(F-08) → MANUAL 항목 검증 방법(F-09) → 평가 규칙·기준 점검(F-10).
+
 작업 상태의 기준은 [TASKS](TASKS.md)다.
 
 ## 합의와 미정 범위
