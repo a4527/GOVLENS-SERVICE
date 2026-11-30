@@ -63,6 +63,153 @@ Customer Workload (EC2 / RDS / ALB / S3)
 └── AWS Resource Tool read-only access or approved GitHub Actions Apply only
 ```
 
+아키텍처 그림은 세 장이다. 같은 대상을 관점별로 나눠 한 장에 담지 않는다.
+
+| 그림 | 답하는 질문 | 위치 |
+| --- | --- | --- |
+| 구조 (C4 Container 요약) | 무엇으로 이루어졌고 누가 누구를 부르나 | [README](../README.md#아키텍처-개요) (`architecture/architecture.svg`) |
+| 흐름 (폐루프 시퀀스) | 어떤 순서로 일어나며 그때 무엇을 읽고 쓰나 | 아래 [Closed-loop flow](#closed-loop-flow) |
+| 배포·보안 (C4 Deployment) | 어느 스택·IAM Role로 배포되고 무엇이 지키나 | [C4-DEPLOYMENT](design/architecture/C4-DEPLOYMENT.md) |
+
+## Closed-loop flow
+
+폐루프 한 바퀴를 단계별 시퀀스 다이어그램 다섯 장으로 나눈다(단계 번호는 README 구조 그림의 배지와 같다). 각 그림에는 그 단계에 나오는 참여자만 둔다. 화살표가 DynamoDB·S3로 가면 쓰기, 저장소에서 나오면 읽기다. 역할별 접근 범위의 근거는 [DATABASE "Runtime access by role"](design/DATABASE.md#runtime-access-by-role)이다. `◇ planned`는 목표 구조에 있지만 아직 배포되지 않은 연결이다.
+
+공통 규칙:
+
+- 모든 `WorkflowTask`는 Domain API가 Job과 Outbox를 한 트랜잭션으로 기록한 뒤 SQS로 보낸다. 전송이 실패하면 Outbox Sweeper(EventBridge 1분 스케줄)가 다시 보낸다.
+- Worker는 Task를 받으면 먼저 DynamoDB에서 Job revision과 checkpoint를 읽는다. 오래된 revision이면 아무것도 하지 않는다. 그림에서는 이 공통 단계를 생략한다.
+- 자연어 요청(`/orchestrate`)의 Parent Router는 Policy Context Tool과 Bedrock으로 답하거나 아래 요청 중 하나를 *제안*할 뿐 Job을 만들지 않는다.
+
+### 1. 정책 → 승인된 Rule (Policy Authoring)
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 30, "boxMargin": 8, "messageFontSize": 15, "noteFontSize": 14, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as Domain API
+    participant S3
+    participant DB as DynamoDB
+    participant W as Policy Authoring Worker
+    participant BR as Bedrock
+    U->>API: 업로드 세션 요청
+    API->>DB: ingestion record
+    API-->>U: presigned URL
+    U->>S3: 정책 원문 업로드 (직접)
+    U->>API: 처리 요청
+    S3->>API: 원문 읽기
+    API->>S3: 형식 검증 · 파싱 → 정규화본 쓰기
+    API->>DB: 처리 상태 · hash
+    U->>API: Rule 후보 추출 요청
+    API->>DB: 추출 요청 기록
+    API-)W: WorkflowTask (SQS)
+    S3->>W: 정규화본 읽기
+    W->>BR: Rule 후보 추출
+    W->>DB: 후보 · 미지원 · 거부 결과
+    U->>API: 후보 검토 · 부분 승인 · Profile 게시
+    API->>DB: Catalog(승인 Rule version) · Profile(Rule allow-list)
+```
+
+### 2. 평가: IaC · AWS 실제 · drift (Assessment)
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 30, "boxMargin": 8, "messageFontSize": 15, "noteFontSize": 14, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as Domain API
+    participant DB as DynamoDB
+    participant W as Assessment Worker
+    participant T as Policy Context Tool
+    participant GH as GitHub
+    participant AWS as Customer AWS
+    participant BR as Bedrock
+    U->>API: POST /assessments (Profile · Repository · Account)
+    API->>DB: scope 확인 · Job + Outbox
+    API-)W: WorkflowTask (SQS)
+    W->>T: Profile version 고정
+    DB->>T: Catalog에서 그 Profile의 Rule만 읽기
+    T-->>W: Rule + SourceReference
+    GH->>W: IaC 읽기 (GET)
+    AWS->>W: AWS Resource Tool 조회 (읽기 전용)
+    W->>BR: 코드로 판정 못 한 해석만
+    W->>DB: 판정 · Finding · report
+    Note over DB,W: 남은 시간 3분이면 checkpoint 저장 후 재큐잉
+    Note over W,AWS: IaC · AWS snapshot의 S3 저장은 ◇ planned
+```
+
+### 3. 조치 PR (Remediation)
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 30, "boxMargin": 8, "messageFontSize": 15, "noteFontSize": 14, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as Domain API
+    participant DB as DynamoDB
+    participant W as Remediation Worker
+    participant GH as GitHub
+    participant BR as Bedrock
+    participant S3
+    U->>API: Finding 조치 요청
+    API->>DB: Remediation context · Job + Outbox
+    API-)W: WorkflowTask (SQS)
+    DB->>W: Remediation context 읽기
+    GH->>W: 현재 IaC 읽기 (GET)
+    W->>BR: Terraform patch 생성
+    W->>S3: patch ◇ planned
+    W->>GH: GitHub App: branch · commit · PR
+    W->>DB: 결과 · PR 사실
+```
+
+### 4. plan → 사람 승인 → apply (Deployment, 모델 없음)
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 30, "boxMargin": 8, "messageFontSize": 15, "noteFontSize": 14, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as Domain API
+    participant DB as DynamoDB
+    participant W as Deployment Worker
+    participant GA as GitHub Actions
+    participant AWS as Customer AWS
+    participant EB as Apply Completion
+    U->>API: 배포 요청 (PR 기준)
+    API->>DB: Deployment · Job + Outbox
+    API-)W: WorkflowTask RUN_DEPLOYMENT
+    W->>GA: plan dispatch · 완료까지 조회
+    W->>DB: plan facts (commit_sha · plan_hash)
+    U->>API: 사람 승인
+    API->>DB: 승인 기록 · Outbox
+    API-)W: WorkflowTask PLAN_COMPLETED
+    DB->>W: 승인된 commit_sha · plan_hash 재검증
+    W->>GA: apply dispatch
+    GA->>AWS: 승인된 apply (유일한 쓰기)
+    GA-)EB: 완료 Event (EventBridge) ◇ planned
+    EB->>DB: 검증 좌표 조건부 write (run_id)
+    EB-)W: APPLY_COMPLETED (SQS)
+    GA->>W: run_id로 run 재조회 · 대조
+    W->>DB: run facts VERIFIED
+    Note over W,GA: plan artifact의 S3 저장은 ◇ planned
+```
+
+### 5. Post-Deploy 재평가
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 30, "boxMargin": 8, "messageFontSize": 15, "noteFontSize": 14, "actorFontSize": 14}}}%%
+sequenceDiagram
+    autonumber
+    participant DW as Deployment Worker
+    participant DB as DynamoDB
+    participant AW as Assessment Worker
+    DW->>DB: 검증 Assessment 생성 (원 평가의 Profile · Model Profile 고정)
+    DW-)AW: WorkflowTask (Assessment SQS)
+    Note over AW: 2단계와 같은 순서로 평가
+    AW->>DB: 결과 · 원 평가와의 비교
+```
+
 ## Components
 
 - Frontend: React SPA. UI는 권한별 노출만 제어하고 Authorization은 Backend가 강제한다.
