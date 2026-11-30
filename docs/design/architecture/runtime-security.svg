@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="830" viewBox="0 0 1100 830" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs>
+<marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
+<marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
+<marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/></marker>
+<marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+</defs>
+<rect width="1100" height="830" fill="#FFFFFF"/>
+<rect x="20" y="60" width="310" height="360" rx="16" fill="#F5F9FF" stroke="#2563EB" stroke-width="2"/>
+<text x="36" y="48" font-size="19" font-weight="800" fill="#2563EB" text-anchor="start">EDGE &amp; AUTH</text>
+<g fill="none" stroke="#6D4AFF" stroke-width="3">
+<ellipse cx="90" cy="150" rx="32" ry="12" transform="rotate(0 90 150)"/>
+<ellipse cx="90" cy="150" rx="32" ry="12" transform="rotate(60 90 150)"/>
+<ellipse cx="90" cy="150" rx="32" ry="12" transform="rotate(120 90 150)"/>
+<circle cx="90" cy="150" r="6" fill="#6D4AFF"/></g>
+<text x="90" y="102" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">React SPA</text>
+<rect x="222.0" y="122.0" width="56" height="56" rx="8.96" fill="#8C4FFF"/>
+<g transform="translate(222.0,122.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M40,30 L22,50 L40,70 M60,30 L78,50 L60,70 M55,24 L45,76"/>
+</g>
+<text x="250" y="102" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">API Gateway</text>
+<text x="250" y="198" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">JWT authorizer</text>
+<rect x="62.0" y="282.0" width="56" height="56" rx="8.96" fill="#DD344C"/>
+<g transform="translate(62.0,282.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="50" cy="36" r="12"/><path d="M26,76 C26,54 74,54 74,76"/><path d="M60,70 L68,78 L82,62" stroke-width="6"/>
+</g>
+<text x="90" y="356" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">Cognito</text>
+<text x="90" y="371" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="middle">User Pool</text>
+<rect x="222.0" y="282.0" width="56" height="56" rx="8.96" fill="#ED7100"/>
+<g transform="translate(222.0,282.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<text x="250" y="356" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">Pre-Token Lambda</text>
+<text x="250" y="371" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">stored customer_id</text>
+<text x="250" y="386" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">→ access token</text>
+<path d="M126,150 L220,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="159.76" y="131" width="26.48" height="16" fill="#FFFFFF"/>
+<text x="173.0" y="142" font-size="11" font-weight="500" fill="#4B5563" text-anchor="middle">JWT</text>
+<path d="M90,180 L90,280" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="34.879999999999995" y="223.0" width="51.120000000000005" height="16" fill="#FFFFFF"/>
+<text x="82" y="234.0" font-size="11" font-weight="500" fill="#4B5563" text-anchor="end">sign-in</text>
+<path d="M120,310 L220,310" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="132.12" y="291" width="75.76" height="16" fill="#FFFFFF"/>
+<text x="170.0" y="302" font-size="11" font-weight="500" fill="#4B5563" text-anchor="middle">token issue</text>
+<rect x="380" y="60" width="220" height="150" rx="16" fill="#FBFAFF" stroke="#7C3AED" stroke-width="2"/>
+<text x="396" y="48" font-size="19" font-weight="800" fill="#7C3AED" text-anchor="start">PLATFORM</text>
+<text x="490" y="88" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">Platform Lambdas</text>
+<text x="490" y="103" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">3 runtime IAM Roles (table)</text>
+<rect x="462.0" y="128.0" width="56" height="56" rx="8.96" fill="#ED7100"/>
+<g transform="translate(462.0,128.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<path d="M280,150 L460,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<path d="M518,150 L630,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M630,150 L630,630" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="630" cy="248" r="4" fill="#1F2937"/>
+<circle cx="630" cy="410" r="4" fill="#1F2937"/>
+<circle cx="630" cy="630" r="4" fill="#1F2937"/>
+<rect x="700" y="95" width="380" height="205" rx="16" fill="#FFF7F7" stroke="#DD344C" stroke-width="2"/>
+<text x="716" y="83" font-size="19" font-weight="800" fill="#DD344C" text-anchor="start">SECRETS MANAGER</text>
+<rect x="753.0" y="128.0" width="44" height="44" rx="7.04" fill="#DD344C"/>
+<g transform="translate(753.0,128.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="28" y="46" width="44" height="34" rx="4"/><path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/><path d="M50,58 L50,68"/>
+</g>
+<text x="809" y="144" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">GitHub App key</text>
+<text x="809" y="159" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">created outside the stack</text>
+<rect x="753.0" y="226.0" width="44" height="44" rx="7.04" fill="#DD344C"/>
+<g transform="translate(753.0,226.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="28" y="46" width="44" height="34" rx="4"/><path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/><path d="M50,58 L50,68"/>
+</g>
+<text x="809" y="242" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">read Role External ID</text>
+<text x="809" y="257" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">created by workload-onboarding</text>
+<path d="M630,150 L751,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="632" y="131.5" width="78.56" height="15.5" fill="#FFFFFF"/>
+<text x="636" y="142" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">GitHub calls</text>
+<path d="M630,248 L751,248" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="632" y="229.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
+<text x="636" y="240" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">Assessment</text>
+<rect x="700" y="340" width="380" height="190" rx="16" fill="#F7FDFC" stroke="#0F766E" stroke-width="2"/>
+<text x="716" y="328" font-size="19" font-weight="800" fill="#0F766E" text-anchor="start">CUSTOMER ACCESS</text>
+<rect x="752.0" y="387.0" width="46" height="46" rx="7.36" fill="#DD344C"/>
+<g transform="translate(752.0,387.0) scale(0.46)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="24" y="24" width="52" height="56" rx="6"/><path d="M42,24 L42,16 L58,16 L58,24"/><circle cx="50" cy="45" r="9"/><path d="M34,70 C34,58 66,58 66,70"/>
+</g>
+<text x="775" y="452" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">customer-read Role</text>
+<text x="775" y="467" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">Describe / Get only</text>
+<text x="775" y="482" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">trust: External ID</text>
+<path d="M630,410 L750,410" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="632" y="391.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
+<text x="636" y="402" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">AssumeRole</text>
+<rect x="925" y="352" width="145" height="168" rx="12" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="997.5" y="376" font-size="13.5" font-weight="800" fill="#1F2937" text-anchor="middle">Customer</text>
+<text x="997.5" y="393" font-size="13.5" font-weight="800" fill="#1F2937" text-anchor="middle">Workload</text>
+<rect x="942.25" y="407.75" width="38" height="38" rx="6.08" fill="#ED7100"/>
+<g transform="translate(942.25,407.75) scale(0.38)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="30" y="30" width="40" height="40" rx="3"/><path d="M40,30 L40,18 M50,30 L50,18 M60,30 L60,18 M40,70 L40,82 M50,70 L50,82 M60,70 L60,82 M30,40 L18,40 M30,50 L18,50 M30,60 L18,60 M70,40 L82,40 M70,50 L82,50 M70,60 L82,60"/>
+</g>
+<text x="961.25" y="459.75" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">EC2</text>
+<rect x="1014.75" y="407.75" width="38" height="38" rx="6.08" fill="#2E73B8"/>
+<g transform="translate(1014.75,407.75) scale(0.38)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="28" rx="24" ry="8"/><path d="M26,28 L26,72 C26,82 74,82 74,72 L74,28"/><path d="M26,43 C26,53 74,53 74,43 M26,58 C26,68 74,68 74,58"/>
+</g>
+<text x="1033.75" y="459.75" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">RDS</text>
+<rect x="942.25" y="463.25" width="38" height="38" rx="6.08" fill="#8C4FFF"/>
+<g transform="translate(942.25,463.25) scale(0.38)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="50" cy="50" r="28"/><circle cx="50" cy="34" r="5"/><circle cx="34" cy="62" r="5"/><circle cx="66" cy="62" r="5"/><path d="M50,39 L50,50 L34,57 M50,50 L66,57"/>
+</g>
+<text x="961.25" y="515.25" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">ALB</text>
+<rect x="1014.75" y="463.25" width="38" height="38" rx="6.08" fill="#7AA116"/>
+<g transform="translate(1014.75,463.25) scale(0.38)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
+</g>
+<text x="1033.75" y="515.25" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">S3</text>
+<path d="M800,410 L923,410" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#m1)"/>
+<rect x="830.28" y="391" width="63.440000000000005" height="16" fill="#FFFFFF"/>
+<text x="862.0" y="402" font-size="11" font-weight="700" fill="#16A34A" text-anchor="middle">read-only</text>
+<rect x="400" y="570" width="680" height="160" rx="16" fill="#FDF7FB" stroke="#DB2777" stroke-width="2"/>
+<text x="416" y="558" font-size="19" font-weight="800" fill="#DB2777" text-anchor="start">AUDIT · LOGS</text>
+<rect x="478.0" y="608.0" width="44" height="44" rx="7.04" fill="#E7157B"/>
+<g transform="translate(478.0,608.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22,24 L22,78 L80,78"/><path d="M30,64 L44,46 L56,56 L74,32" stroke-width="6"/>
+</g>
+<text x="500" y="670" font-size="11.5" font-weight="700" fill="#1F2937" text-anchor="middle">CloudWatch</text>
+<text x="500" y="685" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="middle">Lambda logs · 1 DLQ alarm</text>
+<path d="M422,696 L426,700 L422,704 L418,700 Z" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6"/>
+<text x="430" y="704" font-size="11.5" font-weight="400" fill="#6B7280" text-anchor="start">metrics · traces · alarms</text>
+<path d="M630,630 L524,630" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="561.24" y="611.5" width="31.520000000000003" height="15.5" fill="#FFFFFF"/>
+<text x="577.0" y="622" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="middle">logs</text>
+<rect x="753.0" y="608.0" width="44" height="44" rx="7.04" fill="#7AA116"/>
+<g transform="translate(753.0,608.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
+</g>
+<text x="775" y="670" font-size="11.5" font-weight="700" fill="#1F2937" text-anchor="middle">S3 Artifact</text>
+<text x="775" y="685" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="middle">bucket</text>
+<rect x="878.0" y="608.0" width="44" height="44" rx="7.04" fill="#E7157B"/>
+<g transform="translate(878.0,608.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22,30 L60,30 M22,50 L52,50 M22,70 L44,70"/><circle cx="66" cy="62" r="12"/><path d="M75,71 L84,80"/>
+</g>
+<text x="900" y="670" font-size="11.5" font-weight="700" fill="#1F2937" text-anchor="middle">CloudTrail</text>
+<text x="900" y="685" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="middle">object data events</text>
+<rect x="998.0" y="608.0" width="44" height="44" rx="7.04" fill="#7AA116"/>
+<g transform="translate(998.0,608.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
+</g>
+<text x="1020" y="670" font-size="11.5" font-weight="700" fill="#1F2937" text-anchor="middle">Audit log</text>
+<text x="1020" y="685" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="middle">bucket · validation</text>
+<path d="M630,630 L751,630" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="632" y="611.5" width="78.56" height="15.5" fill="#FFFFFF"/>
+<text x="636" y="622" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">read · write</text>
+<path d="M799,630 L876,630" fill="none" stroke="#4B5563" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m2)"/>
+<path d="M924,630 L996,630" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="20" y="500" width="340" height="230" rx="16" fill="#FFFFFF" stroke="#6B7280" stroke-width="2"/>
+<text x="36" y="488" font-size="19" font-weight="800" fill="#6B7280" text-anchor="start">APPLY EVENT</text>
+<rect x="66.0" y="571.0" width="48" height="48" rx="7.68" fill="#24292F"/>
+<g transform="translate(66.0,571.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="26" cy="28" r="8"/><circle cx="26" cy="72" r="8"/><circle cx="70" cy="50" r="8"/><path d="M26,36 L26,64 M34,28 C54,28 54,50 62,50 M34,72 C54,72 54,50 62,50"/>
+</g>
+<text x="90" y="639" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">GitHub Actions</text>
+<text x="90" y="654" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">apply job</text>
+<rect x="226.0" y="571.0" width="48" height="48" rx="7.68" fill="#E7157B"/>
+<g transform="translate(226.0,571.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="50" cy="50" r="10"/><circle cx="50" cy="18" r="6"/><circle cx="80" cy="64" r="6"/><circle cx="20" cy="64" r="6"/><path d="M50,24 L50,40 M75,61 L59,54 M25,61 L41,54"/>
+</g>
+<text x="250" y="639" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">EventBridge rule</text>
+<text x="250" y="654" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">→ Apply Completion</text>
+<path d="M116,595 L224,595" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m3)"/>
+<rect x="124" y="567" width="70" height="17" rx="8.5" fill="#F3F4F6" stroke="#6B7280" stroke-width="1" stroke-dasharray="3 2"/>
+<path d="M135,571.5 L139,575.5 L135,579.5 L131,575.5 Z" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6"/>
+<text x="144" y="580" font-size="11" font-weight="600" fill="#6B7280" text-anchor="start">planned</text>
+<path d="M250,569 L250,455 L430,455 L430,166 L462,166" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m3)"/>
+<rect x="289.8" y="438" width="100.4" height="16" fill="#FFFFFF"/>
+<text x="340.0" y="449" font-size="11" font-weight="500" fill="#7C3AED" text-anchor="middle">APPLY_COMPLETED</text>
+<rect x="20" y="768" width="1078" height="52" rx="16" fill="#FFFFFF" stroke="#4B5563" stroke-width="2"/>
+<text x="36" y="756" font-size="19" font-weight="800" fill="#4B5563" text-anchor="start">LEGEND</text>
+<path d="M38,796 L72,796" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<text x="82" y="800" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">call · access</text>
+<path d="M250,796 L284,796" fill="none" stroke="#16A34A" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="2 4" marker-end="url(#m1)"/>
+<text x="294" y="800" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">read-only (customer)</text>
+<path d="M462,796 L496,796" fill="none" stroke="#4B5563" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m2)"/>
+<text x="506" y="800" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">recorded by</text>
+<path d="M674,796 L708,796" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m3)"/>
+<text x="718" y="800" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">async event</text>
+<path d="M903,791 L908,796 L903,801 L898,796 Z" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6"/>
+<text x="930" y="800" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">planned, not deployed</text>
+</svg>
