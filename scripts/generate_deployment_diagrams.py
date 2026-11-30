@@ -34,6 +34,7 @@ from diagram_kit import (
     reset,
     route,
     save,
+    step,
     tag,
     text,
     workload,
@@ -55,17 +56,18 @@ def card(cx, cy, kind, title, subs, bw=270, bh=64):
         text(cx - bw / 2 + 52, top + 15 + i * 14, s, size=11, fill=MUTED, anchor="start")
 
 
-def stack_box(x, y, w, h, title):
-    """Dashed CloudFormation stack boundary with its name in the top-left corner."""
+def stack_box(x, y, w, h, n, title, stacks):
+    """Dashed CloudFormation boundary: setup step badge, step name, and its stack names."""
     box(x, y, w, h, COL["mgmt"], fill="#FFFFFF", dash="6 4", r=10, sw=1.4)
-    icon("cloudformation", x + 18, y + 18, 20)
-    text(x + 34, y + 23, title, size=12.5, weight=700, fill=COL["mgmt"], anchor="start")
+    step(x + 20, y + 21, n)
+    text(x + 38, y + 26, title, size=13.5, weight=800, fill=COL["mgmt"], anchor="start")
+    text(x + 38, y + 42, stacks, size=11, fill=MUTED, anchor="start")
 
 
 # ================================================================ 1. deployment path
 def deployment_path(target: Path) -> None:
     reset()
-    W, H = 1100, 770
+    W, H = 1100, 800
     TOP, BOTTOM = 60, 660
 
     # ---- GitHub: two repositories, each with its protected Environments
@@ -105,13 +107,13 @@ def deployment_path(target: Path) -> None:
     group(470, TOP, 610, BOTTOM - TOP, C_AWS, "AWS ACCOUNT · sandbox", "#FAFAFA")
 
     # stack *-bootstrap: deploy Role -> CloudFormation execution Role, Lambda code bucket
-    stack_box(490, 92, 390, 240, "stack *-bootstrap")
+    stack_box(490, 92, 390, 240, 1, "bootstrap", "stack *-bootstrap")
     DR, CR, ROW = 565, 790, P_RUN
     icon("iam", DR, ROW, 48)
     lines(DR, ROW + 44, [("GitHub deploy Role", 700, INK), "trust: Env platform-*"], size=12)
-    icon("s3", DR, 158, 42)
-    lines(DR + 32, 154, [("Lambda code bucket", 700, INK), "immutable package"], anchor="start")
-    route([(DR, ROW - 26), (DR, 181)])
+    icon("s3", DR, 166, 42)
+    lines(DR + 32, 162, [("Lambda code bucket", 700, INK), "immutable package"], anchor="start")
+    route([(DR, ROW - 26), (DR, 189)])
     tag(DR - 8, 204, "upload", size=11, anchor="end")
     icon("iam", CR, ROW, 48)
     lines(CR, ROW + 44, [("CloudFormation", 700, INK), "execution Role"], size=12)
@@ -120,12 +122,19 @@ def deployment_path(target: Path) -> None:
 
     FX = 990
     icon("cloudformation", FX, ROW, 52)
-    lines(FX, ROW + 46, [("stack *-foundation", 700, INK), "platform runtime", "→ figure 2"])
+    step(FX - 38, ROW - 30, 2)
+    lines(
+        FX,
+        ROW + 46,
+        [("foundation", 800, COL["mgmt"]), "stack *-foundation", "platform · figure 2"],
+    )
     route([(CR + 26, ROW), (FX - 28, ROW)])
     tag((CR + FX) / 2 + 4, ROW - 8, "create · update", size=11)
 
     # stacks *-workload-*: plan / apply Roles and the Terraform state backend
-    stack_box(490, 380, 400, 262, "stacks *-workload-*")
+    stack_box(
+        490, 366, 400, 276, 3, "onboarding", "stacks *-workload-onboarding · *-workload-policy"
+    )
     RX, PLAN, APPLY = 590, 470, 562
     icon("iam", RX, PLAN, 48)
     lines(RX, PLAN + 42, [("terraform-plan Role", 700, INK), "trust: Env workload-plan"])
@@ -143,13 +152,14 @@ def deployment_path(target: Path) -> None:
 
     WL_X, WL_Y = 920, 432
     workload(WL_X, WL_Y, 145, 200, cols=2, title=("Customer", "Workload"))
+    step(WL_X + 4, WL_Y + 4, 4)
     route(
-        [(RX, PLAN - 26), (RX, 416), (WL_X + 72, 416), (WL_X + 72, WL_Y - 2)],
+        [(RX, PLAN - 26), (RX, 424), (WL_X + 72, 424), (WL_X + 72, WL_Y - 2)],
         color=READ,
         dash="2 4",
         sw=2.4,
     )
-    tag(790, 422, "plan: Describe / Get only", fill=READ, size=11, weight=700)
+    tag(790, 430, "plan: Describe / Get only", fill=READ, size=11, weight=700)
     route([(RX + 26, APPLY + 16), (WL_X - 2, APPLY + 16)], color=WRITE, sw=3)
     tag(785, APPLY + 38, "approved apply · the only write", fill=WRITE, size=11, weight=700)
 
@@ -169,9 +179,10 @@ def deployment_path(target: Path) -> None:
             (dict(color=READ, dash="2 4", sw=2.4), "read-only (customer)"),
             (dict(color=WRITE, sw=3), "write (approved apply)"),
             ("gate", "Environment required reviewers"),
+            (None, "order: 1–3 bootstrap script, 4 apply"),
         ],
-        4,
-        262,
+        3,
+        350,
     )
     save(W, H, target)
 

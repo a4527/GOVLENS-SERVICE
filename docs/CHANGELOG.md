@@ -2,6 +2,11 @@
 
 사용자에게 의미 있는 제품 요구사항과 프로젝트 문서·구조의 변경을 날짜별로 기록한다.
 
+## 2026-11-30
+
+- 개인 sandbox에 플랫폼(foundation, `fixture`)과 고객 onboarding을 배포했다. OIDC trust는 저장소 이름으로 조립하지 않고 GitHub가 실제 발급하는 subject(immutable 형식 포함)를 읽어 쓰며, Foundation 배포는 `OIDC_SUBJECT_PREFIX`가 토큰과 다르면 시작 전에 멈춘다([TROUBLESHOOTING](TROUBLESHOOTING.md)).
+- 아키텍처 그림을 정리했다. README 구조 그림은 폭을 줄이고 사람 승인 표식을 넣었고, C4-DEPLOYMENT의 배포 경로·런타임 보안 그림은 같은 아이콘·직선 SVG로 다시 그려 구성 순서 1–4(bootstrap·foundation·onboarding·workload)를 표시한다.
+
 ## 2026-11-27
 
 - 배포 이름을 Govlens 서비스는 `platform`, 평가 대상은 `workload`로 나누고 마일스톤 번호를 뺐다. GitHub Environment는 `platform-artifact`·`platform-deploy`·`workload-plan`·`workload-apply`, 배포 변수는 `ASSESSMENT_*`, 템플릿은 `platform-bootstrap`·`platform-foundation`·`workload-onboarding`이다([DEC-0031](DECISIONS.md#dec-0031)). 운영 문서는 `docs/sandbox/PLATFORM_DEPLOYMENT.md`·`WORKLOAD_ONBOARDING.md`, `docs/demo/DEMO-*.md`, `docs/evaluations/GOLDEN-RELEASE-GATE.md`로 옮겼다.
