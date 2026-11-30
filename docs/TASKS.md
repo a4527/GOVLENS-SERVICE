@@ -13,6 +13,7 @@
 | D-04 | P2 | IN PROGRESS | 아키텍처 그림 3종 정리([2026-11-29 worklog](worklogs/2026-11-29.md)). ① 구조: README SVG(`scripts/generate_architecture_diagram.py`)가 C4 Container 요약이고, 역할별 모델명을 승인된 Model Profile에서 읽어 `tests/unit/test_architecture_diagram.py`가 커밋본과의 차이를 잡는다. 구조 그림의 번호 배지 1~5가 흐름 단계와 같다. ② 흐름: [DESIGN Closed-loop flow](DESIGN.md#closed-loop-flow)의 단계별 시퀀스 다이어그램 5장이 단계별 DynamoDB·S3 읽기·쓰기와 Policy Context Tool을 보여 주고, GitHub 본문 폭(약 980px)에서 글자가 읽힌다. ③ 배포·보안: 두 장(배포 경로는 [RUNBOOK](RUNBOOK.md#0-전체-순서), 런타임 보안과 IAM Role 표는 [DESIGN Security](DESIGN.md#security). `scripts/generate_deployment_diagrams.py`로 생성한 아이콘·직선 SVG)이 스택·OIDC·Role 신뢰·Secret·CloudTrail·CloudWatch 연결을 보여 준다. 세 그림 모두 미배포 연결을 ◇ planned로 표시한다. 남은 것: GitHub에서 SVG 세 장의 글꼴과 DESIGN 흐름 Mermaid(한글 포함)가 렌더링되는지 PR 화면에서 확인 |
 | D-05 | P3 | TODO | 모델 선택 문서 정리. [BEDROCK_MODEL_SELECTION](evaluations/BEDROCK_MODEL_SELECTION.md)의 Deployment 행이 "추천 후보, 승인 Profile 전환 대기"로 남아 있어 "Deployment는 모델을 호출하지 않는다"([ADR-0020](adr/ADR-0020-post-deploy-verification-and-comparison.md))와 다르게 읽힌다. 해당 행을 근거 기록으로만 표시하고 ADR-0020을 링크한다 |
 | D-03 | P1 | IN PROGRESS | 배포 이름 정리([DEC-0031](DECISIONS.md#dec-0031)). 1단계: 워크플로·CloudFormation 템플릿·배포 스크립트·Environment·배포 변수·Layer 태그·운영 문서 이름에 `platform`/`workload`를 쓰고 마일스톤 번호가 없다(두 저장소). 2단계: Python 클래스·함수·모듈, `fixtures/m0`·`m1`·`m4`, 테스트 파일·클래스 이름, 현행 문서·주석의 마일스톤 표기를 뺀다. 기록 문서 본문과 평가 버전 ID는 그대로이고, 옛 이름은 기록 문서에만 남는다. V-03 배포 전에 1단계 |
+| D-06 | P0 | TODO | **다음 작업 1.** 안 쓰는 파일·정합성이 안 맞는 파일 정리(두 저장소). 2026-11-30 조사(`c05afad` 기준) 후보: 런타임에서 쓰지 않는 LangGraph Layer(`agent/graphs/parent_graph.py`는 테스트만 import — 없애면 [ADR-0012](adr/ADR-0012-natural-language-orchestration-and-model-profiles.md)를 되돌리므로 결정 먼저), 연결된 적 없는 관측 route(`GET /deployments/{id}/observability`는 늘 404, O-05와 함께 판단), 배포 경로가 없는 `demo-video-vod.yaml`·`DEMO-VIDEO-VOD.md`, 두 번째 런북인 `infrastructure/parameters/*`(보안 테스트가 읽음), 빈 scaffold(`tools/`, `agent/{nodes,prompts,validators}`, `packages/governance`, `ci/`), 낡은 `.env.example`·`agent/apps/packages README`, `customer-demo/multiresource.tf`, `styles.css` `.chip*`, 삭제된 `sandbox/PLATFORM_DEPLOYMENT.md`를 가리키는 링크(V-04 행, TROUBLESHOOTING), DESIGN의 Parent 설명(`parent_graph.py`). 지우기 전에 참조를 다시 확인하고, 참조하는 테스트·패키징 목록을 같은 변경에서 고친다. 배포 경로·런타임 보안 그림의 플랫폼 DynamoDB(metadata 테이블) 표시도 이 변경에 넣는다 |
 
 ## 기능 구현
 
@@ -25,7 +26,9 @@
 | F-05 | P2 | TODO | IAM 리소스 평가 추가. ISMS-P 2.5(인증·권한) 기술 통제를 Rule로 만들고 read Role·Resource Tool·Golden Case를 갖춘다. F-01·V-05 이후 |
 | F-06 | P3 | TODO | CloudTrail 리소스 평가 추가. ISMS-P 2.9.4(로그·접속기록) 기술 통제를 계정 단위로 평가한다. F-05 이후 |
 | F-07 | P2 | DONE | Remediation Worker의 LangGraph 전환 여부 결정. 채택하지 않음([DEC-0029](DECISIONS.md#dec-0029)). README·DESIGN·C4·ADR-0005의 "Worker = LangGraph subgraph" 설명을 구현에 맞췄다 |
-| F-08 | P1 | TODO | 모델 재선정. `docs/evaluations/BEDROCK_MODEL_SELECTION.md`는 2026-08-31 팀 기간 `bench/` 측정이고 그 추천 후보는 적용된 적이 없다. 현재 prompt(v3)·ISMS-P Rule·점수 경계 기준으로 Assessment(런타임 평가기 `scripts/run_assessment_golden.py`), Parent·Remediation, 아직 모델이 없는 Policy Authoring을 다시 측정하고 승인 Model Profile과 IAM 모델 ARN을 같은 변경에서 바꾼다 |
+| F-08 | P0 | TODO | **다음 작업 2.** 모델 재선정. `docs/evaluations/BEDROCK_MODEL_SELECTION.md`는 2026-08-31 팀 기간 `bench/` 측정이고 그 추천 후보는 적용된 적이 없다. 현재 prompt(v3)·ISMS-P Rule·점수 경계 기준으로 Assessment(런타임 평가기 `scripts/run_assessment_golden.py`), Parent·Remediation, 아직 모델이 없는 Policy Authoring을 다시 측정하고 승인 Model Profile과 IAM 모델 ARN을 같은 변경에서 바꾼다 |
+| F-09 | P0 | TODO | **다음 작업 3.** 수동 검토(MANUAL) 항목을 검증할 방법. 운영자 기준선이 ISMS-P뿐이면 116개 Rule 중 101개가 MANUAL이라 평가 결과 대부분이 사람 검토 대기로 남고 실제로 판정되는 것이 적다(2026-11-30 라이브 평가). 증적 제출·검토 흐름, 일부 항목의 자동 근거화, 기술 통제로의 매핑 확대 등 후보를 비교하고([ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)), 채택안으로 MANUAL 항목이 미판정이 아닌 검증된 결과를 갖는 경로를 만든다 |
+| F-10 | P1 | TODO | **다음 작업 4.** 평가 규칙·기준 점검. F-09에 이어 ISMS-P·자동 판정 Rule의 판정 기준, 점수 경계([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)), 관점별(IaC·실제·DRIFT) 근거 범위를 확인하고 고칠 부분을 정한다. 2026-11-30 라이브에서 본 의심 사례(V-16: 버킷 정책 제한 실제 FAIL, 허용 밖 근거 참조)를 입력으로 쓴다 |
 
 ## 검증과 운영
 
@@ -62,6 +65,7 @@
 
 ## 선행 관계
 
+- **다음 작업 순서(2026-11-30 사용자 지정): D-06 → F-08 → F-09 → F-10.** V-05 E2E의 배포 후 검증 확인은 그 전에 마무리한다.
 - V-10 → V-11 → D-03(1단계) → V-03 → V-04 → V-05 → V-07, V-12는 V-05 전에 둔다
 - O-03 → O-05 → F-04, O-05 → V-07(release gate 관측·비용 기록).
 - F-01·V-05 → F-05 → F-06.
