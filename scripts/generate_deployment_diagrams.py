@@ -67,13 +67,13 @@ def stack_box(x, y, w, h, n, title, stacks):
 # ================================================================ 1. deployment path
 def deployment_path(target: Path) -> None:
     reset()
-    W, H = 1100, 800
-    TOP, BOTTOM = 60, 660
+    W, H = 1100, 910
+    TOP, BOTTOM = 60, 770
 
     # ---- GitHub: two repositories, each with its protected Environments
     group(20, TOP, 300, BOTTOM - TOP, C_GITHUB, "GITHUB", "#F8F9FA")
     PX, P_REPO, P_RUN = 170, 130, 240
-    W_REPO, W_RUN = 410, 520
+    W_REPO, W_RUN = 470, 580
     card(PX, P_REPO, "repo", "GOVLENS-SERVICE", ["platform code · workflows"])
     card(
         PX,
@@ -85,6 +85,17 @@ def deployment_path(target: Path) -> None:
     )
     route([(PX, P_REPO + 32), (PX, P_RUN - 36)])
     tag(PX + 8, P_REPO + 58, "workflow_dispatch", size=11, anchor="start")
+    APP_Y = 360
+    card(
+        PX,
+        APP_Y,
+        "github",
+        "Govlens GitHub App",
+        ["contents · PR · actions write", "no workflows permission"],
+        bh=72,
+    )
+    route([(PX, APP_Y + 36), (PX, W_REPO - 32)])
+    tag(PX + 8, APP_Y + 58, "installed on", size=11, anchor="start")
     card(PX, W_REPO, "repo", "GOVLENS-CUSTOMER", ["customer Terraform"])
     card(
         PX,
@@ -133,7 +144,7 @@ def deployment_path(target: Path) -> None:
 
     # stacks *-workload-*: plan / apply Roles and the Terraform state backend
     stack_box(
-        490, 366, 400, 276, 3, "onboarding", "stacks *-workload-onboarding · *-workload-policy"
+        490, 366, 400, 390, 3, "onboarding", "stacks *-workload-onboarding · *-workload-policy"
     )
     RX, PLAN, APPLY = 590, 470, 562
     icon("iam", RX, PLAN, 48)
@@ -149,6 +160,16 @@ def deployment_path(target: Path) -> None:
     text(SB + 130, 536, "lock table", size=11, fill=MUTED)
     route([(RX + 26, PLAN), (SB, PLAN)])
     route([(RX + 26, APPLY - 8), (SB, APPLY - 8)])
+
+    # customer-read Role: the platform Worker reads through it; its External ID comes from the
+    # platform's own Secret as a stack parameter (ADR-0028 §3)
+    READ_Y = 672
+    icon("iam", RX, READ_Y, 48)
+    lines(RX, READ_Y + 42, [("customer-read Role", 700, INK), "trust: Worker + External ID"])
+    icon("secrets", SB + 87, READ_Y, 40)
+    lines(SB + 87, READ_Y + 40, [("External ID", 700, INK), "from platform Secret"])
+    route([(SB + 66, READ_Y), (RX + 26, READ_Y)], color=MUTED, dash="5 4", sw=1.5)
+    tag((RX + SB + 66) / 2 + 12, READ_Y - 8, "parameter", size=11)
 
     WL_X, WL_Y = 920, 432
     workload(WL_X, WL_Y, 145, 200, cols=2, title=("Customer", "Workload"))
@@ -213,7 +234,7 @@ def runtime_security(target: Path) -> None:
 
     # ---- platform runtime
     LX = 490
-    group(380, 60, 220, 150, "#7C3AED", "PLATFORM", "#FBFAFF")
+    group(400, 60, 200, 150, "#7C3AED", "PLATFORM", "#FBFAFF")
     lines(LX, 88, [("Platform Lambdas", 700, INK), "3 runtime IAM Roles (table)"], size=12)
     icon("lambda", LX, R1 + 6, 56)
     route([(AX + 30, R1), (LX - 30, R1)])
@@ -229,21 +250,24 @@ def runtime_security(target: Path) -> None:
     group(700, 95, 380, 205, COL["cognito"], "SECRETS MANAGER", "#FFF7F7")
     icon("secrets", NX, S1, 44)
     lines(
-        NX + 34, S1 - 6, [("GitHub App key", 700, INK), "created outside the stack"], anchor="start"
+        NX + 34,
+        S1 - 6,
+        [("GitHub App credential", 700, INK), "app id · installation · key"],
+        anchor="start",
     )
     icon("secrets", NX, S2, 44)
     lines(
         NX + 34,
         S2 - 6,
-        [("read Role External ID", 700, INK), "created by workload-onboarding"],
+        [("read Role External ID", 700, INK), "platform-made, one per repository"],
         anchor="start",
     )
     route([(BUS, S1), (NX - 24, S1)])
-    tag(BUS + 6, S1 - 8, "GitHub calls", size=10.5, anchor="start")
+    tag(BUS + 6, S1 - 8, "mint token", size=10.5, anchor="start")
     route([(BUS, S2), (NX - 24, S2)])
     tag(BUS + 6, S2 - 8, "Assessment", size=10.5, anchor="start")
 
-    group(700, 340, 380, 190, "#0F766E", "CUSTOMER ACCESS", "#F7FDFC")
+    group(700, 340, 380, 190, "#0F766E", "CUSTOMER AWS", "#F7FDFC")
     icon("iam", NX, CR, 46)
     lines(
         NX, CR + 42, [("customer-read Role", 700, INK), "Describe / Get only", "trust: External ID"]
@@ -276,21 +300,28 @@ def runtime_security(target: Path) -> None:
     route([(NX + 24, ST), (TX - 24, ST)], color=MUTED, dash="5 4", sw=1.5)
     route([(TX + 24, ST), (AUD - 24, ST)])
 
-    # ---- planned: apply completion event back into the platform
-    group(20, 500, 340, 230, "#6B7280", "APPLY EVENT", "#FFFFFF")
-    GX, EX, EY = 90, 250, 595
-    icon("actions", GX, EY, 48)
-    lines(GX, EY + 44, [("GitHub Actions", 700, INK), "apply job"], size=12)
-    icon("eventbridge", EX, EY, 48)
-    lines(EX, EY + 44, [("EventBridge rule", 700, INK), "→ Apply Completion"], size=12)
-    route([(GX + 26, EY), (EX - 26, EY)], color=ASYNC, dash="6 4")
-    planned(GX + 34, EY - 16)
+    # ---- customer GitHub: the Worker reaches it only with an App token narrowed to one
+    # repository and one use (ADR-0028); the apply completion event comes back (planned)
+    group(20, 480, 340, 250, C_GITHUB, "CUSTOMER GITHUB", "#F8F9FA")
+    GX, AX2, GY, TOKEN_Y = 100, 270, 610, 540
+    icon("repo", GX, GY, 48)
+    lines(GX, GY + 44, [("Terraform repo", 700, INK), "IaC read · fix PR"], size=12)
+    icon("actions", AX2, GY, 48)
+    lines(AX2, GY + 44, [("GitHub Actions", 700, INK), "plan · apply runs"], size=12)
+    route([(LX, R1 + 34), (LX, TOKEN_Y), (GX, TOKEN_Y), (GX, GY - 26)])
+    route([(AX2, TOKEN_Y), (AX2, GY - 26)])
+    dot(AX2, TOKEN_Y)
+    lines(LX + 8, 320, [("GitHub App token", 700, INK), "1 repository · 1 use"], anchor="start")
+    tag(GX + 8, TOKEN_Y + 20, "contents · PR", size=10.5, anchor="start")
+    tag(AX2 + 8, TOKEN_Y + 20, "actions", size=10.5, anchor="start")
     route(
-        [(EX, EY - 26), (EX, 455), (430, 455), (430, R1 + 16), (LX - 28, R1 + 16)],
+        [(AX2 + 26, GY), (380, GY), (380, R1 + 16), (LX - 28, R1 + 16)],
         color=ASYNC,
         dash="6 4",
+        halo=True,
     )
-    tag((EX + 430) / 2, 449, "APPLY_COMPLETED", fill=ASYNC, size=11)
+    lines(372, 436, [("APPLY_COMPLETED", 700, ASYNC), "via EventBridge"], size=11, anchor="end")
+    planned(388, 432)
 
     legend(
         20,

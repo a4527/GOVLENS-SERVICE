@@ -68,7 +68,8 @@ def _actions(role: dict) -> set[str]:
 class CustomerOnboardingSecurityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.resources = _template()["Resources"]
+        cls.template = _template()
+        cls.resources = cls.template["Resources"]
 
     def test_state_backend_is_private_versioned_tls_only_and_retained(self) -> None:
         bucket = self.resources["TerraformStateBucket"]
@@ -129,10 +130,20 @@ class CustomerOnboardingSecurityTest(unittest.TestCase):
         self.assertIn("sts:ExternalId", statements[0]["Condition"]["StringEquals"])
         self.assertEqual(_actions(role), READ_ROLE_ACTIONS)
 
-    def test_external_id_secret_has_no_fixed_name(self) -> None:
-        secret = self.resources["ReadRoleExternalIdSecret"]["Properties"]
-        self.assertNotIn("Name", secret)
-        self.assertIn("GenerateSecretString", secret)
+    def test_external_id_comes_from_the_platform_as_a_hidden_parameter(self) -> None:
+        """The platform owns the External ID (ADR-0028 §3); this stack never generates one."""
+        parameter = self.template["Parameters"]["ReadRoleExternalId"]
+        self.assertEqual(parameter["NoEcho"], True)
+        self.assertGreaterEqual(parameter["MinLength"], 32)
+        trust = self.resources["CustomerReadRole"]["Properties"]["AssumeRolePolicyDocument"]
+        self.assertEqual(
+            trust["Statement"][0]["Condition"]["StringEquals"]["sts:ExternalId"],
+            {"Ref": "ReadRoleExternalId"},
+        )
+        self.assertFalse(
+            any(r["Type"] == "AWS::SecretsManager::Secret" for r in self.resources.values())
+        )
+        self.assertNotIn("ReadRoleExternalIdSecretArn", self.template.get("Outputs", {}))
 
 
 if __name__ == "__main__":

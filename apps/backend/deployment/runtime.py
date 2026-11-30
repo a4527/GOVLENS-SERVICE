@@ -39,7 +39,7 @@ from agent.runtime.actual_resource_tool_factory import (
     ClientFactoryProvider,
     build_actual_resource_tool,
 )
-from agent.runtime.github_app_token import GitHubAppTokenProvider
+from agent.runtime.github_app_token import RUN_DEPLOYMENT_WORKFLOWS, GitHubAppTokenProvider
 from agent.runtime.live_deployment_ports import (
     LiveActualRereadPort,
     LiveApplyDispatchPort,
@@ -178,7 +178,9 @@ def _live_worker(
     # 하나의 provider를 두 소비자가 공유한다. 발급한 token을 그 실행 안에서 재사용하려면
     # 인스턴스가 하나여야 한다.
     github_token = GitHubAppTokenProvider(
-        secret_reader=lambda: secret_reader(target.github_token_secret_id)
+        secret_reader=lambda: secret_reader(target.github_token_secret_id),
+        repository_full_name=target.repository_full_name,
+        permissions=RUN_DEPLOYMENT_WORKFLOWS,
     )
 
     # Post-deploy verification re-reads Actual through the same routing tool the Assessment
@@ -304,10 +306,15 @@ def _live_plan_outputs_fetcher(
     # 이면 그대로 쓴다. secret_id별로 한 provider를 캐시해 한 실행 안에서 token을 재사용한다.
     token_providers: dict[str, GitHubAppTokenProvider] = {}
 
-    def _token_for(secret_id: str) -> str:
+    def _token_for(target: DeploymentTarget) -> str:
+        secret_id = target.github_token_secret_id
         provider = token_providers.get(secret_id)
         if provider is None:
-            provider = GitHubAppTokenProvider(secret_reader=lambda: secret_reader(secret_id))
+            provider = GitHubAppTokenProvider(
+                secret_reader=lambda: secret_reader(secret_id),
+                repository_full_name=target.repository_full_name,
+                permissions=RUN_DEPLOYMENT_WORKFLOWS,
+            )
             token_providers[secret_id] = provider
         return provider()
 
@@ -318,7 +325,7 @@ def _live_plan_outputs_fetcher(
             raise ValueError("deployment_id must be a non-empty string")
         if not isinstance(commit_sha, str) or len(commit_sha) != 40:
             raise ValueError("commit_sha must be a 40-character SHA")
-        token = _token_for(target.github_token_secret_id)
+        token = _token_for(target)
         headers = _github_headers(token)
         repository = quote(target.repository_full_name, safe="/")
         workflow = "terraform-plan.yml"

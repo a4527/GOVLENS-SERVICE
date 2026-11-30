@@ -5,6 +5,7 @@
 ## 2026-11-30
 
 - 개인 sandbox에 플랫폼(foundation, `fixture`)과 고객 onboarding을 배포했다. OIDC trust는 저장소 이름으로 조립하지 않고 GitHub가 실제 발급하는 subject(immutable 형식 포함)를 읽어 쓰며, Foundation 배포는 `OIDC_SUBJECT_PREFIX`가 토큰과 다르면 시작 전에 멈춘다([TROUBLESHOOTING](TROUBLESHOOTING.md)).
+- GitHub App 권한을 Contents·Pull requests·Actions write로 정하고(Workflows 없음), Worker가 발급하는 token을 저장소 하나·용도 하나로 좁혔다. customer read Role의 External ID는 플랫폼이 저장소마다 만들어 보관하고 onboarding 스택은 파라미터로만 받는다([ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md)). 고객 onboarding 런북을 자격 증명·전달 방식·인계 중심으로 다시 썼다.
 - 아키텍처 그림을 정리했다. README 구조 그림은 폭을 줄이고 사람 승인 표식을 넣었고, C4-DEPLOYMENT의 배포 경로·런타임 보안 그림은 같은 아이콘·직선 SVG로 다시 그려 구성 순서 1–4(bootstrap·foundation·onboarding·workload)를 표시한다.
 
 ## 2026-11-27

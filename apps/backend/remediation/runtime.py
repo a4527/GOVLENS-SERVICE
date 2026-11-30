@@ -25,7 +25,11 @@ import json
 import os
 from collections.abc import Mapping
 
-from agent.runtime.github_app_token import GitHubAppTokenProvider
+from agent.runtime.github_app_token import (
+    OPEN_PULL_REQUEST,
+    READ_REPOSITORY,
+    GitHubAppTokenProvider,
+)
 from agent.runtime.github_rest_snapshot_tool import GitHubRestSnapshotTool
 from agent.runtime.github_tool import IaCDocumentReader
 from agent.runtime.live_github_write_tool import LiveGitHubWriteTool
@@ -211,7 +215,9 @@ def _iac_document_reader(boto3: object, target: DeploymentTarget) -> IaCDocument
         repository_id=target.repository_id,
         repository_full_name=target.repository_full_name,
         token_provider=GitHubAppTokenProvider(
-            secret_reader=lambda: _secret_string(secrets, target.github_token_secret_id)
+            secret_reader=lambda: _secret_string(secrets, target.github_token_secret_id),
+            repository_full_name=target.repository_full_name,
+            permissions=READ_REPOSITORY,
         ),
     )
 
@@ -240,7 +246,9 @@ def _pull_request_action_for(
         repository_id=target.repository_id,
         repository_full_name=target.repository_full_name,
         token_provider=GitHubAppTokenProvider(
-            secret_reader=lambda: _secret_string(secrets, target.github_token_secret_id)
+            secret_reader=lambda: _secret_string(secrets, target.github_token_secret_id),
+            repository_full_name=target.repository_full_name,
+            permissions=OPEN_PULL_REQUEST,
         ),
     )
     return PatchPullRequestAction(

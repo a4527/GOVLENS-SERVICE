@@ -26,7 +26,7 @@
 | `DEC-0016` | C derives M1 Findings and Readiness from immutable evaluation results | Accepted | [ADR-0016](adr/ADR-0016-m1-finding-readiness-projection.md) | — |
 | `DEC-0017` | B decides what may be remediated automatically, and what a human must judge | Accepted | [ADR-0017](adr/ADR-0017-remediation-scope-and-exceptions.md) | — |
 | `DEC-0018` | Remediation 정책 판정 소비와 C-owned Worker 오케스트레이션 | Accepted | [ADR-0018](adr/ADR-0018-remediation-consumption-contract.md) | — |
-| `DEC-0019` | 승인 배포 실행 경계 (plan/apply 재현성과 트리거 소유권) | Accepted | [ADR-0019](adr/ADR-0019-approved-deployment-execution-boundary.md) | — |
+| `DEC-0019` | 승인 배포 실행 경계 (plan/apply 재현성과 트리거 소유권) | Partially Superseded | [ADR-0019](adr/ADR-0019-approved-deployment-execution-boundary.md) | §6 GitHub App 권한 목록 → DEC-0032 |
 | `DEC-0020` | Post-Deploy Verification과 before/after 비교 경계 | Accepted | [ADR-0020](adr/ADR-0020-post-deploy-verification-and-comparison.md) | — |
 | `DEC-0021` | Demo와 Release readiness gate | Accepted | [ADR-0021](adr/ADR-0021-demo-and-release-readiness-gate.md) | — |
 | `DEC-0022` | M4 Golden customer-runtime observation handoff | Accepted | [ADR-0022](adr/ADR-0022-m4-golden-customer-runtime-observations.md) | — |
@@ -35,6 +35,7 @@
 | `DEC-0025` | 추출하지 못한 단위는 보이는 미완료로 남는다 | Rejected (철회 2026-09-05) | [ADR-0025](adr/ADR-0025-visible-incompleteness-in-authoring.md) | — |
 | `DEC-0026` | ISMS-P는 고객이 올리지 않는다 — 운영자 기준선으로 게시한다 | Accepted | [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md) | — |
 | `DEC-0027` | 평가 대상 revision은 배포 시점의 고정 commit이 아니라 branch HEAD를 따른다 | Accepted | [ADR-0027](adr/ADR-0027-assessment-revision-follows-branch-head.md) | — |
+| `DEC-0032` | GitHub App 권한·용도별 token 발급과 External ID는 플랫폼이 소유 | Accepted | [ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md) | DEC-0019 §6의 App 권한 목록 대체 |
 
 상태 값: `Proposed`, `Accepted`, `Partially Superseded`, `Superseded`, `Rejected`.
 

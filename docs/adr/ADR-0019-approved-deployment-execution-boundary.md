@@ -207,6 +207,8 @@ Finding → RemediationDecision → Patch → branch/commit/PR → 고객 CI
 
 ### 6. 고객 repository workflow 소유권과 GitHub App 권한
 
+> **2026-11-30:** 아래 App 권한 목록은 [ADR-0028](ADR-0028-github-app-scope-and-external-id-ownership.md)이 대체했다(Actions write 추가, 용도별 token). Workflows 권한 금지와 나머지 항목은 유효하다.
+
 - plan/apply workflow는 저장소 `ci/terraform/`의 template으로 제공하고 **고객 관리자가 1회
   수동 설치**한다. Platform은 workflow 파일을 만들거나 수정하지 않는다.
 - GitHub App은 `contents: write`(branch/commit)와 `pull_requests: write`만 요청하고

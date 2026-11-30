@@ -17,6 +17,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from agent.runtime.github_app_token import (
+    OPEN_PULL_REQUEST,
+    READ_REPOSITORY,
+    RUN_DEPLOYMENT_WORKFLOWS,
     GitHubAppCredentials,
     GitHubAppTokenError,
     GitHubAppTokenProvider,
@@ -133,14 +136,27 @@ class TokenProviderTest(unittest.TestCase):
             }
         )
         self.requests: list[tuple[str, dict[str, str]]] = []
+        self.bodies: list[dict[str, object]] = []
 
-    def _provider(self, *, clock: list[float], expires_at: str = "2026-09-04T15:00:00Z"):
-        def request(url: str, headers: dict[str, str]) -> dict[str, object]:
+    def _provider(
+        self,
+        *,
+        clock: list[float],
+        expires_at: str = "2026-09-04T15:00:00Z",
+        repository_full_name: str | None = None,
+        permissions: dict[str, str] | None = None,
+    ):
+        def request(
+            url: str, headers: dict[str, str], body: dict[str, object]
+        ) -> dict[str, object]:
             self.requests.append((url, dict(headers)))
+            self.bodies.append(dict(body))
             return {"token": f"ghs_minted_{len(self.requests)}", "expires_at": expires_at}
 
         return GitHubAppTokenProvider(
             secret_reader=lambda: self.credential,
+            repository_full_name=repository_full_name,
+            permissions=permissions,
             now=lambda: clock[0],
             request=request,
         )
@@ -153,6 +169,50 @@ class TokenProviderTest(unittest.TestCase):
         self.assertEqual(url, "https://api.github.com/app/installations/158679675/access_tokens")
         # App JWT는 세 부분이고, 그것으로 installation token을 받는다.
         self.assertEqual(len(headers["Authorization"].removeprefix("Bearer ").split(".")), 3)
+
+    def test_a_scoped_provider_asks_for_one_repository_and_one_use(self) -> None:
+        provider = self._provider(
+            clock=[0.0],
+            repository_full_name="example-org/workload-iac",
+            permissions=dict(RUN_DEPLOYMENT_WORKFLOWS),
+        )
+
+        provider()
+        self.assertEqual(
+            self.bodies[0],
+            {
+                "repositories": ["workload-iac"],
+                "permissions": {"contents": "read", "actions": "write"},
+            },
+        )
+
+    def test_an_unscoped_provider_sends_an_empty_body(self) -> None:
+        self._provider(clock=[0.0])()
+        self.assertEqual(self.bodies[0], {})
+
+    def test_a_scope_needs_both_the_repository_and_the_permissions(self) -> None:
+        with self.assertRaises(ValueError):
+            GitHubAppTokenProvider(
+                secret_reader=lambda: self.credential, repository_full_name="example-org/repo"
+            )
+        with self.assertRaises(ValueError):
+            GitHubAppTokenProvider(
+                secret_reader=lambda: self.credential,
+                repository_full_name="not-a-full-name",
+                permissions=dict(READ_REPOSITORY),
+            )
+        with self.assertRaises(ValueError):
+            GitHubAppTokenProvider(
+                secret_reader=lambda: self.credential,
+                repository_full_name="example-org/repo",
+                permissions={"workflows": "admin"},
+            )
+
+    def test_the_use_scopes_never_ask_for_workflows(self) -> None:
+        """App이 workflow 파일을 고칠 수 있으면 승인 경계를 우회한다(ADR-0019 §6, ADR-0028)."""
+        for scope in (READ_REPOSITORY, OPEN_PULL_REQUEST, RUN_DEPLOYMENT_WORKFLOWS):
+            self.assertNotIn("workflows", scope)
+        self.assertEqual(READ_REPOSITORY, {"contents": "read"})
 
     def test_the_minted_token_is_reused_until_it_is_close_to_expiring(self) -> None:
         clock = [1_788_000_000.0]
@@ -179,7 +239,7 @@ class TokenProviderTest(unittest.TestCase):
     def test_a_plain_token_secret_is_passed_through_without_calling_github(self) -> None:
         provider = GitHubAppTokenProvider(
             secret_reader=lambda: "ghs_already_a_token",
-            request=lambda url, headers: self.fail("a plain token must not be minted"),
+            request=lambda url, headers, body: self.fail("a plain token must not be minted"),
         )
 
         self.assertEqual(provider(), "ghs_already_a_token")
@@ -187,7 +247,7 @@ class TokenProviderTest(unittest.TestCase):
     def test_a_response_without_a_token_fails_closed(self) -> None:
         provider = GitHubAppTokenProvider(
             secret_reader=lambda: self.credential,
-            request=lambda url, headers: {"message": "Bad credentials"},
+            request=lambda url, headers, body: {"message": "Bad credentials"},
         )
 
         with self.assertRaises(GitHubAppTokenError):

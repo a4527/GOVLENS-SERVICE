@@ -38,6 +38,13 @@ _JWT_BACKDATE_SECONDS = 60
 #: 만료 이 시간 전이면 새로 발급한다. 평가 한 건이 끝나기 전에 token이 죽지 않게 한다.
 _REFRESH_MARGIN_SECONDS = 300
 
+#: 용도별 installation token 권한 (ADR-0028 §1). App 자체는 이 셋의 합집합을 갖고, 발급할 때마다
+#: 대상 저장소 하나와 그 용도의 권한만 요청한다. App에 없는 권한을 요청하면 GitHub이 422로 거절하므로
+#: 실패는 닫히는 쪽이다. `metadata: read`는 GitHub이 항상 포함한다.
+READ_REPOSITORY: Mapping[str, str] = {"contents": "read"}
+OPEN_PULL_REQUEST: Mapping[str, str] = {"contents": "write", "pull_requests": "write"}
+RUN_DEPLOYMENT_WORKFLOWS: Mapping[str, str] = {"contents": "read", "actions": "write"}
+
 #: SHA-256 DigestInfo의 DER 접두사 (RFC 8017 §9.2). 다이제스트 32바이트가 뒤에 붙는다.
 _SHA256_DIGEST_INFO_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
 
@@ -110,12 +117,20 @@ class GitHubAppTokenProvider:
         self,
         *,
         secret_reader: Callable[[], str],
+        repository_full_name: str | None = None,
+        permissions: Mapping[str, str] | None = None,
         now: Callable[[], float] = time.time,
-        request: Callable[[str, Mapping[str, str]], Mapping[str, object]] | None = None,
+        request: Callable[[str, Mapping[str, str], Mapping[str, object]], Mapping[str, object]]
+        | None = None,
         refresh_margin_seconds: int = _REFRESH_MARGIN_SECONDS,
     ) -> None:
         if not callable(secret_reader) or not callable(now):
             raise TypeError("secret_reader and now must be callable")
+        if (repository_full_name is None) != (permissions is None):
+            raise ValueError(
+                "repository_full_name and permissions are given together or not at all"
+            )
+        self._scope = _token_scope(repository_full_name, permissions)
         self._secret_reader = secret_reader
         self._now = now
         self._request = request or _post_installation_token
@@ -141,7 +156,7 @@ class GitHubAppTokenProvider:
         url = (
             f"https://api.github.com/app/installations/{credentials.installation_id}/access_tokens"
         )
-        body = self._request(url, _headers(jwt))
+        body = self._request(url, _headers(jwt), self._scope)
         token = body.get("token")
         if not isinstance(token, str) or not token.strip():
             raise GitHubAppTokenError("GitHub returned no installation token")
@@ -156,8 +171,35 @@ def _headers(jwt: str) -> dict[str, str]:
     }
 
 
-def _post_installation_token(url: str, headers: Mapping[str, str]) -> Mapping[str, object]:
-    request = Request(url, method="POST", headers=dict(headers))
+def _token_scope(
+    repository_full_name: str | None, permissions: Mapping[str, str] | None
+) -> Mapping[str, object]:
+    """The access_tokens request body that narrows a token to one repository and one use.
+
+    빈 body는 설치 범위 전체 권한의 token을 받는다. 호출 지점은 모두 범위를 주며, 빈 body는 범위를
+    알 수 없는 예전 호출을 위한 것이다.
+    """
+    if repository_full_name is None or permissions is None:
+        return {}
+    owner, separator, name = repository_full_name.partition("/")
+    if not separator or not owner or not name or "/" in name:
+        raise ValueError("repository_full_name must be owner/name")
+    if not permissions or not all(
+        isinstance(key, str) and value in ("read", "write") for key, value in permissions.items()
+    ):
+        raise ValueError("permissions must map permission names to read or write")
+    return {"repositories": [name], "permissions": dict(permissions)}
+
+
+def _post_installation_token(
+    url: str, headers: Mapping[str, str], body: Mapping[str, object]
+) -> Mapping[str, object]:
+    request = Request(
+        url,
+        method="POST",
+        headers={**headers, "Content-Type": "application/json"},
+        data=json.dumps(body, separators=(",", ":")).encode(),
+    )
     try:
         with urlopen(request, timeout=15) as response:  # noqa: S310 - fixed https GitHub host
             payload = json.loads(response.read().decode("utf-8"))
