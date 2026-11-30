@@ -124,7 +124,7 @@ For one S3 target, the configuration JSON shape is:
     "repository_id": "<product repository ID>",
     "branch": "main",
     "github_repository": "<owner>/<repository>",
-    "github_token_secret_id": "<GitHub installation-token Secret ARN>",
+    "github_token_secret_id": "<GitHub App credential Secret ARN>",
     "aws_account_id": "<12-digit customer AWS account ID>",
     "aws_read_role_arn": "<exact customer cross-account read Role ARN>",
     "aws_external_id_secret_id": "<External ID Secret ARN>",
@@ -144,7 +144,7 @@ other, never both:
     "repository_id": "<product repository ID>",
     "branch": "main",
     "github_repository": "<owner>/<repository>",
-    "github_token_secret_id": "<GitHub installation-token Secret ARN>",
+    "github_token_secret_id": "<GitHub App credential Secret ARN>",
     "aws_account_id": "<12-digit customer AWS account ID>",
     "aws_read_role_arn": "<exact customer cross-account read Role ARN>",
     "aws_external_id_secret_id": "<External ID Secret ARN>",
@@ -187,19 +187,29 @@ one alphanumeric character, and is not `.` or `..`. Whitespace, control
 characters, query/fragment text, escapes, backslashes, and extra path segments
 are rejected before credentials are configured and again by the Worker.
 
-The GitHub Secret contains a short-lived GitHub App installation token with
-`Contents: Read-only` on the one configured repository. The customer must renew
-it before expiry through its App-token rotation process; neither a PAT nor the
-GitHub App private key is accepted by this Worker configuration. The External
-ID Secret contains only the random External ID required by the customer read
-Role trust policy. Across the complete target array, the GitHub-token Secret ARN
+The GitHub Secret contains the GitHub App credential as JSON —
+`{"app_id": "…", "installation_id": "…", "private_key": "-----BEGIN RSA PRIVATE KEY-----…"}` —
+and the Worker mints a one-hour installation token from it when it needs one
+(`agent/runtime/github_app_token.py`). Each token is narrowed to the one
+configured repository and to its use: reading (`contents: read`) for
+Assessment, IaC reads and commit checks; the remediation PR (`contents: write`,
+`pull_requests: write`); and running the plan/apply workflows (`contents: read`,
+`actions: write`) ([ADR-0028](../adr/ADR-0028-github-app-scope-and-external-id-ownership.md)).
+A stored plain token string is still accepted and used as is, but it expires
+after an hour and nobody renews it; a PAT is not supported. The External ID
+Secret is created by the platform in the platform account, one per workload
+repository (`scripts/sandbox-bootstrap.sh customer` names it
+`<project>-<environment>/external-id/<repository>`), and contains only the
+External ID; the workload onboarding stack receives the same value as its
+`ReadRoleExternalId` parameter. Across the complete target array, the GitHub-token Secret ARN
 set and External-ID Secret ARN set must be disjoint; one Secret can never serve
 both credential roles, including across different targets.
 
 ## Required customer controls
 
-- The GitHub App is installed only on `github_repository`, with Contents read
-  permission and no write/PR permissions.
+- The GitHub App is installed only on `github_repository`, with Contents write,
+  Pull requests write and Actions write permissions and no Workflows permission
+  (ADR-0028). Every minted token is narrowed further to one repository and one use.
 - The customer AWS read Role trusts only the platform Worker Role, requires the
   configured External ID, and permits S3 read operations required by the
   selected bucket. It has no write permissions.
@@ -226,11 +236,11 @@ sanitized gate result before customer deployment.
 1. Create the controlled workload: a test Terraform repository with one S3
    target, commit it, create the corresponding approved sandbox S3 bucket, and
    record the exact 40-character commit SHA. Install the GitHub App on that
-   workload repository with Contents read-only permission only.
-2. Create the short-lived GitHub installation-token Secret and random External
-   ID Secret in the customer account. Create the customer S3 read-only Role
-   trusted only by the future foundation Worker Role and requiring that External
-   ID. Set the three protected M1 Environment Secrets using the target JSON
+   workload repository only, with the permissions under "Required customer controls".
+2. Store the GitHub App credential JSON in a platform-account Secret. Run the
+   workload onboarding ([WORKLOAD_ONBOARDING](WORKLOAD_ONBOARDING.md)): it
+   creates the platform-owned External ID Secret and the customer read Role
+   trusted only by the foundation Worker Role and requiring that External ID. Set the three protected M1 Environment Secrets using the target JSON
    shape above.
 3. Merge the reviewed `dev` revision and dispatch **Deploy Platform Foundation** with
    all ten required workflow inputs:

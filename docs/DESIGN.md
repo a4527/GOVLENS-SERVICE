@@ -359,9 +359,11 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   lock table에 두고 state key를 `(repository_id, workspace)`로 분리한다. apply 대상 commit은 default
   branch의 merge commit이며 PR head commit의 plan은 승인 대상이 아니다.
 - (ADR-0019, `Accepted`) 고객 repository의 plan/apply workflow는 `ci/terraform/` template으로 제공하고
-  고객 관리자가 1회 수동 설치한다. GitHub App은 `contents`/`pull_requests` write만 요청하고
+  고객 관리자가 1회 수동 설치한다. GitHub App은 `contents`/`pull_requests`/`actions` write를 갖고
   `workflows: write`는 요청하지 않는다. App이 workflow를 쓸 수 있으면 승인 경계를 우회한 임의 코드
-  실행 경로가 생긴다.
+  실행 경로가 생긴다. Worker는 저장된 App 자격으로 대상 저장소 하나·용도 하나로 좁힌 installation
+  token을 발급한다(ADR-0028, `Accepted`). customer read Role의 External ID는 플랫폼이 대상마다 만들어
+  보관하고 onboarding 스택에는 파라미터로만 준다.
 - (ADR-0019, `Accepted`) 승인은 apply를 트리거하지 않는다. A는 승인 record와 dispatch outbox만 쓰고 D
   Deployment Worker가 재검증 뒤 dispatch한다. 이중 apply는 `APPROVED → APPLYING` 조건부 전이로 막는다.
   Plan/Apply 완료 Event는 신호일 뿐이며 D가 `run_id`로 Actions run을 다시 읽어 대조한다. GitHub

@@ -295,7 +295,7 @@ label(IX, R2 + 36, ["AWS Resource Tool", "read-only AssumeRole"], size=12.5)
 route([(WX + 28, R2 + 8), (IX - 28, R2 + 8)], halo=True)
 REPO_Y = (R3 + R4) / 2
 for cy, kind, title, sub in (
-    (R3, "github", "GitHub App", "branch · commit · PR"),
+    (R3, "github", "GitHub App", "read · PR · Actions"),
     (REPO_Y, "repo", "Terraform Repo", "customer IaC"),
     (R4, "actions", "GitHub Actions", "OIDC plan / apply"),
 ):

@@ -42,8 +42,8 @@
 <path d="M120,310 L220,310" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <rect x="132.12" y="291" width="75.76" height="16" fill="#FFFFFF"/>
 <text x="170.0" y="302" font-size="11" font-weight="500" fill="#4B5563" text-anchor="middle">token issue</text>
-<rect x="380" y="60" width="220" height="150" rx="16" fill="#FBFAFF" stroke="#7C3AED" stroke-width="2"/>
-<text x="396" y="48" font-size="19" font-weight="800" fill="#7C3AED" text-anchor="start">PLATFORM</text>
+<rect x="400" y="60" width="200" height="150" rx="16" fill="#FBFAFF" stroke="#7C3AED" stroke-width="2"/>
+<text x="416" y="48" font-size="19" font-weight="800" fill="#7C3AED" text-anchor="start">PLATFORM</text>
 <text x="490" y="88" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">Platform Lambdas</text>
 <text x="490" y="103" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">3 runtime IAM Roles (table)</text>
 <rect x="462.0" y="128.0" width="56" height="56" rx="8.96" fill="#ED7100"/>
@@ -62,22 +62,22 @@
 <g transform="translate(753.0,128.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <rect x="28" y="46" width="44" height="34" rx="4"/><path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/><path d="M50,58 L50,68"/>
 </g>
-<text x="809" y="144" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">GitHub App key</text>
-<text x="809" y="159" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">created outside the stack</text>
+<text x="809" y="144" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">GitHub App credential</text>
+<text x="809" y="159" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">app id · installation · key</text>
 <rect x="753.0" y="226.0" width="44" height="44" rx="7.04" fill="#DD344C"/>
 <g transform="translate(753.0,226.0) scale(0.44)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <rect x="28" y="46" width="44" height="34" rx="4"/><path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/><path d="M50,58 L50,68"/>
 </g>
 <text x="809" y="242" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">read Role External ID</text>
-<text x="809" y="257" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">created by workload-onboarding</text>
+<text x="809" y="257" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">platform-made, one per repository</text>
 <path d="M630,150 L751,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
-<rect x="632" y="131.5" width="78.56" height="15.5" fill="#FFFFFF"/>
-<text x="636" y="142" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">GitHub calls</text>
+<rect x="632" y="131.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
+<text x="636" y="142" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">mint token</text>
 <path d="M630,248 L751,248" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
 <rect x="632" y="229.5" width="66.80000000000001" height="15.5" fill="#FFFFFF"/>
 <text x="636" y="240" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">Assessment</text>
 <rect x="700" y="340" width="380" height="190" rx="16" fill="#F7FDFC" stroke="#0F766E" stroke-width="2"/>
-<text x="716" y="328" font-size="19" font-weight="800" fill="#0F766E" text-anchor="start">CUSTOMER ACCESS</text>
+<text x="716" y="328" font-size="19" font-weight="800" fill="#0F766E" text-anchor="start">CUSTOMER AWS</text>
 <rect x="752.0" y="387.0" width="46" height="46" rx="7.36" fill="#DD344C"/>
 <g transform="translate(752.0,387.0) scale(0.46)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <rect x="24" y="24" width="52" height="56" rx="6"/><path d="M42,24 L42,16 L58,16 L58,24"/><circle cx="50" cy="45" r="9"/><path d="M34,70 C34,58 66,58 66,70"/>
@@ -150,27 +150,36 @@
 <text x="636" y="622" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">read · write</text>
 <path d="M799,630 L876,630" fill="none" stroke="#4B5563" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m2)"/>
 <path d="M924,630 L996,630" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
-<rect x="20" y="500" width="340" height="230" rx="16" fill="#FFFFFF" stroke="#6B7280" stroke-width="2"/>
-<text x="36" y="488" font-size="19" font-weight="800" fill="#6B7280" text-anchor="start">APPLY EVENT</text>
-<rect x="66.0" y="571.0" width="48" height="48" rx="7.68" fill="#24292F"/>
-<g transform="translate(66.0,571.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="20" y="480" width="340" height="250" rx="16" fill="#F8F9FA" stroke="#24292F" stroke-width="2"/>
+<text x="36" y="468" font-size="19" font-weight="800" fill="#24292F" text-anchor="start">CUSTOMER GITHUB</text>
+<rect x="76.0" y="586.0" width="48" height="48" rx="7.68" fill="#24292F"/>
+<g transform="translate(76.0,586.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M28,20 L68,20 C72,20 74,22 74,26 L74,80 L34,80 C30,80 28,78 28,74 Z"/><path d="M28,70 C28,66 30,64 34,64 L74,64 M40,34 L62,34 M40,46 L56,46"/>
+</g>
+<text x="100" y="654" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">Terraform repo</text>
+<text x="100" y="669" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">IaC read · fix PR</text>
+<rect x="246.0" y="586.0" width="48" height="48" rx="7.68" fill="#24292F"/>
+<g transform="translate(246.0,586.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="26" cy="28" r="8"/><circle cx="26" cy="72" r="8"/><circle cx="70" cy="50" r="8"/><path d="M26,36 L26,64 M34,28 C54,28 54,50 62,50 M34,72 C54,72 54,50 62,50"/>
 </g>
-<text x="90" y="639" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">GitHub Actions</text>
-<text x="90" y="654" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">apply job</text>
-<rect x="226.0" y="571.0" width="48" height="48" rx="7.68" fill="#E7157B"/>
-<g transform="translate(226.0,571.0) scale(0.48)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-<circle cx="50" cy="50" r="10"/><circle cx="50" cy="18" r="6"/><circle cx="80" cy="64" r="6"/><circle cx="20" cy="64" r="6"/><path d="M50,24 L50,40 M75,61 L59,54 M25,61 L41,54"/>
-</g>
-<text x="250" y="639" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">EventBridge rule</text>
-<text x="250" y="654" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">→ Apply Completion</text>
-<path d="M116,595 L224,595" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m3)"/>
-<rect x="124" y="567" width="70" height="17" rx="8.5" fill="#F3F4F6" stroke="#6B7280" stroke-width="1" stroke-dasharray="3 2"/>
-<path d="M135,571.5 L139,575.5 L135,579.5 L131,575.5 Z" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6"/>
-<text x="144" y="580" font-size="11" font-weight="600" fill="#6B7280" text-anchor="start">planned</text>
-<path d="M250,569 L250,455 L430,455 L430,166 L462,166" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m3)"/>
-<rect x="289.8" y="438" width="100.4" height="16" fill="#FFFFFF"/>
-<text x="340.0" y="449" font-size="11" font-weight="500" fill="#7C3AED" text-anchor="middle">APPLY_COMPLETED</text>
+<text x="270" y="654" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">GitHub Actions</text>
+<text x="270" y="669" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">plan · apply runs</text>
+<path d="M490,184 L490,540 L100,540 L100,584" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<path d="M270,540 L270,584" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<circle cx="270" cy="540" r="4" fill="#1F2937"/>
+<text x="498" y="320" font-size="12" font-weight="700" fill="#1F2937" text-anchor="start">GitHub App token</text>
+<text x="498" y="335" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">1 repository · 1 use</text>
+<rect x="104" y="549.5" width="84.44000000000001" height="15.5" fill="#FFFFFF"/>
+<text x="108" y="560" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">contents · PR</text>
+<rect x="274" y="549.5" width="49.160000000000004" height="15.5" fill="#FFFFFF"/>
+<text x="278" y="560" font-size="10.5" font-weight="500" fill="#4B5563" text-anchor="start">actions</text>
+<path d="M296,610 L380,610 L380,166 L462,166" fill="none" stroke="#FFFFFF" stroke-width="7.8"/>
+<path d="M296,610 L380,610 L380,166 L462,166" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m3)"/>
+<text x="372" y="436" font-size="11" font-weight="700" fill="#7C3AED" text-anchor="end">APPLY_COMPLETED</text>
+<text x="372" y="451" font-size="11" font-weight="400" fill="#4B5563" text-anchor="end">via EventBridge</text>
+<rect x="388" y="420" width="70" height="17" rx="8.5" fill="#F3F4F6" stroke="#6B7280" stroke-width="1" stroke-dasharray="3 2"/>
+<path d="M399,424.5 L403,428.5 L399,432.5 L395,428.5 Z" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6"/>
+<text x="408" y="433" font-size="11" font-weight="600" fill="#6B7280" text-anchor="start">planned</text>
 <rect x="20" y="768" width="1078" height="52" rx="16" fill="#FFFFFF" stroke="#4B5563" stroke-width="2"/>
 <text x="36" y="756" font-size="19" font-weight="800" fill="#4B5563" text-anchor="start">LEGEND</text>
 <path d="M38,796 L72,796" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
