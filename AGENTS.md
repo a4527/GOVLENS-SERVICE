@@ -48,10 +48,10 @@
 | Domain/AI structured-output Schema | [CONTRACTS.md](docs/design/CONTRACTS.md)와 `packages/contracts/` (실행 가능한 Contract가 우선) |
 | DynamoDB/S3 Artifact 모델과 접근 패턴 | [DATABASE.md](docs/design/DATABASE.md) |
 | 사용자 정책 업로드·문서 형식·파싱·승인 경계 | [POLICY_INGESTION.md](docs/design/POLICY_INGESTION.md) |
-| System Context/Container (C4) | [architecture/](docs/design/architecture/) |
+| 아키텍처 그림(구조·배포 경로·런타임 보안 SVG) | [architecture/](docs/design/architecture/) — 그림만 둔다. 설명은 README 아키텍처 개요·DESIGN·RUNBOOK |
 | 이름 규칙(브랜치·커밋·코드·AWS 리소스) | [NAMING.md](docs/design/NAMING.md) |
 | 평가 품질 측정·모델 선택 근거 | [evaluations/](docs/evaluations/), [GOLDEN-RELEASE-GATE.md](docs/evaluations/GOLDEN-RELEASE-GATE.md) |
-| 고객 sandbox 연동·배포·인증 확인 | [sandbox/](docs/sandbox/) — 시작은 [WORKLOAD_ONBOARDING.md](docs/sandbox/WORKLOAD_ONBOARDING.md), 런타임 연결은 [PLATFORM_DEPLOYMENT.md](docs/sandbox/PLATFORM_DEPLOYMENT.md) |
+| 고객 계정 배포·onboarding·인증 확인 | [RUNBOOK.md](docs/RUNBOOK.md) — 배포 절차는 이 파일 하나에만 둔다 |
 | 데모 실행·데모용 IaC·정책 커버리지 | [demo/](docs/demo/) — 시작은 [DEMO-RUNBOOK.md](docs/demo/DEMO-RUNBOOK.md) |
 | 브랜치·PR·커밋·릴리스 게이트 | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | 팀 프로젝트 기간 기록(읽기 전용) | [archive/](docs/archive/) — 현행 기준이 아니다. 필요한 내용은 현행 문서로 옮기고 링크한다 |

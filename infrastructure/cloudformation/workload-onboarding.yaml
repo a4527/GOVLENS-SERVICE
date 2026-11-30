@@ -147,7 +147,7 @@ Resources:
               StringEquals:
                 sts:ExternalId: !Ref ReadRoleExternalId
       Policies:
-        # Exactly the reads the Actual read adapters perform (PLATFORM_DEPLOYMENT). A
+        # Exactly the reads the Actual read adapters perform (docs/RUNBOOK.md §6.4). A
         # missing sub-read makes the affected coordinates INSUFFICIENT_EVIDENCE.
         - PolicyName: ActualStateRead
           PolicyDocument:

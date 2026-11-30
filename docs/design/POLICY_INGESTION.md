@@ -366,5 +366,5 @@ Rule들을 실제 평가 경계로 만드는 것은 Profile publication이다. P
 - [x] 정책 원문이나 추출 텍스트가 Git diff, Queue payload, 운영 로그에 노출되지 않는다.
       (Contract가 텍스트를 담을 수 없고, `tests/security/test_policy_ingestion_boundary.py`가
       직렬화·실패 코드·오류 메시지에 원문이 없음을 고정한다.)
-- [ ] 구현 PR에서 `docs/design/architecture/C4-CONTAINER.md`에 업로드/Parser/정규화 Artifact 경로를
-      반영한다. 계획 단계인 지금은 `docs/DESIGN.md` flow만 갱신하고 C4는 의도적으로 미룬다.
+- [ ] 구현 PR에서 README 구조 그림(`scripts/generate_architecture_diagram.py`)에 업로드/Parser/정규화 Artifact
+      경로를 반영한다. 계획 단계인 지금은 `docs/DESIGN.md` flow만 갱신하고 그림은 의도적으로 미룬다.

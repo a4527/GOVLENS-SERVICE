@@ -1,6 +1,8 @@
-"""Generate the two C4-DEPLOYMENT diagrams in docs/design/architecture/.
+"""Generate the deployment-path (docs/RUNBOOK.md) and runtime-security (docs/DESIGN.md) diagrams
+into docs/design/architecture/.
 
-deployment-path.svg     who can change what: GitHub Environments -> OIDC -> IAM Roles -> stacks
+deployment-path.svg     who can change what: GitHub Environments -> OIDC -> IAM Roles -> stacks,
+                        across one GitHub organization and AWS accounts A (platform), B (workload)
 runtime-security.svg    auth, secrets, customer access, audit and observability at runtime
 
 Same icon set and line rules as the README structure diagram (scripts/diagram_kit.py): straight
@@ -66,60 +68,101 @@ def stack_box(x, y, w, h, n, title, stacks):
 
 # ================================================================ 1. deployment path
 def deployment_path(target: Path) -> None:
-    reset()
-    W, H = 1100, 910
-    TOP, BOTTOM = 60, 770
+    """Customer deployment: one GitHub organization, AWS account A (platform), B (workload).
 
-    # ---- GitHub: two repositories, each with its protected Environments
-    group(20, TOP, 300, BOTTOM - TOP, C_GITHUB, "GITHUB", "#F8F9FA")
-    PX, P_REPO, P_RUN = 170, 130, 240
-    W_REPO, W_RUN = 470, 580
-    card(PX, P_REPO, "repo", "GOVLENS-SERVICE", ["platform code · workflows"])
+    The personal sandbox runs A and B in one account (DEC-0030); the picture shows the
+    separation a real customer has, so the account and repository count reads off it.
+    """
+    reset()
+    W, H = 1200, 1190
+    TOP, GH_BOTTOM = 60, 1010
+    A_TOP, A_BOTTOM = 60, 500
+    B_TOP, B_BOTTOM = 590, 1010
+
+    # ---- GitHub: one customer organization with two repositories, one App, two or more people
+    group(20, TOP, 340, GH_BOTTOM - TOP, C_GITHUB, "GITHUB · customer org", "#F8F9FA")
+    PX, BW = 190, 300
+    P_REPO, ROW = 125, 230
+    APP_Y, W_REPO, W_RUN, PEOPLE_Y = 500, 680, 860, 962
     card(
         PX,
-        P_RUN,
+        P_REPO,
+        "repo",
+        "platform repository",
+        ["copy of GOVLENS-SERVICE", "Govlens code"],
+        bw=BW,
+        bh=72,
+    )
+    card(
+        PX,
+        ROW,
         "actions",
         "Deploy Platform Foundation",
         ["Env platform-artifact", "Env platform-deploy"],
+        bw=BW,
         bh=72,
     )
-    route([(PX, P_REPO + 32), (PX, P_RUN - 36)])
-    tag(PX + 8, P_REPO + 58, "workflow_dispatch", size=11, anchor="start")
-    APP_Y = 360
+    route([(PX, P_REPO + 36), (PX, ROW - 36)])
+    tag(PX + 8, P_REPO + 60, "workflow_dispatch", size=11, anchor="start")
     card(
         PX,
         APP_Y,
         "github",
         "Govlens GitHub App",
-        ["contents · PR · actions write", "no workflows permission"],
+        [
+            "contents · PR · actions write",
+            "no workflows permission",
+            "credential → account A Secret",
+        ],
+        bw=BW,
+        bh=84,
+    )
+    route([(PX, APP_Y + 42), (PX, W_REPO - 36)])
+    tag(PX + 8, APP_Y + 68, "installed on", size=11, anchor="start")
+    card(
+        PX,
+        W_REPO,
+        "repo",
+        "workload repository",
+        ["customer Terraform, one per workload", "sandbox: GOVLENS-CUSTOMER"],
+        bw=BW,
         bh=72,
     )
-    route([(PX, APP_Y + 36), (PX, W_REPO - 32)])
-    tag(PX + 8, APP_Y + 58, "installed on", size=11, anchor="start")
-    card(PX, W_REPO, "repo", "GOVLENS-CUSTOMER", ["customer Terraform"])
     card(
         PX,
         W_RUN,
         "actions",
         "terraform-plan / apply",
         ["Env workload-plan", "Env workload-apply"],
+        bw=BW,
         bh=72,
     )
-    route([(PX, W_REPO + 32), (PX, W_RUN - 36)])
-    tag(PX + 8, W_REPO + 58, "PR · dispatch", size=11, anchor="start")
+    route([(PX, W_REPO + 36), (PX, W_RUN - 36)])
+    tag(PX + 8, W_REPO + 92, "PR · dispatch", size=11, anchor="start")
+    box(PX - BW / 2, PEOPLE_Y - 28, BW, 56, "#9CA3AF", fill="#FFFFFF", r=8, sw=1.4)
+    gate(PX - BW / 2 + 26, PEOPLE_Y, r=13)
+    text(PX - BW / 2 + 52, PEOPLE_Y - 3, "people: 2 or more", size=13, weight=700, anchor="start")
+    text(
+        PX - BW / 2 + 52,
+        PEOPLE_Y + 13,
+        "the one who runs ≠ the one who approves",
+        size=11,
+        fill=MUTED,
+        anchor="start",
+    )
 
-    # ---- OIDC provider band: every token crosses it, the Role trust checks aud + sub
-    box(345, TOP, 100, BOTTOM - TOP, C_IAM, fill="#FEF2F2", r=12, sw=1.6)
-    icon("oidc", 395, TOP + 46, 44)
-    lines(395, TOP + 92, [("GitHub OIDC", 700, INK), "provider", "account-wide"], size=12)
-    lines(395, BOTTOM - 62, [("Role trust", 700, C_IAM), "aud + sub", "= repo + Env"], size=11.5)
+    def oidc_band(y0, y1):
+        """Every account that GitHub Actions deploys into needs its own OIDC provider."""
+        box(418, y0, 78, y1 - y0, C_IAM, fill="#FEF2F2", r=12, sw=1.6)
+        icon("oidc", 457, y0 + 34, 40)
+        lines(457, y0 + 72, [("GitHub", 700, INK), ("OIDC", 700, INK), "provider"], size=11.5)
+        lines(457, y1 - 44, [("trust", 700, C_IAM), "aud + sub", "repo + Env"], size=11)
 
-    # ---- AWS account
-    group(470, TOP, 610, BOTTOM - TOP, C_AWS, "AWS ACCOUNT · sandbox", "#FAFAFA")
-
-    # stack *-bootstrap: deploy Role -> CloudFormation execution Role, Lambda code bucket
-    stack_box(490, 92, 390, 240, 1, "bootstrap", "stack *-bootstrap")
-    DR, CR, ROW = 565, 790, P_RUN
+    # ---- AWS account A: the Govlens platform
+    group(400, A_TOP, 780, A_BOTTOM - A_TOP, C_AWS, "AWS ACCOUNT A · platform (Govlens)", "#FAFAFA")
+    oidc_band(A_TOP + 25, A_BOTTOM - 15)
+    stack_box(515, 92, 360, 232, 1, "bootstrap", "stack *-bootstrap")
+    DR, CR = 590, 800
     icon("iam", DR, ROW, 48)
     lines(DR, ROW + 44, [("GitHub deploy Role", 700, INK), "trust: Env platform-*"], size=12)
     icon("s3", DR, 166, 42)
@@ -130,80 +173,117 @@ def deployment_path(target: Path) -> None:
     lines(CR, ROW + 44, [("CloudFormation", 700, INK), "execution Role"], size=12)
     route([(DR + 26, ROW), (CR - 26, ROW)])
     tag((DR + CR) / 2, ROW - 8, "deploy · pass role", size=11)
-
-    FX = 990
+    FX = 975
     icon("cloudformation", FX, ROW, 52)
     step(FX - 38, ROW - 30, 2)
-    lines(
-        FX,
-        ROW + 46,
-        [("foundation", 800, COL["mgmt"]), "stack *-foundation", "platform · figure 2"],
-    )
+    lines(FX, ROW + 46, [("foundation", 800, COL["mgmt"]), "stack *-foundation"])
     route([(CR + 26, ROW), (FX - 28, ROW)])
     tag((CR + FX) / 2 + 4, ROW - 8, "create · update", size=11)
 
-    # stacks *-workload-*: plan / apply Roles and the Terraform state backend
-    stack_box(
-        490, 366, 400, 390, 3, "onboarding", "stacks *-workload-onboarding · *-workload-policy"
+    # what the foundation leaves running: the Worker and the two Secrets it reads
+    box(515, 345, 650, 140, COL["mgmt"], fill="#FFFFFF", dash="6 4", r=10, sw=1.2)
+    text(530, 366, "platform runtime", size=12.5, weight=800, fill=COL["mgmt"], anchor="start")
+    lines(
+        530,
+        388,
+        ["API · Workers · Cognito", "DynamoDB · S3 · Bedrock", "(detail: DESIGN Security)"],
+        size=11.5,
+        anchor="start",
     )
-    RX, PLAN, APPLY = 590, 470, 562
+    route([(FX, ROW + 64), (FX, 345)])
+    tag(FX + 8, 330, "creates", size=11, anchor="start")
+    WX, EX, KX, RT = 828, 980, 1100, 410
+    icon("iam", WX, RT, 44)
+    lines(WX, RT + 40, [("Worker Role", 700, INK), "*-workflow-runtime"], size=11.5)
+    icon("secrets", EX, RT, 40)
+    lines(EX, RT + 40, [("External ID", 700, INK), "one per workload repo"], size=11.5)
+    icon("secrets", KX, RT, 40)
+    lines(KX, RT + 40, [("App credential", 700, INK), "app id · key"], size=11.5)
+
+    # ---- AWS account B: one customer workload (another workload may get its own account)
+    group(400, B_TOP, 780, B_BOTTOM - B_TOP, C_AWS, "AWS ACCOUNT B · workload", "#FAFAFA")
+    oidc_band(B_TOP + 25, B_BOTTOM - 20)
+    stack_box(515, 615, 430, 375, 3, "onboarding", "*-workload-onboarding · *-workload-policy")
+    RX, PLAN, APPLY = 605, 810, 910
     icon("iam", RX, PLAN, 48)
     lines(RX, PLAN + 42, [("terraform-plan Role", 700, INK), "trust: Env workload-plan"])
     icon("iam", RX, APPLY, 48)
     lines(RX, APPLY + 42, [("terraform-apply Role", 700, INK), "trust: Env workload-apply"])
-    SB = 700
-    box(SB, 432, 175, 146, COL["dynamodb"], fill="#F5F9FF", r=10, sw=1.4)
-    text(SB + 87, 452, "Terraform state", size=12.5, weight=700, fill=COL["dynamodb"])
-    icon("s3", SB + 45, 496, 40)
-    icon("dynamodb", SB + 130, 496, 40)
-    text(SB + 45, 536, "state bucket", size=11, fill=MUTED)
-    text(SB + 130, 536, "lock table", size=11, fill=MUTED)
+    SB = 705
+    box(SB, 780, 175, 110, COL["dynamodb"], fill="#F5F9FF", r=10, sw=1.4)
+    text(SB + 87, 799, "Terraform state", size=12.5, weight=700, fill=COL["dynamodb"])
+    icon("s3", SB + 45, 832, 36)
+    icon("dynamodb", SB + 130, 832, 36)
+    text(SB + 45, 870, "state bucket", size=11, fill=MUTED)
+    text(SB + 130, 870, "lock table", size=11, fill=MUTED)
     route([(RX + 26, PLAN), (SB, PLAN)])
-    route([(RX + 26, APPLY - 8), (SB, APPLY - 8)])
+    route([(RX + 26, APPLY - 30), (SB, APPLY - 30)])
 
-    # customer-read Role: the platform Worker reads through it; its External ID comes from the
-    # platform's own Secret as a stack parameter (ADR-0028 §3)
-    READ_Y = 672
-    icon("iam", RX, READ_Y, 48)
-    lines(RX, READ_Y + 42, [("customer-read Role", 700, INK), "trust: Worker + External ID"])
-    icon("secrets", SB + 87, READ_Y, 40)
-    lines(SB + 87, READ_Y + 40, [("External ID", 700, INK), "from platform Secret"])
-    route([(SB + 66, READ_Y), (RX + 26, READ_Y)], color=MUTED, dash="5 4", sw=1.5)
-    tag((RX + SB + 66) / 2 + 12, READ_Y - 8, "parameter", size=11)
+    READ_Y = 700
+    icon("iam", WX, READ_Y, 48)
+    lines(WX, READ_Y + 42, [("customer-read Role", 700, INK), "trust: Worker + External ID"])
 
-    WL_X, WL_Y = 920, 432
-    workload(WL_X, WL_Y, 145, 200, cols=2, title=("Customer", "Workload"))
+    WL_X, WL_Y = 1005, 740
+    workload(WL_X, WL_Y, 150, 220, cols=2, title=("Customer", "Workload"))
     step(WL_X + 4, WL_Y + 4, 4)
     route(
-        [(RX, PLAN - 26), (RX, 424), (WL_X + 72, 424), (WL_X + 72, WL_Y - 2)],
+        [(WX + 26, READ_Y), (WL_X + 75, READ_Y), (WL_X + 75, WL_Y - 2)],
         color=READ,
         dash="2 4",
         sw=2.4,
     )
-    tag(790, 430, "plan: Describe / Get only", fill=READ, size=11, weight=700)
+    tag(WX + 34, READ_Y - 8, "Describe / Get only", fill=READ, size=11, weight=700, anchor="start")
     route([(RX + 26, APPLY + 16), (WL_X - 2, APPLY + 16)], color=WRITE, sw=3)
-    tag(785, APPLY + 38, "approved apply · the only write", fill=WRITE, size=11, weight=700)
+    tag(830, APPLY + 38, "approved apply · the only write", fill=WRITE, size=11, weight=700)
+
+    # ---- across the account boundary: the Worker reads B through one Role; the External ID
+    # value is handed over once and becomes an onboarding stack parameter (ADR-0028)
+    route([(WX - 6, RT + 60), (WX - 6, READ_Y - 26)])
+    tag(WX - 14, 530, "AssumeRole · cross-account", size=11, anchor="end")
+    route(
+        [(EX, RT + 60), (EX, 640), (WX + 12, 640), (WX + 12, READ_Y - 26)],
+        color=MUTED,
+        dash="5 4",
+        sw=1.5,
+    )
+    tag(EX + 8, 530, "value handed over → parameter", size=11, anchor="start")
 
     # ---- GitHub -> OIDC -> Roles, each run only after its Environment reviewers approve
-    route([(PX + 135, ROW), (DR - 26, ROW)])
-    gate(333, ROW)
-    route([(PX + 135, W_RUN - 18), (456, W_RUN - 18), (456, PLAN), (RX - 26, PLAN)])
-    route([(PX + 135, W_RUN + 18), (464, W_RUN + 18), (464, APPLY), (RX - 26, APPLY)])
-    gate(333, W_RUN - 18)
-    gate(333, W_RUN + 18)
+    route([(PX + BW / 2, ROW), (DR - 26, ROW)])
+    gate(389, ROW)
+    route([(PX + BW / 2, W_RUN - 18), (450, W_RUN - 18), (450, PLAN), (RX - 26, PLAN)])
+    route([(PX + BW / 2, W_RUN + 18), (462, W_RUN + 18), (462, APPLY), (RX - 26, APPLY)])
+    gate(389, W_RUN - 18)
+    gate(389, W_RUN + 18)
 
+    LY = B_BOTTOM + 42
     legend(
         20,
-        BOTTOM + 40,
+        LY,
         [
             (dict(color=INK), "OIDC token → AssumeRole · call"),
-            (dict(color=READ, dash="2 4", sw=2.4), "read-only (customer)"),
+            (dict(color=READ, dash="2 4", sw=2.4), "read-only (workload)"),
             (dict(color=WRITE, sw=3), "write (approved apply)"),
+            (dict(color=MUTED, dash="5 4", sw=1.5), "value handed over once"),
             ("gate", "Environment required reviewers"),
-            (None, "order: 1–3 bootstrap script, 4 apply"),
+            (None, "setup order 1–4"),
         ],
-        3,
-        350,
+        2,
+        270,
+    )
+    group(600, LY, 580, 108, C_AWS, "HOW MANY ACCOUNTS", "#FFFFFF")
+    lines(
+        618,
+        LY + 30,
+        [
+            ("GitHub: 1 organization · 2 repositories · 1 App · 2+ people", 700, INK),
+            ("AWS: 2 accounts — A platform, B workload", 700, INK),
+            "More workloads: a new B each, or share one. A = B is allowed.",
+            "Personal sandbox (DEC-0030): A = B in one account, one GitHub user.",
+        ],
+        size=12.5,
+        gap=19,
+        anchor="start",
     )
     save(W, H, target)
 
@@ -267,7 +347,7 @@ def runtime_security(target: Path) -> None:
     route([(BUS, S2), (NX - 24, S2)])
     tag(BUS + 6, S2 - 8, "Assessment", size=10.5, anchor="start")
 
-    group(700, 340, 380, 190, "#0F766E", "CUSTOMER AWS", "#F7FDFC")
+    group(700, 340, 380, 190, "#0F766E", "AWS ACCOUNT B · workload", "#F7FDFC")
     icon("iam", NX, CR, 46)
     lines(
         NX, CR + 42, [("customer-read Role", 700, INK), "Describe / Get only", "trust: External ID"]
