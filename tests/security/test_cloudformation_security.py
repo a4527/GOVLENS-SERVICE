@@ -647,6 +647,27 @@ class DeploymentArtifactSecurityTest(unittest.TestCase):
         )
         self.assertIn("awaiting deployment approval", self._artifact_binding_script())
 
+    def test_deploy_checks_the_oidc_subject_prefix_before_aws_credentials(self) -> None:
+        names = [step["name"] for step in self.deploy_job["steps"]]
+        check = "Verify OIDC subject prefix against this job's token"
+        self.assertLess(
+            names.index(check), names.index("Configure customer deployment credentials")
+        )
+        run = self.deploy_steps[check]["run"]
+        self.assertIn("audience=sts.amazonaws.com", run)
+        self.assertIn("::add-mask::${token}", run)
+        self.assertIn(
+            'expected="${OIDC_SUBJECT_PREFIX}:environment:${FRONTEND_DEPLOYMENT_ENVIRONMENT}"', run
+        )
+        self.assertIn('[[ "${sub}" != "${expected}" ]]', run)
+        self.assertEqual(
+            self.deploy_job["env"]["FRONTEND_DEPLOYMENT_ENVIRONMENT"],
+            "${{ inputs.artifact_approval_environment }}",
+        )
+        self.assertEqual(
+            self.deploy_job["environment"], "${{ inputs.artifact_approval_environment }}"
+        )
+
     def test_both_jobs_enforce_the_protected_account(self) -> None:
         for job, steps, configure_name, validation_name in (
             (
