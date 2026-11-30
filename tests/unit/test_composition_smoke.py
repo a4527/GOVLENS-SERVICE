@@ -54,7 +54,6 @@ DEPLOYMENT_TARGET = {
     "github_token_secret_id": "arn:aws:secretsmanager:us-east-1:111122223333:secret:gh",
     "aws_account_id": "111122223333",
     "aws_read_role_arn": "arn:aws:iam::111122223333:role/read",
-    "aws_external_id_secret_id": "arn:aws:secretsmanager:us-east-1:111122223333:secret:ext",
     "resource_types": ["AWS::S3::Bucket"],
 }
 

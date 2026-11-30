@@ -191,7 +191,6 @@ def _live_worker(
         customer_id=target.customer_id,
         aws_account_id=target.aws_account_id,
         role_arn=target.aws_read_role_arn,
-        external_id=secret_reader(target.aws_external_id_secret_id),
         resource_types=target.resource_types,
         client_factory_provider=client_factory_provider,
         sts=sts_client,

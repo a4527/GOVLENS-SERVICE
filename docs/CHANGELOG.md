@@ -4,6 +4,7 @@
 
 ## 2026-11-30
 
+- 고객 read Role의 External ID를 없앴다. 플랫폼이 고객 자기 계정에 설치되고 설정된 Role ARN만 assume하므로 External ID가 막는 위험이 없다. onboarding에서 계정 간 비밀값 전달과 저장소별 Secret이 사라지고, 대상 설정에서 `aws_external_id_secret_id`가 빠졌다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)). 배포 경로·런타임 보안 그림도 맞췄다.
 - 관리자가 사용자마다 Policy Profile을 지정하던 기능을 없앴다. 모든 사용자가 평가할 때 게시된 Profile 중에서 고른다. 사용자는 자기 계정에서 `email` 외의 속성(고객 값 포함)을 고칠 수 없고, 자가 가입은 꺼졌다. 첫 관리자만 CLI로 만들고 나머지는 콘솔에서 만든다([DEC-0033](DECISIONS.md#dec-0033)).
 - ISMS-P 인증기준 원문(2023-10-31 세부점검항목 엑셀)을 다시 확보해 저장소의 기준선과 101개 항목 지문이 모두 맞음을 확인하고, sandbox 고객 `cust-001`에 ISMS-P 기준선을 게시했다.
 - 배포 문서를 [RUNBOOK](RUNBOOK.md) 하나로 합쳤다. `docs/sandbox/`의 세 문서(workload onboarding, 플랫폼 배포, Cognito·콘솔 확인)를 고객 계정 배포형 기준으로 다시 쓰고, foundation을 `fixture`로 먼저 배포한 뒤 onboarding 후 `live`로 재배포하는 실제 순서와 고객사 준비물 표를 넣었다. `docs/design/architecture/`에는 SVG 세 장만 남기고 C4 문서 세 개를 지웠다. 배포 경로 그림은 RUNBOOK, 런타임 보안 그림과 IAM Role 표는 DESIGN Security로 옮겼다. 배포 경로 그림은 실제 고객 기준으로 GitHub 조직 1개와 AWS 계정 A(플랫폼)·B(workload)를 나눠 필요한 계정 수가 보이게 다시 그렸다.

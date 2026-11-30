@@ -47,7 +47,6 @@ RULES_PATH = Path(__file__).parents[2] / "fixtures" / "rules"
 CUSTOMER = "cust-001"
 ACCOUNT = "123456789012"
 ROLE = "arn:aws:iam::123456789012:role/read"
-EXTERNAL_ID = "random-customer-bound-external-id"
 BUCKET = "demo-bucket"
 INSTANCE_ID = "i-0123456789abcdef0"
 VOLUME_ID = "vol-0123456789abcdef0"
@@ -244,7 +243,6 @@ def projected_documents() -> dict[str, dict[str, object]]:
         customer_id=CUSTOMER,
         aws_account_id=ACCOUNT,
         role_arn=ROLE,
-        external_id=EXTERNAL_ID,
         sts=sts,
         s3_client_factory=lambda _credentials: FakeS3(),
     )
@@ -252,7 +250,6 @@ def projected_documents() -> dict[str, dict[str, object]]:
         customer_id=CUSTOMER,
         aws_account_id=ACCOUNT,
         role_arn=ROLE,
-        external_id=EXTERNAL_ID,
         sts=sts,
         ec2_client_factory=lambda _credentials: FakeEc2(),
     )
@@ -260,7 +257,6 @@ def projected_documents() -> dict[str, dict[str, object]]:
         customer_id=CUSTOMER,
         aws_account_id=ACCOUNT,
         role_arn=ROLE,
-        external_id=EXTERNAL_ID,
         sts=sts,
         rds_client_factory=lambda _credentials: FakeRds(),
         ec2_client_factory=lambda _credentials: FakeEc2(),
@@ -269,7 +265,6 @@ def projected_documents() -> dict[str, dict[str, object]]:
         customer_id=CUSTOMER,
         aws_account_id=ACCOUNT,
         role_arn=ROLE,
-        external_id=EXTERNAL_ID,
         sts=sts,
         elbv2_client_factory=lambda _credentials: FakeElbV2(),
     )

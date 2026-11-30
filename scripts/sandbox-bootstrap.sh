@@ -5,10 +5,7 @@
 #   platform    platform-bootstrap stack (OIDC provider, deploy/CFN roles, Lambda code bucket)
 #   foundation  dispatches the protected deploy-platform-foundation workflow (never deploys locally)
 #   customer    customer-demo workload policy + workload-onboarding stack
-#               (state backend, Plan/Apply OIDC roles, cross-account read role). The External ID
-#               is generated once per workload repository and kept in this account's Secrets
-#               Manager as <project>-<environment>/external-id/<repository>; the stack only
-#               receives it as a NoEcho parameter (ADR-0028 §3).
+#               (state backend, Plan/Apply OIDC roles, read role trusted by the Worker role only)
 #   status      prints the stack outputs needed for GitHub Environments and Secrets
 #   recover-foundation
 #               sandbox only: deletes a broken foundation stack and the retained, fixed-name
@@ -109,26 +106,6 @@ show_change_set() {
   aws cloudformation describe-change-set --change-set-name "${change_set}" \
     --query 'Changes[].ResourceChange.[Action, LogicalResourceId, ResourceType, Replacement]' \
     --output table
-}
-
-# Creates the platform-owned External ID secret for one workload repository if it is absent and
-# restores it if it is scheduled for deletion. Never prints the value.
-ensure_external_id() {
-  local name=$1 deleted value
-  if deleted=$(aws secretsmanager describe-secret --secret-id "${name}" \
-    --query DeletedDate --output text 2>/dev/null); then
-    if [[ "${deleted}" != None ]]; then
-      aws secretsmanager restore-secret --secret-id "${name}" >/dev/null
-    fi
-    return 0
-  fi
-  value=$(aws secretsmanager get-random-password --password-length 48 --exclude-punctuation \
-    --query RandomPassword --output text)
-  aws secretsmanager create-secret --name "${name}" \
-    --description "External ID of the customer read role for one workload repository" \
-    --secret-string "${value}" \
-    --tags "Key=Owner,Value=${OWNER_TAG}" "Key=Project,Value=${PROJECT_NAME}" \
-    "Key=Layer,Value=workload-onboarding" >/dev/null
 }
 
 output() {
@@ -237,13 +214,8 @@ phase_customer() {
     workload-onboarding \
     "ProjectName=${PROJECT_NAME}" "PlatformEnvironment=${PLATFORM_ENVIRONMENT}" \
     "SandboxBucketName=${SANDBOX_BUCKET_NAME}" "ApprovedRegion=${AWS_REGION}"
-  local plan_policy apply_policy workload_subject_prefix external_id_secret external_id
+  local plan_policy apply_policy workload_subject_prefix
   workload_subject_prefix=$(oidc_subject_prefix "${WORKLOAD_REPOSITORY}")
-  external_id_secret="${PREFIX}/external-id/${WORKLOAD_REPOSITORY#*/}"
-  external_id_secret=${external_id_secret,,}
-  ensure_external_id "${external_id_secret}"
-  external_id=$(aws secretsmanager get-secret-value --secret-id "${external_id_secret}" \
-    --query SecretString --output text)
   plan_policy=$(output "${WORKLOAD_POLICY_STACK}" PlanPolicyArn)
   apply_policy=$(output "${WORKLOAD_POLICY_STACK}" ApplyPolicyArn)
 
@@ -252,11 +224,8 @@ phase_customer() {
     "GitHubOidcProviderArn=${provider_arn}" \
     "WorkloadRepositorySubjectPrefix=${workload_subject_prefix}" \
     "PlatformWorkerRoleArn=${worker_role}" \
-    "ReadRoleExternalId=${external_id}" \
     "PlanWorkloadPolicyArns=${plan_policy}" \
     "ApplyWorkloadPolicyArns=${plan_policy},${apply_policy}"
-  echo "External ID secret (aws_external_id_secret_id): $(aws secretsmanager describe-secret \
-    --secret-id "${external_id_secret}" --query ARN --output text)"
 }
 
 phase_status() {

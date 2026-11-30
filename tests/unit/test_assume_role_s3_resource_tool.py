@@ -69,7 +69,6 @@ class AssumeRoleS3ResourceToolTest(unittest.TestCase):
             customer_id="cust-001",
             aws_account_id="123456789012",
             role_arn="arn:aws:iam::123456789012:role/read",
-            external_id="random-customer-bound-external-id",
             sts=sts,
             s3_client_factory=lambda credentials: S3(),
         )
@@ -78,7 +77,7 @@ class AssumeRoleS3ResourceToolTest(unittest.TestCase):
         self.assertTrue(view.attributes["public_access_block"]["BlockPublicAcls"])
         self.assertEqual([item.resource_id for item in views], ["logs-bucket"])
         self.assertEqual(len(sts.calls), 1)
-        self.assertEqual(sts.calls[0]["ExternalId"], "random-customer-bound-external-id")
+        self.assertNotIn("ExternalId", sts.calls[0])
 
     def test_an_unconfigured_setting_is_projected_as_a_value_not_an_absence(self):
         """ "설정 없음"은 사실이고 "읽지 못함"은 근거 부족이다. 둘을 같은 모양으로 두지 않는다."""
@@ -86,7 +85,6 @@ class AssumeRoleS3ResourceToolTest(unittest.TestCase):
             customer_id="cust-001",
             aws_account_id="123456789012",
             role_arn="arn:aws:iam::123456789012:role/read",
-            external_id="random-customer-bound-external-id",
             sts=Sts(),
             s3_client_factory=lambda credentials: S3(),
         )
@@ -120,7 +118,6 @@ class AssumeRoleS3ResourceToolTest(unittest.TestCase):
             customer_id="cust-001",
             aws_account_id="123456789012",
             role_arn="arn:aws:iam::123456789012:role/read",
-            external_id="random-customer-bound-external-id",
             sts=Sts(),
             s3_client_factory=lambda credentials: Configured(),
         )
@@ -150,7 +147,6 @@ class AssumeRoleS3ResourceToolTest(unittest.TestCase):
             customer_id="cust-001",
             aws_account_id="123456789012",
             role_arn="arn:aws:iam::123456789012:role/read",
-            external_id="random-customer-bound-external-id",
             sts=Sts(),
             s3_client_factory=lambda credentials: Denied(),
         )
@@ -171,7 +167,6 @@ class AssumeRoleS3ResourceToolTest(unittest.TestCase):
             customer_id="cust-001",
             aws_account_id="123456789012",
             role_arn="arn:aws:iam::123456789012:role/read",
-            external_id="random-customer-bound-external-id",
             sts=sts,
             s3_client_factory=lambda credentials: S3(),
             clock=lambda: now[0],

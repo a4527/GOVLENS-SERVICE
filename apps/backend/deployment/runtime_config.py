@@ -34,7 +34,6 @@ class DeploymentTarget:
     github_token_secret_id: str
     aws_account_id: str
     aws_read_role_arn: str
-    aws_external_id_secret_id: str
     resource_types: tuple[str, ...]
 
     def __post_init__(self) -> None:
@@ -45,7 +44,6 @@ class DeploymentTarget:
             "github_token_secret_id",
             "aws_account_id",
             "aws_read_role_arn",
-            "aws_external_id_secret_id",
         ):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
@@ -74,11 +72,6 @@ class DeploymentRuntimeConfiguration:
     def __init__(self, targets: tuple[DeploymentTarget, ...]) -> None:
         if not targets or not all(isinstance(target, DeploymentTarget) for target in targets):
             raise ValueError("targets must contain DeploymentTarget values")
-        # GitHub token과 AWS external-id secret은 서로 다른 역할이어야 한다(M1과 같은 규칙).
-        github_secret_ids = {target.github_token_secret_id for target in targets}
-        external_id_secret_ids = {target.aws_external_id_secret_id for target in targets}
-        if github_secret_ids & external_id_secret_ids:
-            raise ValueError("deployment credential secret roles must be disjoint")
         self._targets = {(target.customer_id, target.repository_id): target for target in targets}
         if len(self._targets) != len(targets):
             raise ValueError("deployment target scope must be unique")
@@ -134,7 +127,6 @@ def _target(value: object) -> DeploymentTarget:
         "github_token_secret_id",
         "aws_account_id",
         "aws_read_role_arn",
-        "aws_external_id_secret_id",
         "resource_types",
     }
     if set(value) != expected:

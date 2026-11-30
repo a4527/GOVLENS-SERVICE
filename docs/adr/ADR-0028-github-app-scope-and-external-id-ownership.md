@@ -1,7 +1,7 @@
 # ADR-0028 · DEC-0032 · GitHub App 권한·token 발급과 External ID 소유
 
 - 결정일: 2026-11-30
-- 상태: Accepted
+- 상태: Partially Superseded — 결정 4(External ID 소유)는 [ADR-0029](ADR-0029-no-external-id-in-customer-deployed-platform.md)(DEC-0034, 2026-11-30)가 대체
 - 동의 근거: 2026-11-30 대화에서 사용자가 세 항목을 추천안대로 진행하기로 했다("1,2,3번 다 추천대로 진행할게"). token 갱신은 이미 구현된 Worker 발급 방식을 확인한 뒤 "기존 방식 유지"를 선택했다.
 - 배경·이유: 고객 onboarding 런북을 다시 쓰면서 문서와 코드의 어긋남 세 가지가 드러났다.
   1. ADR-0019 §6은 App 권한을 `contents`·`pull_requests` write로만 정했지만, Deployment Worker는 같은 token으로 `actions/workflows/…/dispatches`를 호출하고 `actions/runs/…`·`…/artifacts`를 읽는다. GitHub는 이 호출을 Actions 권한으로 허가한다.

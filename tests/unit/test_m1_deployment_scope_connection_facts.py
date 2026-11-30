@@ -26,7 +26,6 @@ ACCOUNT = "123456789012"
 OTHER_ACCOUNT = "210987654321"
 REGION = "us-east-1"
 GITHUB_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:m1/github-token-AbCdEf"
-EXTERNAL_ID_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:m1/external-id-AbCdEf"
 READ_ROLE = f"arn:aws:iam::{ACCOUNT}:role/GovernanceRead"
 REPOSITORY = "customer/iac"
 
@@ -38,7 +37,6 @@ TARGET = {
     "github_token_secret_id": GITHUB_SECRET,
     "aws_account_id": ACCOUNT,
     "aws_read_role_arn": READ_ROLE,
-    "aws_external_id_secret_id": EXTERNAL_ID_SECRET,
     "s3_bucket_id": "demo-bucket",
 }
 
@@ -50,7 +48,7 @@ def _environment(scope_entry: dict, *, target: dict | None = None) -> dict[str, 
         "AWS_REGION": REGION,
         "ASSESSMENT_SCOPE_JSON": json.dumps({"cust-001": [scope_entry]}),
         "ASSESSMENT_RUNTIME_JSON": json.dumps([target or TARGET]),
-        "ASSESSMENT_SECRET_ARNS": f"{GITHUB_SECRET},{EXTERNAL_ID_SECRET}",
+        "ASSESSMENT_SECRET_ARNS": GITHUB_SECRET,
         "ASSESSMENT_READ_ROLE_ARNS": READ_ROLE,
     }
 
