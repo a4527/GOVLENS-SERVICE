@@ -120,6 +120,11 @@ class PostDeployVerificationStoreTest(unittest.TestCase):
         self.assertIn(
             "attribute_not_exists(verification_assessment_id)", link["ConditionExpression"]
         )
+        # The record stores the unset id as a NULL attribute; the first link must still pass.
+        self.assertIn(
+            "attribute_type(verification_assessment_id, :null_type)", link["ConditionExpression"]
+        )
+        self.assertEqual(link["ExpressionAttributeValues"][":null_type"], {"S": "NULL"})
         self.assertEqual(
             link["ExpressionAttributeValues"][":assessment_id"], {"S": VERIFICATION_ASSESSMENT}
         )

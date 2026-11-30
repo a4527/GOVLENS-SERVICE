@@ -30,7 +30,7 @@ Govlens를 고객 AWS 계정에 설치하고 첫 Terraform workload를 연결해
 | 4 | [§6](#6-workload-onboarding) | workload 소유자 | state backend, Plan/Apply Role, read Role, GitHub Environment, 저장소 초기화, App 설치 | workload 계정 관리자 로컬 AWS 자격 증명 |
 | 5 | [§7](#7-foundation-재배포-live) | 플랫폼 관리자 | 대상 설정을 넣고 foundation을 `live` 모드로 재배포 | GitHub OIDC → deploy Role |
 | 6 | [§8](#8-정책-카탈로그와-사용자) | 플랫폼 관리자 | 정책 카탈로그 게시, Cognito 사용자, 콘솔 | 별도 승인 신원, 관리자 자격 증명 |
-| 7 | [§9](#9-첫-workload-배포와-e2e-확인) | 둘 다 | plan smoke, 평가와 조치 배포로 첫 apply | GitHub OIDC → Plan/Apply Role |
+| 7 | [§9](#9-첫-workload-배포와-e2e-확인) | 둘 다 | plan smoke, 첫 리소스, 평가와 조치 배포 | GitHub OIDC → Plan/Apply Role |
 
 단일 계정 sandbox에서는 1·2·4를 스크립트로 다시 실행할 수 있다([§10](#10-단일-계정-sandbox-단축-경로)).
 
@@ -431,21 +431,22 @@ gh workflow run terraform-plan.yml --repo <owner>/<repository> --ref main \
 
 `workload-plan` 실행을 승인한다. 기대값: OIDC 단계의 `Authenticated as assumedRoleId …:GitHubActions`, 성공한 `terraform state pull`, `Plan:` 줄. AWS는 바뀌지 않는다. smoke 실행에는 플랫폼 Deployment가 없으므로 절대 apply를 승인하지 않는다.
 
-### 9.2 첫 apply는 조치 배포로
+### 9.2 첫 리소스와 조치 배포
 
-플랫폼 Deployment는 조치(Remediation)에서만 만든다(`POST /remediations/{id}/deployments`). 임의 commit을 배포하는 API는 없다. 실제 고객의 workload는 이미 고객의 Terraform으로 운영 중이고, 플랫폼은 그 위에 승인된 조치만 apply한다. 리소스가 아직 없는 sandbox에서는 첫 리소스가 폐루프 안에서 만들어진다.
+플랫폼 Deployment는 조치(Remediation)에서만 만든다(`POST /remediations/{id}/deployments`). 임의 commit을 배포하는 API는 없다. 실제 고객의 workload는 이미 고객의 Terraform으로 운영 중이고, 플랫폼은 그 위에 승인된 조치만 apply한다. 리소스가 없는 sandbox에서는 첫 리소스를 workload 소유자가 자기 보호된 workflow로 만든다. 평가 대상 리소스가 없으면 평가가 실패하기 때문이다(V-15).
 
 1. workload 저장소 기본 브랜치에 자동 조치 대상 위반이 하나 있는 기준선을 둔다. 데모 저장소는 S3 공개 차단 네 플래그를 `false`로 두고, 비용이 드는 EC2·RDS·ALB는 `enable_multiresource = false`(기본)로 끈다.
-2. 콘솔에서 평가를 요청한다(§9.3). IaC 관점에 Finding이 생긴다. 리소스가 아직 없으므로 `AWS_ACTUAL`·`DRIFT`는 근거 부족(미판정)이다.
-3. 그 Finding의 조치를 요청한다. Remediation Worker가 patch를 만들어 workload 저장소에 PR을 연다. 리뷰어가 검토해 병합한다.
-4. 그 조치에서 Deployment를 만든다. 플랫폼이 병합 commit으로 plan workflow를 dispatch한다. plan과 매핑된 리소스를 확인하고, 파괴적 변경이 있거나 state가 바뀌었으면 수동 검토로 멈춘다.
-5. 플랫폼 승인과 `workload-apply` Environment 승인을 거친다. apply workflow는 저장된 plan만 쓰고 hash와 state를 다시 검사한다. 위반 기준선은 apply되지 않고, 버킷은 조치된 상태로 처음 만들어진다.
-6. 배포 후 검증 Assessment가 실제 리소스를 다시 읽어 before/after를 비교한다.
-7. 다음 시연 전에 위반 기준선으로 되돌린다(V-12).
+2. workload 소유자가 `terraform-plan`을 수동 dispatch한다(`deployment_id`는 `baseline-<date>`처럼 플랫폼 ID와 구별되게). `workload-plan` 승인 후 plan이 기대한 추가만 담았는지 확인한다.
+3. 같은 `deployment_id`, plan run ID, plan hash로 `terraform-apply`를 dispatch하고 `workload-apply` 승인을 거친다. apply는 그 plan만 적용한다.
+4. 콘솔에서 평가를 요청한다(§9.3). Finding의 조치를 요청하면 Remediation Worker가 workload 저장소에 PR을 연다. 리뷰어가 검토해 병합한다.
+5. 그 조치에서 Deployment를 만든다. 플랫폼이 병합 commit으로 plan workflow를 dispatch한다. plan과 매핑된 리소스를 확인하고, 파괴적 변경이 있거나 state가 바뀌었으면 수동 검토로 멈춘다.
+6. 플랫폼 승인과 `workload-apply` Environment 승인을 거쳐 apply한다.
+7. apply 완료 신호가 들어오면 배포 후 검증 Assessment가 실제 리소스를 다시 읽어 before/after를 비교한다. 신호 생산자가 아직 없으므로(V-14) 운영자가 `aws events put-events`로 `Source=<project>.<environment>.deployment`, `DetailType=terraform-apply-completed`, `Detail={"deployment_id": "...", "run_id": "<apply run id>"}`를 넣는다. 플랫폼은 이 값을 믿지 않고 run을 다시 읽어 승인 사실과 대조한다.
+8. 다음 시연 전에 위반 기준선으로 되돌린다(V-12).
 
 ### 9.3 평가 E2E
 
-콘솔에 로그인해 설정한 저장소와 게시된 Policy Profile로 평가를 요청한다. 리소스가 있으면 보고서에 `AWS_ACTUAL` 결과, coverage 100%, 저장된 Finding·Readiness Score가 나오면 된다. 리소스가 없으면 실제 상태 관점은 근거 부족으로 남는다. 고객이 관리하는 증거 참조와 workflow run URL만 기록한다.
+콘솔에 로그인해 설정한 저장소와 게시된 Policy Profile로 평가를 요청한다. 보고서에 `AWS_ACTUAL` 결과, coverage 100%, 저장된 Finding·Readiness Score가 나오면 된다. 고객이 관리하는 증거 참조와 workflow run URL만 기록한다.
 
 ## 10. 단일 계정 sandbox 단축 경로
 

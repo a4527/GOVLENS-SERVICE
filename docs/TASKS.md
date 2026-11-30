@@ -25,6 +25,7 @@
 | F-05 | P2 | TODO | IAM 리소스 평가 추가. ISMS-P 2.5(인증·권한) 기술 통제를 Rule로 만들고 read Role·Resource Tool·Golden Case를 갖춘다. F-01·V-05 이후 |
 | F-06 | P3 | TODO | CloudTrail 리소스 평가 추가. ISMS-P 2.9.4(로그·접속기록) 기술 통제를 계정 단위로 평가한다. F-05 이후 |
 | F-07 | P2 | DONE | Remediation Worker의 LangGraph 전환 여부 결정. 채택하지 않음([DEC-0029](DECISIONS.md#dec-0029)). README·DESIGN·C4·ADR-0005의 "Worker = LangGraph subgraph" 설명을 구현에 맞췄다 |
+| F-08 | P1 | TODO | 모델 재선정. `docs/evaluations/BEDROCK_MODEL_SELECTION.md`는 2026-08-31 팀 기간 `bench/` 측정이고 그 추천 후보는 적용된 적이 없다. 현재 prompt(v3)·ISMS-P Rule·점수 경계 기준으로 Assessment(런타임 평가기 `scripts/run_assessment_golden.py`), Parent·Remediation, 아직 모델이 없는 Policy Authoring을 다시 측정하고 승인 Model Profile과 IAM 모델 ARN을 같은 변경에서 바꾼다 |
 
 ## 검증과 운영
 
@@ -43,6 +44,9 @@
 | V-11 | P1 | DONE | 재실행 가능한 bootstrap. 빈 계정에서 `platform-bootstrap` → Foundation 배포 → 고객 onboarding(state 버킷·lock 테이블·Plan/Apply/read Role) 순서를 스크립트 하나로 실행하고, 이미 있으면 건너뛴다. 고객 onboarding은 지금 수동 체크리스트이므로 CloudFormation 템플릿으로 만들어 실제 고객 온보딩 키트로도 쓴다. V-10 이후. 2026-11-23 코드 반영(`workload-onboarding.yaml`, customer-demo `onboarding/workload-policy.yaml`, `scripts/sandbox-bootstrap.sh`, 잔존 Foundation 리소스 삭제 `recover-foundation`), 빈 계정 실행 확인은 V-03에서. 2026-11-30 Govlens 리소스가 없던 개인 계정(V-02)에서 platform → foundation → customer 순서로 완주, 재실행 시 변경 없는 스택은 건너뜀(`No changes to deploy`)([worklog](worklogs/2026-11-30.md)) |
 | V-12 | P1 | TODO | customer workload 일일 teardown. customer-demo를 `terraform destroy`로 지워도 state·Foundation·onboarding은 남고, 다음 apply가 같은 비준수 기준선(태그 또는 브랜치로 고정)에서 시작한다. 조치 PR merge 뒤 기준선 복원 절차가 문서화된다 |
 | V-13 | P1 | DONE | 고객 GitHub·교차 계정 연동 결정. ① GitHub App 권한 ② installation token 발급 ③ 고객 계정이 분리될 때 External ID를 플랫폼이 읽는 방법을 정하고 ADR-0019 §6·런북·PLATFORM_DEPLOYMENT를 맞춘다. 2026-11-30 [ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md)(DEC-0032)로 결정: App은 Contents·PR·Actions write(Workflows 없음), Worker가 저장된 App 자격으로 저장소 하나·용도 하나 token 발급(기존 구현 유지·범위 축소 추가), External ID는 플랫폼이 만들고 onboarding은 파라미터로 받음. sandbox onboarding 스택 갱신 확인([worklog](worklogs/2026-11-30.md)). 실제 GitHub에서 세 용도 허가 확인은 V-05. 2026-11-30 ③은 [ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)(DEC-0034)로 대체: 고객 계정 배포형이라 External ID를 두지 않는다. |
+| V-14 | P1 | TODO | apply 완료 신호 생산자. 플랫폼은 EventBridge `terraform-apply-completed`(`ApplyCompletionRule`)를 받지만 보내는 쪽이 없다 — 고객 apply workflow의 마지막 단계는 값을 `echo`만 한다. 2026-11-30 E2E는 운영자가 `aws events put-events`로 한 번 넣어 진행했다. 방식(고객 workflow가 플랫폼 버스로 PutEvents, 또는 Deployment Worker가 plan처럼 apply run을 재조회)을 정하고 구현해, 사람 개입 없이 `APPLY → POST_DEPLOY_VERIFICATION`으로 넘어간다 |
+| V-15 | P1 | TODO | 승인 대상 리소스가 없을 때 평가가 죽지 않는다. 지금은 Actual read의 `AwsResourceNotFoundError`가 `AssessmentInputCollector`에서 그대로 올라가 Lambda가 실패하고 SQS 재시도·DLQ로 간다. 리소스 없음을 관점별로 어떻게 판정할지(실제 리소스 근거 부족, DRIFT는 IaC 선언 대비 부재) 정하고([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)) 구현한다 |
+| V-16 | P1 | TODO | 평가 근거 참조 오류. 2026-11-30 라이브 평가에서 Nova Lite가 허용 근거 밖의 참조(`data.aws_iam_policy_document…`, `S3.BUCKET_P…`)를 적어 S3 Rule 5칸이 `EXECUTION_ERROR`가 됐고, 버킷 정책 제한의 실제 리소스 FAIL은 Deny 하나뿐인 정책이라 의심스럽다. 모델 재선정(F-08)과 함께 허용 근거 목록에 Terraform data source를 넣을지 판단한다 |
 
 ## 관측
 
