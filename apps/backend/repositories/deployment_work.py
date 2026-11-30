@@ -85,7 +85,12 @@ class DynamoDbDeploymentWorkRepository:
             )
             plan_run = _plan_run_from_record(record, deployment_id, repository_id)
             approval = self._approval(customer_id, deployment_id)
-            run_reference = self._run_reference(customer_id, deployment_id, repository_id)
+            run_reference = self._run_reference(
+                customer_id,
+                deployment_id,
+                repository_id,
+                verification_started=record.get("verification_assessment_id") is not None,
+            )
             sync_target = (
                 None
                 if plan is None
@@ -163,7 +168,12 @@ class DynamoDbDeploymentWorkRepository:
         return _approval_from_item(_mapping(item))
 
     def _run_reference(
-        self, customer_id: str, deployment_id: str, repository_id: str
+        self,
+        customer_id: str,
+        deployment_id: str,
+        repository_id: str,
+        *,
+        verification_started: bool = False,
     ) -> WorkflowRunReference | None:
         """apply 완료 예약 EVENT item에서 재조회할 run 좌표를 얻는다(ADR-0019 §7 공유 계약).
 
@@ -172,6 +182,11 @@ class DynamoDbDeploymentWorkRepository:
         `WorkflowRunReference`를 만든다. 아직 예약된 run이 없으면(APPLY_COMPLETED 전) None을 돌려주고
         Worker가 fail-closed한다. 검증 완료(`VERIFIED`)된 item은 이미 확정 사실이므로 재조회 좌표로
         쓰지 않는다 — 아직 검증 안 된 `PENDING_VERIFICATION` 하나일 때만 좌표로 삼는다.
+
+        예외 하나: run을 `VERIFIED`로 확정한 뒤 검증 Assessment 시작만 실패한 재시도. Worker는
+        확정 → 시작 순서로 쓰므로, Deployment에 아직 검증 Assessment가 없고 `VERIFIED` run이 하나뿐이면
+        그 run을 좌표로 돌려준다. 앞 단계(run 재조회·Actual 재조회·확정)는 멱등이라 다시 지나가고
+        시작만 이어진다. 이 예외가 없으면 마지막 단계에서 한 번 실패한 배포는 영영 검증되지 않는다.
         """
         response = self._table.query(
             KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
@@ -189,7 +204,14 @@ class DynamoDbDeploymentWorkRepository:
             if _mapping(item).get("status") == "PENDING_VERIFICATION"
         ]
         if not pending:
-            return None
+            if verification_started:
+                return None
+            verified = [
+                _mapping(item) for item in items if _mapping(item).get("status") == "VERIFIED"
+            ]
+            if len(verified) != 1:
+                return None
+            pending = verified
         if len(pending) != 1:
             # 검증 대기 run이 여럿이면 어느 것을 재조회할지 모호하다. 추측하지 않고 fail-closed.
             raise StoredDataError("multiple pending apply events for one deployment")
