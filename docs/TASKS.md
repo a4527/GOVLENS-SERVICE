@@ -28,7 +28,7 @@
 | F-07 | P2 | DONE | Remediation Worker의 LangGraph 전환 여부 결정. 채택하지 않음([DEC-0029](DECISIONS.md#dec-0029)). README·DESIGN·C4·ADR-0005의 "Worker = LangGraph subgraph" 설명을 구현에 맞췄다 |
 | F-08 | P0 | TODO | **다음 작업 2.** 모델 재선정. `docs/evaluations/BEDROCK_MODEL_SELECTION.md`는 2026-08-31 팀 기간 `bench/` 측정이고 그 추천 후보는 적용된 적이 없다. 현재 prompt(v3)·ISMS-P Rule·점수 경계 기준으로 Assessment(런타임 평가기 `scripts/run_assessment_golden.py`), Parent·Remediation, 아직 모델이 없는 Policy Authoring을 다시 측정하고 승인 Model Profile과 IAM 모델 ARN을 같은 변경에서 바꾼다 |
 | F-09 | P0 | TODO | **다음 작업 3.** 수동 검토(MANUAL) 항목을 검증할 방법. 운영자 기준선이 ISMS-P뿐이면 116개 Rule 중 101개가 MANUAL이라 평가 결과 대부분이 사람 검토 대기로 남고 실제로 판정되는 것이 적다(2026-11-30 라이브 평가). 증적 제출·검토 흐름, 일부 항목의 자동 근거화, 기술 통제로의 매핑 확대 등 후보를 비교하고([ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)), 채택안으로 MANUAL 항목이 미판정이 아닌 검증된 결과를 갖는 경로를 만든다 |
-| F-10 | P1 | TODO | **다음 작업 4.** 평가 규칙·기준 점검. F-09에 이어 ISMS-P·자동 판정 Rule의 판정 기준, 점수 경계([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)), 관점별(IaC·실제·DRIFT) 근거 범위를 확인하고 고칠 부분을 정한다. 2026-11-30 라이브에서 본 의심 사례(V-16: 버킷 정책 제한 실제 FAIL, 허용 밖 근거 참조)를 입력으로 쓴다 |
+| F-10 | P1 | TODO | **다음 작업 4.** 평가 규칙·기준 점검. F-09에 이어 ISMS-P·자동 판정 Rule의 판정 기준, 점수 경계([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)), 관점별(IaC·실제·DRIFT) 근거 범위를 확인하고 고칠 부분을 정한다. 2026-11-30 라이브에서 본 의심 사례(V-16: 버킷 정책 제한 실제 FAIL, 허용 밖 근거 참조, 조치 commit을 읽고도 공개 차단 IaC를 FAIL로 본 오판)를 입력으로 쓴다 |
 
 ## 검증과 운영
 
