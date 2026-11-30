@@ -52,7 +52,7 @@ Policy / ISMS-P + Customer IaC + AWS Actual
 | **흐름** ([DESIGN Closed-loop flow](docs/DESIGN.md#closed-loop-flow)) | 폐루프 단계 1~5(구조 그림의 번호 배지)가 어떤 순서로 돌고, 단계마다 DynamoDB·S3에 무엇을 읽고 쓰나. 단계마다 시퀀스 다이어그램 한 장 |
 | **배포·보안** ([C4-DEPLOYMENT](docs/design/architecture/C4-DEPLOYMENT.md)) | 누가 어떤 경로로 플랫폼과 workload를 바꿀 수 있고, 인증·비밀값·고객 접근·감사·관측이 어디에 연결되나. 두 장 |
 
-> 구조 그림은 [DESIGN](docs/DESIGN.md)이 정의한 **최종 목표 구조**이며 `scripts/generate_architecture_diagram.py`로 생성합니다. 현재 배포에 아직 없는 연결(GitHub Actions의 apply 완료 Event 발행, Worker의 S3 Artifact 저장)은 ◇ planned로 표시합니다. 역할별 모델명은 승인된 Model Profile에서 읽으며, 그림이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패합니다.
+> 구조 그림은 [DESIGN](docs/DESIGN.md)이 정의한 **최종 목표 구조**이며 `scripts/generate_architecture_diagram.py`로 생성합니다. 현재 배포에 아직 없는 연결(GitHub Actions의 apply 완료 Event 발행, Worker의 S3 Artifact 저장)은 ◇ planned로 표시합니다. 배포의 사람 승인 두 곳(apply dispatch 전 Govlens 승인, apply job 전 GitHub Environment reviewers)은 승인 표식으로 표시합니다. 역할별 모델명은 승인된 Model Profile에서 읽으며, 그림이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패합니다.
 
 - API Lambda 하나 안에 두 역할이 있습니다. **명시적 UI/API 요청**(`/assessments` 등)은 Domain API가 받아 Job과 Outbox를 저장하고 큐로 `WorkflowTask`를 보냅니다. 전송이 실패하면 Outbox Sweeper가 1분마다 다시 보냅니다. **자연어 요청**(`/orchestrate`)은 Parent Router가 동기로 해석해 정책 답변이나 Workflow *제안*만 돌려주고 Job을 만들지 않습니다.
 - Worker는 역할별 큐와 DLQ(3회 실패 후)를 갖고 필요한 대상에만 연결됩니다. Assessment는 Policy Context Tool·AWS Resource Tool(읽기 전용)·Terraform Repo(GET)를 읽고, Remediation은 GitHub App으로 PR을 만들고, Deployment는 GitHub Actions에 plan/apply를 dispatch합니다. Deployment는 모델을 호출하지 않습니다.
