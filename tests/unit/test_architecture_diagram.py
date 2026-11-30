@@ -1,4 +1,4 @@
-"""Keep the README architecture image in sync with its generator and approved models.
+"""Keep the architecture images in sync with their generators and approved models.
 
 그림의 역할별 모델명은 승인된 Model Profile fixture와 Policy Authoring IAM allow-list에서
 읽는다. Profile을 바꾸고 그림을 다시 만들지 않으면 커밋된 SVG와 생성 결과가 달라 실패한다.
@@ -13,11 +13,14 @@ from tempfile import TemporaryDirectory
 
 REPO_ROOT = Path(__file__).parents[2]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "generate_architecture_diagram.py"
-COMMITTED_SVG = REPO_ROOT / "docs" / "design" / "architecture" / "architecture.svg"
+ARCH_DIR = REPO_ROOT / "docs" / "design" / "architecture"
+COMMITTED_SVG = ARCH_DIR / "architecture.svg"
+DEPLOYMENT_SCRIPT = REPO_ROOT / "scripts" / "generate_deployment_diagrams.py"
+DEPLOYMENT_SVGS = ("deployment-path.svg", "runtime-security.svg")
 
 
 class ArchitectureDiagramTest(unittest.TestCase):
-    """Regenerate the diagram into a temp file and compare it with the committed image."""
+    """Regenerate each diagram into a temp dir and compare it with the committed image."""
 
     def test_committed_svg_matches_generator_output(self) -> None:
         with TemporaryDirectory() as directory:
@@ -32,6 +35,21 @@ class ArchitectureDiagramTest(unittest.TestCase):
                 COMMITTED_SVG.read_text(encoding="utf-8"),
                 "architecture.svg is stale: run python scripts/generate_architecture_diagram.py",
             )
+
+    def test_committed_deployment_svgs_match_generator_output(self) -> None:
+        with TemporaryDirectory() as directory:
+            subprocess.run(
+                [sys.executable, str(DEPLOYMENT_SCRIPT), directory],
+                check=True,
+                capture_output=True,
+            )
+            for name in DEPLOYMENT_SVGS:
+                with self.subTest(svg=name):
+                    self.assertEqual(
+                        (Path(directory) / name).read_text(encoding="utf-8"),
+                        (ARCH_DIR / name).read_text(encoding="utf-8"),
+                        f"{name} is stale: run python scripts/generate_deployment_diagrams.py",
+                    )
 
     def test_svg_shows_each_approved_role_model(self) -> None:
         svg = COMMITTED_SVG.read_text(encoding="utf-8")
