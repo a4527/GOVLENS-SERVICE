@@ -7,6 +7,7 @@
 - 배포 문서를 [RUNBOOK](RUNBOOK.md) 하나로 합쳤다. `docs/sandbox/`의 세 문서(workload onboarding, 플랫폼 배포, Cognito·콘솔 확인)를 고객 계정 배포형 기준으로 다시 쓰고, foundation을 `fixture`로 먼저 배포한 뒤 onboarding 후 `live`로 재배포하는 실제 순서와 고객사 준비물 표를 넣었다. `docs/design/architecture/`에는 SVG 세 장만 남기고 C4 문서 세 개를 지웠다. 배포 경로 그림은 RUNBOOK, 런타임 보안 그림과 IAM Role 표는 DESIGN Security로 옮겼다. 배포 경로 그림은 실제 고객 기준으로 GitHub 조직 1개와 AWS 계정 A(플랫폼)·B(workload)를 나눠 필요한 계정 수가 보이게 다시 그렸다.
 - 개인 sandbox에 플랫폼(foundation, `fixture`)과 고객 onboarding을 배포했다. OIDC trust는 저장소 이름으로 조립하지 않고 GitHub가 실제 발급하는 subject(immutable 형식 포함)를 읽어 쓰며, Foundation 배포는 `OIDC_SUBJECT_PREFIX`가 토큰과 다르면 시작 전에 멈춘다([TROUBLESHOOTING](TROUBLESHOOTING.md)).
 - GitHub App 권한을 Contents·Pull requests·Actions write로 정하고(Workflows 없음), Worker가 발급하는 token을 저장소 하나·용도 하나로 좁혔다. customer read Role의 External ID는 플랫폼이 저장소마다 만들어 보관하고 onboarding 스택은 파라미터로만 받는다([ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md)). 고객 onboarding 런북을 자격 증명·전달 방식·인계 중심으로 다시 썼다.
+- 개인 sandbox의 플랫폼을 `live` 모드로 다시 배포했다. 이제 Worker가 고객 저장소(GOVLENS-CUSTOMER)와 S3 sandbox 버킷 하나를 실제로 읽고 평가한다. EC2·RDS·ALB는 매일 다시 만들어 ID가 바뀌므로 E2E 확인 뒤 범위에 넣는다.
 - 아키텍처 그림을 정리했다. README 구조 그림은 폭을 줄이고 사람 승인 표식을 넣었고, C4-DEPLOYMENT의 배포 경로·런타임 보안 그림은 같은 아이콘·직선 SVG로 다시 그려 구성 순서 1–4(bootstrap·foundation·onboarding·workload)를 표시한다.
 
 ## 2026-11-27
