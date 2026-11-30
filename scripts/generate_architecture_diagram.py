@@ -9,9 +9,12 @@ of and who calls whom. Step order and per-step store reads/writes live in the DE
 "Closed-loop flow" sequence diagram, and stacks/IAM/secrets/audit live in
 docs/design/architecture/C4-DEPLOYMENT.md, so this picture keeps one line to the state band.
 
-Layout rule: each workflow lane keeps its own integration on the same row (straight lines),
-Bedrock and the Policy Context Tool hang from one vertical line each, and connections of the
-target structure that are not deployed yet carry a "planned" marker.
+Layout rule: the canvas stays 1300 px wide so the README shows the text larger. Each workflow
+lane keeps its own integration on the same row (straight lines), Bedrock and the Policy Context
+Tool hang from one vertical line each, the two human approval gates of a deployment (Govlens
+approve before apply dispatch, GitHub Environment reviewers before the apply job) carry a gate
+marker, and connections of the target structure that are not deployed yet carry a "planned"
+marker.
 
 Role model names are read from the approved Model Profiles (fixtures/m1/*_model_profile.json
 and the Policy Authoring IAM allow-list in platform-foundation.yaml), not typed here.
@@ -376,17 +379,138 @@ def step(x, y, n, r=11):
     text(x, y + 4.5, str(n), size=r * 1.15, weight=800, fill="#FFFFFF")
 
 
-# ---------------------------------------------------------------- layout
-W, H = 1660, 930
-body_start = len(out)
-R0 = 140  # Parent Router / AI row
-R1, R2, R3, R4 = 320, 460, 600, 740  # workflow lanes
-R5 = 862  # apply completion row
-LANE_H = 116
-G2_BOTTOM = 905  # bottom of groups ② and ⑤
-QX, WX, BUS = 700, 880, 630
+GATE = "#B45309"
 
-# ================================================================ ① edge & identity
+
+def gate(x, y, r=9):
+    """Human approval gate: nothing passes this point without a person approving it."""
+    add(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{GATE}" stroke="#FFFFFF" stroke-width="2"/>')
+    add(f'<circle cx="{x}" cy="{y - 2.6}" r="2.6" fill="#FFFFFF"/>')
+    add(
+        f'<path d="M{x - 4.6},{y + 5} C{x - 4.6},{y + 0.6} {x + 4.6},{y + 0.6} {x + 4.6},{y + 5} Z" '
+        'fill="#FFFFFF"/>'
+    )
+
+
+# ---------------------------------------------------------------- shared components
+LANES = [
+    ("POLICY AUTHORING", "#0E7490", "#ECFEFF", MODELS["policy_authoring"]),
+    ("ASSESSMENT", "#1D4ED8", "#EFF6FF", MODELS["assessment"]),
+    ("REMEDIATION", "#15803D", "#F0FDF4", MODELS["remediation"]),
+    ("DEPLOYMENT", "#C2410C", "#FFF7ED", None),
+]
+C_STATE = COL["dynamodb"]
+
+
+def card(cx, cy, kind, title, sub, bw=196, bh=48):
+    box(cx - bw / 2, cy - bh / 2, bw, bh, "#9CA3AF", fill="#FFFFFF", r=8, sw=1.4)
+    icon(kind, cx - bw / 2 + 24, cy, 32)
+    text(cx - bw / 2 + 46, cy - 3, title, size=13, weight=700, anchor="start")
+    text(cx - bw / 2 + 46, cy + 13, sub, size=11, fill=MUTED, anchor="start")
+
+
+def workload(x, y, w, h, cols=2, title=("Customer Workload",)):
+    box(x, y, w, h, "#6B7280", fill="#FFFFFF", dash="7 5", r=12, sw=1.6)
+    for i, t in enumerate(title):
+        text(x + w / 2, y + 24 + i * 17, t, size=13.5, weight=800)
+    top = 40 + (len(title) - 1) * 17
+    items = (("ec2", "EC2"), ("rds", "RDS"), ("alb", "ALB"), ("s3s", "S3"))
+    rows = (len(items) + cols - 1) // cols
+    cw, rh = w / cols, (h - top) / rows
+    for j, (k, lab) in enumerate(items):
+        cx = x + cw * (j % cols) + cw / 2
+        cy = y + top + rh * (j // cols) + rh / 2 - 10
+        icon(k, cx, cy, 38)
+        text(cx, cy + 33, lab, size=12, weight=600)
+
+
+def model_text(x, y, model, anchor="end"):
+    text(
+        x,
+        y,
+        model or "no model",
+        size=11.5,
+        weight=700,
+        fill=C_MODEL if model else MUTED,
+        anchor=anchor,
+    )
+
+
+STATE_ITEMS = (
+    (
+        "dynamodb",
+        "DynamoDB",
+        [
+            "Job · revision · checkpoint · Outbox",
+            "Catalog (Rules) · Profiles",
+            "Findings · Remediation",
+            "Deployments · approvals",
+        ],
+    ),
+    (
+        "s3",
+        "S3 Artifact bucket",
+        ["policy originals · normalized docs", "snapshots · patches · plans"],
+    ),
+)
+
+
+def state_item(x, cy, idx):
+    kind, title, rows = STATE_ITEMS[idx]
+    icon(kind, x, cy, 40)
+    text(x + 32, cy - 10, title, size=13.5, weight=700, anchor="start")
+    for j, row in enumerate(rows):
+        text(x + 32, cy + 7 + j * 16, row, size=12, fill=MUTED, anchor="start")
+    if kind == "s3":
+        diamond(x + 22, cy + 19, 4)
+
+
+LEGEND_ITEMS = [
+    (dict(color=SYNC), "sync call"),
+    (dict(color=C_MODEL), "Bedrock call"),
+    (dict(color=C_POLICY), "Policy Context Tool"),
+    (dict(color=ASYNC, dash="6 4"), "async message / event"),
+    (dict(color=DLQ_RED, dash="3 2", sw=1.4), "DLQ after 3 failures"),
+    (dict(color=READ, dash="2 4", sw=2.4), "read-only (customer)"),
+    (dict(color=WRITE, sw=3), "write (approved apply)"),
+    (None, "closed-loop step"),
+    ("gate", "human approval"),
+    ("planned", "planned, not deployed"),
+    ("dot", "lines join · gap = none"),
+]
+
+
+def legend(x, y, ncols, colw, rowh=28, pad=18, title="LEGEND"):
+    nrows = (len(LEGEND_ITEMS) + ncols - 1) // ncols
+    w, h = ncols * colw + pad, nrows * rowh + pad + 6
+    group(x, y, w, h, MUTED, title, "#FFFFFF")
+    for i, (style, desc) in enumerate(LEGEND_ITEMS):
+        c, r = divmod(i, nrows)
+        x0, yy = x + pad + c * colw, y + pad + 14 + r * rowh
+        if style is None:
+            step(x0 + 17, yy - 4, 1, r=9)
+        elif style == "gate":
+            gate(x0 + 17, yy - 4)
+        elif style == "planned":
+            diamond(x0 + 17, yy - 4)
+        elif style == "dot":
+            dot(x0 + 17, yy - 4)
+        else:
+            route([(x0, yy - 4), (x0 + 34, yy - 4)], **style)
+        text(x0 + 44, yy, desc, size=12.5, anchor="start")
+    return w, h
+
+
+# ---------------------------------------------------------------- layout
+W, H = 1300, 1110
+R0 = 140
+R1, R2, R3, R4 = 320, 460, 600, 740
+R5 = 862
+LANE_H = 116
+G2_BOTTOM = 905
+QX, WX, BUS = 700, 880, 620
+
+# ---- edge & identity (top-left, as today)
 group(20, 70, 300, 410, "#2563EB", "EDGE & IDENTITY", "#F5F9FF")
 icon("user", 75, 150)
 label(75, 200, ["User"])
@@ -404,29 +528,23 @@ tag(254, 300, "JWT", anchor="start", size=11.5)
 route([(200, 400), (106, 400)], color=MUTED, dash="5 4", sw=1.5)
 tag(153, 392, "verify", size=11.5)
 
-# ================================================================ ② API & async workflow
+# ---- API & async workflow (API Lambda on top, lanes below)
 group(345, 70, 610, G2_BOTTOM - 70, "#7C3AED", "API & ASYNC WORKFLOW", "#FBFAFF")
-
-# API Lambda: one function, two roles
 box(378, 88, 222, 418, "#A78BFA", fill="#FFFFFF", r=12, sw=1.6, dash="6 4")
 text(489, 110, "API Lambda (one function)", size=13, weight=700, fill="#6D28D9")
 icon("lambda", 430, R0 + 10, 56)
 label(430, R0 + 58, ["Parent Router", "LangGraph", "Q&A · proposal"], size=13.5)
 icon("lambda", 430, 400, 56)
 label(430, 448, ["Domain API", "scope check", "Job + Outbox"], size=13.5)
-
-# API Gateway -> Domain API (explicit) / Parent Router (/orchestrate)
 route([(262, 400), (400, 400)])
 tag(325, 392, "explicit", size=11.5)
 route([(300, 400), (300, 166), (400, 166)])
 dot(300, 400)
 tag(346, 158, "/orchestrate", size=11.5)
-# Parent Router -> SPA: a proposal only; the user confirms and the SPA sends an explicit request
 route([(400, 134), (266, 134)], color=MUTED, dash="5 4", sw=1.5)
 tag(322, 112, "proposal only", size=11)
 tag(322, 127, "→ user confirms", size=11)
 
-# Outbox Sweeper (scheduled re-send of undelivered tasks), between lanes 3 and 4
 SWEEP = 652
 icon("lambda", 430, SWEEP, 50)
 label(380, SWEEP - 52, ["Outbox Sweeper", "re-sends undelivered tasks"], size=13.5, anchor="start")
@@ -434,14 +552,9 @@ icon("eventbridge", 430, SWEEP + 128, 40)
 label(462, SWEEP + 124, ["EventBridge", "schedule · 1 min"], size=13.5, anchor="start")
 route([(430, SWEEP + 106), (430, SWEEP + 27)], color=ASYNC, dash="6 4")
 
-# lanes. The model name is each role's currently approved Model Profile (see MODELS).
-LANES = [
-    (R1, "POLICY AUTHORING", "#0E7490", "#ECFEFF", MODELS["policy_authoring"]),
-    (R2, "ASSESSMENT", "#1D4ED8", "#EFF6FF", MODELS["assessment"]),
-    (R3, "REMEDIATION", "#15803D", "#F0FDF4", MODELS["remediation"]),
-    (R4, "DEPLOYMENT", "#C2410C", "#FFF7ED", None),
-]
-for n, (r, name, ink, fill, model) in enumerate(LANES, start=1):
+for n, (r, (name, ink, fill, model)) in enumerate(
+    zip((R1, R2, R3, R4), LANES, strict=True), start=1
+):
     box(652, r - LANE_H / 2, 290, LANE_H, ink, fill=fill, r=10, sw=1.2)
     step(672, r - LANE_H / 2 + 15, n)
     text(690, r - LANE_H / 2 + 19, name, size=12.5, weight=800, fill=ink, anchor="start")
@@ -451,20 +564,10 @@ for n, (r, name, ink, fill, model) in enumerate(LANES, start=1):
     route([(QX + 8, r + 26), (QX + 8, r + 38), (734, r + 38)], color=DLQ_RED, dash="3 2", sw=1.4)
     route([(QX + 26, r), (WX - 30, r)], color=ASYNC, dash="6 4")
     icon("lambda", WX, r, 56)
-    text(
-        934,
-        r - 36,
-        model or "no model",
-        size=11.5,
-        weight=700,
-        fill=C_MODEL if model else MUTED,
-        anchor="end",
-    )
-
+    model_text(934, r - 36, model)
 text(QX, R1 - 74, "SQS queue", size=13, weight=700, fill=MUTED)
 text(WX, R1 - 74, "Worker Lambda", size=13, weight=700, fill=MUTED)
 
-# Domain API + Outbox Sweeper -> every workflow queue (WorkflowTask)
 route([(BUS, R1), (BUS, R4)], color=ASYNC, dash="6 4", end=False)
 for r in (R1, R2, R3, R4):
     route([(BUS, r), (QX - 28, r)], color=ASYNC, dash="6 4")
@@ -474,13 +577,11 @@ for y in (400, SWEEP, R2, R3):
     dot(BUS, y, ASYNC)
 tag(545, 392, "WorkflowTask", fill=ASYNC, size=11.5)
 
-# Apply Completion: EventBridge rule -> Deployment SQS (APPLY_COMPLETED)
 icon("lambda", WX, R5, 48)
 text(WX, R5 - 32, "Apply Completion", size=13, weight=700)
 route([(WX - 26, R5), (QX - 10, R5), (QX - 10, R4 + 27)], color=ASYNC, dash="6 4")
 tag(780, R5 - 8, "APPLY_COMPLETED", fill=ASYNC, size=11)
 
-# Deployment Worker -> Assessment SQS: Post-Deploy re-assessment closes the loop
 GAP34, GAP23 = (R3 + R4) / 2, (R2 + R3) / 2
 route(
     [
@@ -499,157 +600,96 @@ step(822, R3 + 42, 5, r=9)
 tag(836, R3 + 40, "re-assess", fill=ASYNC, size=11.5, anchor="start", weight=700)
 tag(836, R3 + 53, "post-deploy", fill=ASYNC, size=11, anchor="start")
 
-# ================================================================ ③ AI & tool (top)
-group(975, 70, 237, 170, C_MODEL, "AI & TOOL", "#F0FDFA")
-TX, BX = 1054, 1162  # Policy Context Tool / Bedrock x (also their spine x)
-icon("tool", TX, R0 - 10, 48)
-label(TX, R0 + 34, ["Policy Context Tool", "Profile Rules only"], size=12.5)
+# ---- AI & tool (top-right, above the worker spines)
+group(975, 70, 305, 172, C_MODEL, "AI & TOOL", "#F0FDFA")
+BX, TX = 1030, 1190
 icon("bedrock", BX, R0 - 10, 48)
 label(BX, R0 + 34, ["Bedrock", "1 profile per role"], size=12.5)
-# Parent Router -> Policy Context Tool, and -> Bedrock over the top
-route([(458, R0 - 10), (TX - 26, R0 - 10)], color=C_POLICY)
-route([(990, R0 - 10), (990, 92), (BX, 92), (BX, R0 - 36)], color=C_MODEL)
-dot(990, R0 - 10, C_POLICY)
-tag(1096, 97, MODELS["parent"], fill=C_MODEL, size=11, weight=700)
-
-# Workers -> Bedrock (Authoring, Assessment, Remediation; Deployment uses no model)
-route([(BX, R3 - 14), (BX, 242)], color=C_MODEL)
+icon("tool", TX, R0 - 10, 48)
+label(TX, R0 + 34, ["Policy Context Tool", "Profile Rules only"], size=12.5)
+route([(458, R0 - 10), (BX - 26, R0 - 10)], color=C_MODEL)
+tag(720, R0 - 18, MODELS["parent"], fill=C_MODEL, size=11, weight=700)
+route([(960, R0 - 10), (960, 92), (TX, 92), (TX, R0 - 36)], color=C_POLICY)
+dot(960, R0 - 10, C_MODEL)
+# workers -> Bedrock spine (straight up), Assessment -> PCT with one jog
+route([(BX - 30, R3 - 14), (BX - 30, 244)], color=C_MODEL)
 for r in (R1, R2, R3):
-    route([(WX + 28, r - 14), (BX, r - 14)], color=C_MODEL, end=False, halo=True)
+    route([(WX + 28, r - 14), (BX - 30, r - 14)], color=C_MODEL, end=False, halo=True)
 for r in (R1, R2):
-    dot(BX, r - 14, C_MODEL)
-# Assessment -> Policy Context Tool (approved Rules of the pinned Profile version)
-route([(WX + 28, R2 - 24), (TX, R2 - 24), (TX, 242)], color=C_POLICY, halo=True)
+    dot(BX - 30, r - 14, C_MODEL)
+route(
+    [(WX + 28, R2 - 26), (1020, R2 - 26), (1020, 262), (TX, 262), (TX, 244)],
+    color=C_POLICY,
+    halo=True,
+)
 
-# ================================================================ ⑤ deployment integration & customer
-group(1222, 400, 418, G2_BOTTOM - 400, "#0F766E", "INTEGRATION & CUSTOMER", "#F7FDFC")
-IX = 1330
-BW, BH = 196, 48
+# ---- integration & customer (right column, lanes 2-4)
+group(1040, R2 - 66, 240, H - 20 - (R2 - 66), "#0F766E", "INTEGRATION", "#F7FDFC")
+IX = 1160
+BW = 210
 icon("tool", IX, R2 - 6, 48)
 label(IX, R2 + 36, ["AWS Resource Tool", "read-only AssumeRole"], size=12.5)
 route([(WX + 28, R2 + 8), (IX - 28, R2 + 8)], halo=True)
-
 REPO_Y = (R3 + R4) / 2
 for cy, kind, title, sub in (
     (R3, "github", "GitHub App", "branch · commit · PR"),
     (REPO_Y, "repo", "Terraform Repo", "customer IaC"),
     (R4, "actions", "GitHub Actions", "OIDC plan / apply"),
 ):
-    box(IX - BW / 2, cy - BH / 2, BW, BH, "#9CA3AF", fill="#FFFFFF", r=8, sw=1.4)
-    icon(kind, IX - BW / 2 + 24, cy, 32)
-    text(IX - BW / 2 + 46, cy - 3, title, size=13, weight=700, anchor="start")
-    text(IX - BW / 2 + 46, cy + 13, sub, size=11, fill=MUTED, anchor="start")
+    card(IX, cy, kind, title, sub, bw=BW)
 route([(IX, R3 + 24), (IX, REPO_Y - 25)])
 route([(IX, REPO_Y + 24), (IX, R4 - 25)])
 route([(WX + 28, R3 + 10), (IX - BW / 2, R3 + 10)], halo=True)
 route([(WX + 28, R4 + 10), (IX - BW / 2, R4 + 10)], start=True, halo=True)
-tag(1040, R4 + 2, "dispatch · re-read run", size=11.5)
-# Assessment reads the customer IaC (GET only) for the IAC perspective
+tag(978, R4 + 2, "dispatch", size=11.5)
+gate(1030, R4 + 10)
+for i, row in enumerate(("apply only", "after Govlens", "approval")):
+    tag(962, R4 + 32 + i * 13, row, size=10.5, anchor="start", fill=GATE, weight=700)
+# Assessment (IAC perspective) and Remediation (patch base) read the same commit, GET only
+IACX = 1025
 route(
-    [(WX + 28, R2 + 20), (1208, R2 + 20), (1208, REPO_Y), (IX - BW / 2, REPO_Y)],
+    [(WX + 28, R2 + 20), (IACX, R2 + 20), (IACX, REPO_Y), (IX - BW / 2, REPO_Y)],
     color=READ,
     dash="2 4",
     sw=2.4,
     halo=True,
 )
-tag(1166, R2 + 36, "IaC read", fill=READ, size=11, weight=700)
+route([(WX + 28, R3 + 22), (IACX, R3 + 22)], color=READ, dash="2 4", sw=2.4, end=False, halo=True)
+dot(IACX, R3 + 22, READ)
+tag(960, R2 + 36, "IaC read", fill=READ, size=11, weight=700)
 
-# Actions -> EventBridge -> Apply Completion. The rule and Lambda are deployed; the apply
-# workflow does not publish the completion event yet (ci/terraform/terraform-apply.yml).
-icon("eventbridge", IX, R5, 44)
-text(IX + 30, R5 + 4, "EventBridge", size=13, weight=700, anchor="start")
-route([(IX, R4 + 24), (IX, R5 - 24)], color=ASYNC, dash="6 4")
-planned(IX + 10, (R4 + R5) / 2 + 6)
-route([(IX - 24, R5), (WX + 26, R5)], color=ASYNC, dash="6 4")
-tag(1080, R5 - 8, "apply completed", fill=ASYNC, size=11.5)
+EBX = IX - 40
+icon("eventbridge", EBX, R5, 44)
+text(EBX - 30, R5 + 30, "EventBridge", size=12.5, weight=700, anchor="middle")
+route([(EBX, R4 + 24), (EBX, R5 - 24)], color=ASYNC, dash="6 4")
+planned(EBX - 82, (R4 + R5) / 2 + 4)
+route([(EBX - 24, R5), (WX + 26, R5)], color=ASYNC, dash="6 4")
+tag(985, R5 - 8, "apply completed", fill=ASYNC, size=11.5)
 
-# Customer workload: read-only via the Tool, written only by approved apply
-WL_X, WL_Y, WL_W, WL_H = 1465, R3 - 92, 160, 184
-WL_C = WL_X + WL_W / 2
-box(WL_X, WL_Y, WL_W, WL_H, "#6B7280", fill="#FFFFFF", dash="7 5", r=12, sw=1.6)
-text(WL_C, WL_Y + 24, "Customer Workload", size=13.5, weight=800)
-for j, (k, lab) in enumerate((("ec2", "EC2"), ("rds", "RDS"), ("alb", "ALB"), ("s3s", "S3"))):
-    x = WL_X + 42 + (j % 2) * 76
-    y = WL_Y + 66 + (j // 2) * 72
-    icon(k, x, y, 38)
-    text(x, y + 33, lab, size=12, weight=600)
-route([(IX + 26, R2 - 6), (WL_C, R2 - 6), (WL_C, WL_Y - 2)], color=READ, dash="2 4", sw=2.4)
-tag(1440, R2 - 14, "read-only", fill=READ, size=12, weight=700)
-route([(IX + BW / 2, R4), (WL_C, R4), (WL_C, WL_Y + WL_H + 2)], color=WRITE, sw=3)
-tag(1482, R4 - 8, "approved apply", fill=WRITE, size=12, weight=700)
+WL_X, WL_Y, WL_W, WL_H = 1052, R5 + 62, 216, 158
+workload(WL_X, WL_Y, WL_W, WL_H, cols=2)
+route([(IX + 26, R2 - 6), (1268, R2 - 6), (1268, WL_Y - 2)], color=READ, dash="2 4", sw=2.4)
+tag(1222, R2 - 14, "read-only", fill=READ, size=11.5, weight=700)
+route([(IX + 60, R4 + 24), (IX + 60, WL_Y - 2)], color=WRITE, sw=3)
+tag(IX + 64, R5 - 20, "approved", fill=WRITE, size=11.5, weight=700, anchor="start")
+tag(IX + 64, R5 - 6, "apply", fill=WRITE, size=11.5, weight=700, anchor="start")
+gate(IX + 60, R4 + 58)
+tag(IX + 48, R4 + 54, "GitHub Env", size=11, anchor="end", fill=GATE, weight=700)
+tag(IX + 48, R4 + 67, "reviewers", size=11, anchor="end", fill=GATE, weight=600)
 
-# ================================================================ state (left column under edge)
-# One connection from the workflow group: every Lambda keeps its own items here. Which step
-# reads/writes what is the DESIGN.md "Closed-loop flow" diagram.
-C_STATE = COL["dynamodb"]
-group(20, 520, 300, G2_BOTTOM - 520, C_STATE, "STATE", "#F5F9FF")
-text(108, 508, "· source of truth", size=13, weight=600, fill=C_STATE, anchor="start")
-for cy, kind, title, rows in (
-    (
-        578,
-        "dynamodb",
-        "DynamoDB",
-        [
-            "Job · revision · checkpoint · Outbox",
-            "Catalog (Rules) · Profiles",
-            "Findings · Remediation",
-            "Deployments · approvals",
-        ],
-    ),
-    (
-        728,
-        "s3",
-        "S3 Artifact bucket",
-        ["policy originals · normalized docs", "snapshots · patches · plans"],
-    ),
-):
-    icon(kind, 58, cy, 40)
-    text(90, cy - 10, title, size=13.5, weight=700, anchor="start")
-    for j, row in enumerate(rows):
-        text(90, cy + 7 + j * 16, row, size=12, fill=MUTED, anchor="start")
-diamond(80, 747, 4)
-text(170, 862, "read / written by the", size=12, fill=C_STATE, weight=600)
-text(170, 879, "Lambdas on the right", size=12, fill=C_STATE, weight=600)
+# ---- state (left column under edge)
+group(20, 530, 300, G2_BOTTOM - 530, C_STATE, "STATE · source of truth", "#F5F9FF")
+state_item(55, 590, 0)
+state_item(55, 730, 1)
+text(170, 850, "read / written by the", size=12, fill=C_STATE, weight=600)
+text(170, 867, "Lambdas on the right", size=12, fill=C_STATE, weight=600)
 route([(322, 712), (343, 712)], color=C_STATE, sw=3, end=False)
 dot(322, 712, C_STATE)
 dot(343, 712, C_STATE)
 
-# ================================================================ legend (top right)
-group(1232, 82, 408, 176, MUTED, "LEGEND", "#FFFFFF")
-cols = (
-    (
-        1250,
-        [
-            (dict(color=SYNC), "sync call"),
-            (dict(color=C_MODEL), "Bedrock call"),
-            (dict(color=C_POLICY), "Policy Context Tool"),
-            (dict(color=ASYNC, dash="6 4"), "async message / event"),
-            (dict(color=DLQ_RED, dash="3 2", sw=1.4), "DLQ after 3 failures"),
-        ],
-    ),
-    (
-        1446,
-        [
-            (dict(color=READ, dash="2 4", sw=2.4), "read-only (customer)"),
-            (dict(color=WRITE, sw=3), "write (approved apply)"),
-            (None, "closed-loop step"),
-            ("planned", "planned, not deployed"),
-            ("dot", "lines join · gap = none"),
-        ],
-    ),
-)
-for x0, rows in cols:
-    for i, (style, desc) in enumerate(rows):
-        y = 116 + i * 30
-        if style is None:
-            step(x0 + 17, y - 4, 1, r=9)
-        elif style == "planned":
-            diamond(x0 + 17, y - 4)
-        elif style == "dot":
-            dot(x0 + 17, y - 4)
-        else:
-            route([(x0, y - 4), (x0 + 34, y - 4)], **style)
-        text(x0 + 44, y, desc, size=12.5, anchor="start")
+# ---- legend (bottom strip)
+legend(20, 950, 4, 245, rowh=28)
+
 
 # ---------------------------------------------------------------- header + markers
 head = [
@@ -664,7 +704,7 @@ for color, mid in MARK.items():
         f'fill="{color}"/></marker>'
     )
 head += ["</defs>", f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>']
-out[body_start:body_start] = head
+out[0:0] = head
 add("</svg>")
 
 DEFAULT = Path(__file__).resolve().parents[1] / "docs/design/architecture/architecture.svg"
