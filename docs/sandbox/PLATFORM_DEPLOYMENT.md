@@ -20,7 +20,7 @@ Supply these non-secret parameters:
 | `ProjectName` | The lowercase project name later used by the foundation stack. |
 | `PlatformEnvironment` | Short foundation environment, normally `sandbox`. |
 | `FoundationStackName` | Exact stack name that the deployment role may manage. |
-| `GitHubOidcSubjectPrefix` | `repo:<owner>/<repository>` for the repository running this workflow; use the immutable owner/repository-ID form when the repository uses immutable OIDC subjects. |
+| `GitHubOidcSubjectPrefix` | The OIDC subject prefix GitHub actually issues for the repository running this workflow: `gh api repos/<owner>/<repository>/actions/oidc/customization/sub --jq .sub_claim_prefix`. A repository with immutable subjects gets `repo:<owner>@<owner-id>/<repository>@<repository-id>`, and the name-based `repo:<owner>/<repository>` then fails every AssumeRole. `scripts/sandbox-bootstrap.sh` reads it the same way. |
 | `ArtifactPreparationEnvironment` | `platform-artifact` unless the customer chose a different protected Environment. |
 | `DeploymentApprovalEnvironment` | `platform-deploy` unless the customer chose a different protected Environment. |
 | `ExistingGitHubOidcProviderArn` | Leave empty only when the account has no GitHub OIDC provider; otherwise use the existing provider ARN. |

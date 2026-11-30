@@ -14,6 +14,11 @@
 #               DESTROYS sandbox data: assessment history, artifacts, audit logs, users.
 #               A customer environment recovers by CloudFormation import instead.
 #
+# OIDC trust uses the subject prefix GitHub actually issues for each repository. A repository
+# with immutable subjects gets repo:<owner>@<owner-id>/<name>@<repo-id>, and a name-based
+# prefix then fails every AssumeRoleWithWebIdentity, so the prefix is read with the gh CLI
+# (authenticated, read access to both repositories) instead of being built from the name.
+#
 # Every stack gets the common tags Owner/Project/Layer. Values that identify the account or
 # owner come from the environment, never from this public repository.
 #
@@ -54,6 +59,20 @@ ASSUME_YES=false
 
 die() { echo "error: $*" >&2; exit 1; }
 need() { [[ -n "${!1:-}" ]] || die "$1 is required"; }
+
+# Prints the GitHub OIDC subject prefix issued for owner/name (name-based or immutable-ID).
+oidc_subject_prefix() {
+  local repo=$1 config prefix
+  command -v gh >/dev/null || die "gh CLI is required to read the OIDC subject prefix of ${repo}"
+  config=$(gh api "repos/${repo}/actions/oidc/customization/sub") ||
+    die "cannot read the OIDC subject settings of ${repo}"
+  [[ $(jq -r '.use_default' <<<"${config}") == true ]] ||
+    die "${repo} uses a custom OIDC subject claim template; the trust policy supports only the default subject"
+  prefix=$(jq -r '.sub_claim_prefix // empty' <<<"${config}")
+  [[ -n "${prefix}" ]] || prefix="repo:${repo}"
+  [[ "${prefix}" =~ ^repo:[^:]+$ ]] || die "unexpected OIDC subject prefix for ${repo}: ${prefix}"
+  echo "${prefix}"
+}
 
 check_account() {
   need EXPECTED_AWS_ACCOUNT_ID
@@ -112,6 +131,8 @@ deploy() {
 
 phase_platform() {
   need SERVICE_REPOSITORY
+  local subject_prefix
+  subject_prefix=$(oidc_subject_prefix "${SERVICE_REPOSITORY}")
   local provider_arn="arn:aws:iam::${EXPECTED_AWS_ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com"
   local existing_provider=""
   if ! stack_exists "${BOOTSTRAP_STACK}" &&
@@ -123,7 +144,7 @@ phase_platform() {
     "ProjectName=${PROJECT_NAME}"
     "PlatformEnvironment=${PLATFORM_ENVIRONMENT}"
     "FoundationStackName=${FOUNDATION_STACK}"
-    "GitHubOidcSubjectPrefix=repo:${SERVICE_REPOSITORY}"
+    "GitHubOidcSubjectPrefix=${subject_prefix}"
     "ArtifactPreparationEnvironment=${ARTIFACT_ENVIRONMENT}"
     "DeploymentApprovalEnvironment=${DEPLOY_ENVIRONMENT}"
     "ExistingGitHubOidcProviderArn=${existing_provider}"
@@ -187,14 +208,15 @@ phase_customer() {
     workload-onboarding \
     "ProjectName=${PROJECT_NAME}" "PlatformEnvironment=${PLATFORM_ENVIRONMENT}" \
     "SandboxBucketName=${SANDBOX_BUCKET_NAME}" "ApprovedRegion=${AWS_REGION}"
-  local plan_policy apply_policy
+  local plan_policy apply_policy workload_subject_prefix
+  workload_subject_prefix=$(oidc_subject_prefix "${WORKLOAD_REPOSITORY}")
   plan_policy=$(output "${WORKLOAD_POLICY_STACK}" PlanPolicyArn)
   apply_policy=$(output "${WORKLOAD_POLICY_STACK}" ApplyPolicyArn)
 
   deploy "${ONBOARDING_STACK}" "${CFN}/workload-onboarding.yaml" workload-onboarding \
     "ProjectName=${PROJECT_NAME}" "PlatformEnvironment=${PLATFORM_ENVIRONMENT}" \
     "GitHubOidcProviderArn=${provider_arn}" \
-    "WorkloadRepositorySubjectPrefix=repo:${WORKLOAD_REPOSITORY}" \
+    "WorkloadRepositorySubjectPrefix=${workload_subject_prefix}" \
     "PlatformWorkerRoleArn=${worker_role}" \
     "PlanWorkloadPolicyArns=${plan_policy}" \
     "ApplyWorkloadPolicyArns=${plan_policy},${apply_policy}"
