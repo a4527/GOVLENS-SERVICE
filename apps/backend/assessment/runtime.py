@@ -23,6 +23,7 @@ from agent.runtime import (
     GitHubRestSnapshotTool,
     build_actual_resource_tool,
 )
+from agent.runtime.github_app_token import READ_REPOSITORY
 from apps.backend.assessment import (
     ActualBedrockEvaluator,
     ActualEvidenceLoader,
@@ -572,7 +573,9 @@ def _snapshot_tool(secrets: object, target: M1AssessmentTarget) -> GitHubRestSna
         token_provider=GitHubAppTokenProvider(
             secret_reader=lambda secrets=secrets, secret_id=target.github_token_secret_id: (
                 _secret_string(secrets, secret_id)
-            )
+            ),
+            repository_full_name=target.github_repository,
+            permissions=READ_REPOSITORY,
         ),
     )
 
