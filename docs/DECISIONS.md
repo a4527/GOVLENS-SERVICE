@@ -82,6 +82,7 @@
 - 결정일: 2026-12-01 · 상태: Accepted · 대체: DEC-0029의 "LangGraph는 Parent에만 쓴다", DEC-0012(ADR-0012)의 LangGraph 실행 엔진 표현
 - 결정·이유: `POST /orchestrate`는 `ParentOrchestrator`를 직접 호출하고, LangGraph `StateGraph` 래퍼(`agent/graphs/parent_graph.py`)는 테스트만 import했다. 그런데도 LangGraph Layer가 Lambda 4개에 붙어 배포마다 빌드·업로드·승인 대상이 됐다. 노드 둘짜리 분기라 그래프 엔진의 이득이 없어 래퍼·Layer·빌드 스크립트·Foundation 파라미터를 지운다. 자연어 진입점이 Job을 만들지 않고 제안만 한다는 ADR-0012의 경계와 역할별 Model Profile은 그대로다. 당시 런타임 의존성은 표준 라이브러리와 Lambda가 제공하는 boto3였다. INITIAL HCL 파서 추가는 DEC-0037을 따른다.
 
+<a id="dec-0038"></a>
 ### DEC-0038 · 승인된 리소스가 AWS에 없으면 실제 상태는 미판정, IaC 대비는 불일치로 남긴다
 - 결정일: 2026-12-01 · 상태: Accepted · 보완: DEC-0024(ADR-0024 "모름") · 관련: V-15
 - 결정·이유: Actual read가 `AwsResourceNotFoundError`를 내면 평가를 실패시키지 않는다. AWS_ACTUAL은 모델 호출 없이 `INSUFFICIENT_EVIDENCE`(`decided_by=CODE`, 근거 `#resource-not-found`)로 남기고, IaC가 선언한 리소스가 AWS에 없다는 사실은 DRIFT가 `FAIL`로 보고한다. 오류로 올리면 SQS 재시도 후 DLQ로 가 결과가 없고, 평가에서 조용히 빼면 미배포 사실이 사라진다.

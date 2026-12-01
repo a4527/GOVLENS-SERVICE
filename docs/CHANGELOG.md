@@ -4,6 +4,7 @@
 
 ## 2026-12-01
 
+- 시나리오별 흐름 그림(`scenario-*.svg`) 왼쪽 아래에 그 시나리오가 DynamoDB에 만들고(생성)·바꾸고(변경)·읽는 item을 단계 번호와 함께 표시한다. `scripts/generate_scenario_diagrams.py`가 생성한다.
 - 작업 큐의 DLQ에 메시지가 쌓이거나, 큐 대기가 30분을 넘거나, Worker Lambda가 오류·throttle을 내면 SNS 토픽으로 알린다. 이메일 구독은 배포 변수로 선택한다. (O-02)
 - Lambda 로그가 JSON이고 `request_id`·`job_id`·`assessment_id`·`rule_id`를 담는다. 로그 그룹은 스택이 만들고 보관 기간(기본 30일)을 정한다. 정책 원문·Prompt·IaC 본문은 로그에 남지 않는다. (O-01)
 - 승인된 리소스가 AWS 계정에 없어도 평가가 실패하지 않는다. AWS 실제 상태는 미판정으로, IaC가 선언했는데 없다는 사실은 DRIFT 불일치로 보고한다. [DEC-0038](DECISIONS.md#dec-0038)

@@ -1,6 +1,6 @@
 # Govlens 진행 현황
 
-마지막 갱신: 2026-12-01 · V-12 sandbox workload 삭제와 기준선 복원 검증 완료
+마지막 갱신: 2026-12-01 · V-15 완료, O-01·O-02 구현(라이브 확인 대기)
 
 현재 단계: MVP 폐루프(평가 → Finding → 조치 PR → plan → 사람 승인 → apply → 재평가)는 fixture·단위·통합 테스트로 검증했다. 2026-11-30 sandbox에서 조치 apply와 배포 후 검증 Assessment까지 실행했다. 완료 신호 자동화와 배포의 전후 비교 완료를 라이브에서 확인하는 작업이 남았다.
 
@@ -19,7 +19,8 @@
 | 관측·비용 화면 (F-04) | IN PROGRESS | UI 구현과 fixture 검증 완료, O-05 live source 대기 |
 | IAM 리소스 평가 (F-05) | TODO | 선행 작업 F-01·V-05 완료 |
 | 품질 실측 (V-06, V-07) | TODO | 점수 경계 라이브 측정과 M4 release gate 실측 |
-| 관측 구현 (O-01–O-05) | TODO | 현재는 Artifact CloudTrail과 정책 추출 DLQ 알람 1개뿐. 구조화 로그·핵심 알람부터 |
+| 관측 구현 (O-01–O-05) | IN PROGRESS | O-01 구조화 로그와 O-02 핵심 알람은 코드·템플릿·테스트까지 마쳤고 배포 후 라이브 확인이 남았다. O-03–O-05는 TODO |
+| 리소스 없음 평가 (V-15) | DONE | 승인된 리소스가 AWS에 없어도 평가가 실패하지 않고 AWS_ACTUAL은 미판정, DRIFT는 불일치로 남긴다([DEC-0038](DECISIONS.md#dec-0038)). sandbox 라이브 확인 |
 
 사용자 지정 순서의 D-06 → F-08 → F-09 → F-10은 2026-12-01에 코드·문서로 마쳤다.
 
