@@ -18,6 +18,7 @@ import json
 from collections.abc import Mapping
 from typing import Protocol
 
+from packages.common.bedrock import converse as bedrock_converse
 from packages.contracts import (
     ModelProfile,
     ModelProfileRole,
@@ -76,11 +77,12 @@ class ParentOrchestrator:
         if policy_context:
             system.append({"text": _policy_context_block(policy_context)})
 
-        response = self._client.converse(
-            modelId=model_profile.model_id,
+        response = bedrock_converse(
+            self._client,
+            model_id=model_profile.model_id,
+            max_tokens=1024,
             system=system,
             messages=[{"role": "user", "content": [{"text": request.message}]}],
-            inferenceConfig={"temperature": 0, "maxTokens": 1024},
         )
         output = _response_object(response)
         intent = _intent(output.get("intent"))

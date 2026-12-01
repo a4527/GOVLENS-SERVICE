@@ -71,34 +71,30 @@ PROFILE_ID = "profile-isms-p-baseline"
 #: 것은 이 Registry의 판단이므로, version은 "원문 판본 + Registry 개정"이다.
 #:   r1: 항목 101 MANUAL + 자동 판정 15 (v2 Profile)
 #:   r2: 기술 통제인데 Catalog가 아직 근거를 못 대는 15개 항목을 NOT_YET_SUPPORTED로 구분 (v3)
-REGISTRY_REVISION = 2
+#:   r3: RDS 다중 AZ·백업 보존과 계정 단위 통제 7개로 NOT_YET_SUPPORTED 10개 항목을 자동 판정
+#:       근거로 옮김, Catalog `2026-12-01` (v4, F-09)
+REGISTRY_REVISION = 3
 RULE_VERSION = f"{SOURCE_VERSION}.r{REGISTRY_REVISION}"
 #: `v1`은 MANUAL 101개만, `v2`는 자동 판정 15개를 더해 게시됐다. 게시된 Profile 판본 item은 불변이고
 #: bootstrap은 current pointer만 옮긴다.
-PROFILE_VERSION = "v3"
+PROFILE_VERSION = "v4"
 RULE_FILE = "rules.isms-p.json"
 
-#: 기술 통제인데 지금 Catalog(S3·EC2·RDS·ALB)가 근거 capability를 선언하지 않아 사람에게 가는 항목.
+#: 기술 통제인데 지금 Catalog(S3·EC2·RDS·ALB·계정)가 근거 capability를 선언하지 않아 사람에게 가는 항목.
 #: 값은 그 항목을 자동 판정하려면 Catalog에 들어와야 할 AWS 근거 계열이다 — 매핑이 아니라 **왜 아직
 #: 안 되는가**의 기록이고, 화면은 이 항목들을 "지원 예정"으로 갈라 센다. 조직·인적·물리·법적 항목은
 #: 여기 없다: 그것은 Catalog가 넓어져도 사람이 판정한다.
 NOT_YET_SUPPORTED_ITEMS: dict[str, str] = {
     "2.5.1": "IAM (사용자 계정 수명주기, 미사용 자격)",
     "2.5.2": "IAM (개인별 식별, 공용 계정)",
-    "2.5.3": "IAM (MFA, 인증 정책)",
-    "2.5.4": "IAM (비밀번호 정책)",
-    "2.5.5": "IAM (root·관리자 권한, 액세스 키)",
     "2.5.6": "IAM (권한 검토, Access Analyzer)",
-    "2.7.2": "KMS (키 교체·정책)",
-    "2.9.3": "Backup (RDS 백업 보존, 스냅샷)",
-    "2.9.5": "CloudTrail (로그 무결성·점검)",
     "2.10.1": "WAF·Security Group 운영 (보안시스템)",
     "2.10.8": "SSM Patch Manager (패치 준수)",
-    "2.10.9": "GuardDuty·Inspector (악성코드)",
-    "2.11.2": "Inspector (취약점 점검)",
-    "2.11.3": "GuardDuty·CloudTrail (이상행위 모니터링)",
-    "2.12.1": "Multi-AZ·Backup (재해 대비)",
 }
+#: r3(F-09)에서 자동 판정 근거로 옮긴 항목: 2.5.3·2.5.4·2.5.5(IAM root·비밀번호), 2.7.2(KMS 교체),
+#: 2.9.3(RDS 백업 보존), 2.9.5(CloudTrail), 2.10.9(GuardDuty), 2.11.2(Inspector),
+#: 2.11.3(GuardDuty·CloudTrail), 2.12.1(RDS 다중 AZ). 각 항목의 MANUAL Rule은 남는다 — 자동 판정은
+#: 확인사항의 일부에만 답한다.
 
 #: 인증기준 항목 번호. `1.1.1` 꼴만 항목이고 `1.1.`은 분야, `1.`은 영역이다.
 _CONTROL_ID = re.compile(r"^\d+\.\d+\.\d+$")
@@ -134,10 +130,48 @@ AUTOMATABLE_MAPPING: dict[str, tuple[str, ...]] = {
     "RDS_LOG_EXPORTS": ("2.9.4",),
     "ALB_HTTPS_ONLY": ("2.7.1", "2.10.3", "2.10.4", "2.10.5"),
     "ALB_ACCESS_LOGGING": ("2.9.4",),
+    # r3 (F-09, 2026-12-01)
+    "RDS_MULTI_AZ": ("2.12.1",),
+    "RDS_BACKUP_RETENTION": ("2.9.3", "2.12.1"),
+    "IAM_ROOT_MFA": ("2.5.3", "2.5.5"),
+    "IAM_ROOT_NO_ACCESS_KEYS": ("2.5.5",),
+    "IAM_PASSWORD_POLICY": ("2.5.4",),
+    "CLOUDTRAIL_ENABLED": ("2.9.4", "2.9.5", "2.11.3"),
+    "GUARDDUTY_ENABLED": ("2.10.9", "2.11.3"),
+    "INSPECTOR_ENABLED": ("2.11.2",),
+    "KMS_CMK_ROTATION": ("2.7.2",),
 }
 
-#: 자동 판정 Rule의 실행 유형. legacy Rule과 같은 세 관점(IAC + AWS_ACTUAL + DRIFT)으로 평가된다.
-AUTOMATABLE_EVALUATION_TYPE = RuleEvaluationType.HYBRID
+#: 자동 판정 Rule의 실행 유형. 리소스 통제는 legacy Rule과 같은 세 관점(IAC + AWS_ACTUAL + DRIFT)
+#: 으로 평가된다. 계정 단위 통제는 IaC가 보통 다른 저장소에 있어 AWS 관점만 지원한다(F-09) — 통제가
+#: HYBRID를 지원하면 HYBRID, 아니면 AWS다.
+_AUTOMATABLE_EVALUATION_TYPES = (RuleEvaluationType.HYBRID, RuleEvaluationType.AWS)
+
+
+def automatable_evaluation_type(control_key: str) -> RuleEvaluationType:
+    control = MVP_CONTROL_CATALOG.control(control_key)
+    if control is None:
+        raise ValueError(f"{control_key} is not a catalog control")
+    for evaluation_type in _AUTOMATABLE_EVALUATION_TYPES:
+        if evaluation_type in control.supported_evaluation_types:
+            return evaluation_type
+    raise ValueError(f"{control_key} supports neither HYBRID nor AWS")
+
+
+#: legacy Rule이 없어 물려받을 조치 허용 범위가 없는 통제의 판단(F-09). 전부 `MANUAL_ONLY`다 —
+#: 계정 설정(MFA·비밀번호 정책·trail·탐지 서비스·키 교체)은 이 Repository의 IaC가 아니라 계정 운영의
+#: 일이고, RDS 다중 AZ·백업 보존 변경은 재시작·비용을 수반해 Rule만으로 안전 상태가 정해지지 않는다.
+BASELINE_ONLY_ELIGIBILITY: dict[str, str] = {
+    "RDS_MULTI_AZ": "MANUAL_ONLY",
+    "RDS_BACKUP_RETENTION": "MANUAL_ONLY",
+    "IAM_ROOT_MFA": "MANUAL_ONLY",
+    "IAM_ROOT_NO_ACCESS_KEYS": "MANUAL_ONLY",
+    "IAM_PASSWORD_POLICY": "MANUAL_ONLY",
+    "CLOUDTRAIL_ENABLED": "MANUAL_ONLY",
+    "GUARDDUTY_ENABLED": "MANUAL_ONLY",
+    "INSPECTOR_ENABLED": "MANUAL_ONLY",
+    "KMS_CMK_ROTATION": "MANUAL_ONLY",
+}
 
 
 def _digest_module() -> ModuleType:
@@ -253,8 +287,7 @@ def _require_mapping_targets(controls: list[Control]) -> None:
         control = MVP_CONTROL_CATALOG.control(control_key)
         if control is None or control.automation_support is not ControlAutomationSupport.AVAILABLE:
             raise ValueError(f"{control_key} is not an automatable catalog control")
-        if AUTOMATABLE_EVALUATION_TYPE not in control.supported_evaluation_types:
-            raise ValueError(f"{control_key} does not support {AUTOMATABLE_EVALUATION_TYPE.value}")
+        automatable_evaluation_type(control_key)
         if not items or len(set(items)) != len(items):
             raise ValueError(f"{control_key} must cite distinct certification items")
         unknown = sorted(set(items) - known)
@@ -331,13 +364,14 @@ def build(digest: ModuleType) -> dict[str, list[dict[str, object]]]:
                 "title": f"ISMS-P {catalog_control.title}",
                 "severity": catalog_control.default_severity.value,
                 "applicable_phases": [
-                    phase.value for phase in APPLICABLE_PHASES[AUTOMATABLE_EVALUATION_TYPE]
+                    phase.value
+                    for phase in APPLICABLE_PHASES[automatable_evaluation_type(control_key)]
                 ],
                 "resource_types": list(catalog_control.supported_resource_types),
                 "source_references": [reference_for(item) for item in items],
                 "control_key": control_key,
                 "control_catalog_version": CONTROL_CATALOG_VERSION,
-                "evaluation_type": AUTOMATABLE_EVALUATION_TYPE.value,
+                "evaluation_type": automatable_evaluation_type(control_key).value,
                 # 어느 항목의 어떤 확인사항에 답하는지. 항목 전체를 판정한다고 말하지 않는다.
                 "applicability_semantics": (
                     f"ISMS-P {cited}의 확인사항 중 이 통제가 답하는 부분만 자동 판정한다. "
@@ -386,6 +420,11 @@ def build(digest: ModuleType) -> dict[str, list[dict[str, object]]]:
     # MANUAL_REVIEW) 판단할 조치가 없다. 항목이 없는 자동 Rule은 ADR-0017대로 모든 자동 조치가
     # 닫힌다 — 그래서 물려받을 판단이 없는 통제는 여기서 실패시켜 조용히 닫히지 않게 한다.
     inherited = _inherited_eligibility()
+    overlap = sorted(set(inherited) & set(BASELINE_ONLY_ELIGIBILITY))
+    if overlap:
+        # 물려받을 판단이 있는데 따로 적으면 어느 쪽이 이기는지 말할 수 없다.
+        raise ValueError(f"baseline-only eligibility overrides a legacy judgment: {overlap}")
+    inherited = {**inherited, **BASELINE_ONLY_ELIGIBILITY}
     remediation: list[dict[str, str]] = []
     for control_key in sorted(AUTOMATABLE_MAPPING):
         if control_key not in inherited:

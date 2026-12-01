@@ -1,8 +1,8 @@
 {
-  "model_profile_id": "parent-nova-lite-m1-v1",
+  "model_profile_id": "parent-claude-haiku-5-5-v1",
   "role": "PARENT",
   "region": "us-east-1",
-  "model_id": "amazon.nova-lite-v1:0",
+  "model_id": "us.anthropic.claude-haiku-5-5",
   "prompt_version": "parent-routing-v1",
   "rubric_version": "parent-routing-v1",
   "golden_dataset_version": "parent-routing-v1"

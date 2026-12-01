@@ -48,6 +48,14 @@ from packages.contracts import (
 )
 
 
+class DeterministicAbstention(Exception):
+    """The predicate cannot settle this value with certainty; the model must judge it.
+
+    버킷 정책처럼 대부분의 모양은 사실로 답이 정해지지만 일부(조건이 붙은 와일드카드 Allow)는 해석이
+    필요한 경우에 쓴다. 보류는 오류가 아니다 — 호출자는 이 좌표를 모델 경로로 보낸다.
+    """
+
+
 class DeterministicEvaluationError(ValueError):
     """Raised when a declared predicate cannot be applied to the document it names."""
 
@@ -135,6 +143,7 @@ def decide(
     if not bindings:
         raise DeterministicEvaluationError("a deterministic verdict requires at least one binding")
     observations: list[_Observation] = []
+    abstained = False
     for binding in bindings:
         for path in binding.judged_paths:
             values = document_path_values(document, path)
@@ -145,7 +154,16 @@ def decide(
                     f"declared evidence path carries no value: {path}"
                 )
             for value in values:
-                observations.append(_Observation(path=path, satisfied=_satisfies(binding, value)))
+                try:
+                    satisfied = _satisfies(binding, value)
+                except DeterministicAbstention:
+                    abstained = True
+                    continue
+                observations.append(_Observation(path=path, satisfied=satisfied))
+    # 확정된 위반이 하나라도 있으면 보류된 관측이 무엇이든 결과는 FAIL이다. 위반이 없는데 보류가
+    # 있으면 PASS라고 말할 수 없으므로 모델에 넘긴다.
+    if abstained and all(observation.satisfied for observation in observations):
+        raise DeterministicAbstention("a declared predicate deferred to the model")
     return verdict_from_observations(observations)
 
 
@@ -212,6 +230,21 @@ def _satisfies(binding: EvidenceCapabilityBinding, value: object) -> bool:
         return isinstance(value, str) and value.casefold() in allowed
     if expectation is EvidenceExpectation.NO_PUBLIC_INGRESS:
         return _no_public_ingress(value)
+    if expectation is EvidenceExpectation.NO_BROAD_POLICY_ALLOW:
+        return _no_broad_policy_allow(value)
+    if expectation is EvidenceExpectation.DENIES_INSECURE_TRANSPORT:
+        return _denies_insecure_transport(value)
+    if expectation in (EvidenceExpectation.AT_LEAST, EvidenceExpectation.AT_MOST):
+        # bool은 int의 하위 타입이지만 개수·일수가 아니다. `True >= 1`이 통과하면 플래그가
+        # 기준값을 충족한다고 말하게 된다. 숫자가 아닌 값은 문서 모양이 선언과 어긋난 것이다.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise DeterministicEvaluationError(f"{expectation.value} expects a number")
+        threshold = float(binding.expected_value or "")
+        return (
+            value >= threshold
+            if expectation is EvidenceExpectation.AT_LEAST
+            else value <= threshold
+        )
     raise DeterministicEvaluationError(f"unsupported expectation {expectation!r}")
 
 
@@ -288,3 +321,127 @@ def result_from_verdict(
         observed_satisfied=verdict.observed_satisfied,
         observed_total=verdict.observed_total,
     )
+
+
+def _policy_statements(policy: object) -> list[Mapping[str, object]] | None:
+    """The statements of a projected `{present, document}` bucket policy, `None` if absent."""
+    if not isinstance(policy, Mapping) or not isinstance(policy.get("present"), bool):
+        raise DeterministicEvaluationError("bucket policy predicates expect {present, document}")
+    if not policy["present"]:
+        return None
+    document = policy.get("document")
+    if not isinstance(document, Mapping):
+        raise DeterministicEvaluationError("a present bucket policy must carry its document")
+    statements = document.get("Statement")
+    if isinstance(statements, Mapping):
+        statements = [statements]
+    if not isinstance(statements, list) or not all(
+        isinstance(statement, Mapping) for statement in statements
+    ):
+        raise DeterministicEvaluationError("bucket policy Statement must be an object or a list")
+    return statements
+
+
+def _as_list(value: object) -> list[object]:
+    return value if isinstance(value, list) else [value]
+
+
+def _is_everyone(principal: object) -> bool:
+    """`"*"` or `{"AWS": "*"}` (a list containing `"*"` counts too)."""
+    if principal == "*":
+        return True
+    if isinstance(principal, Mapping):
+        return "*" in _as_list(principal.get("AWS"))
+    return False
+
+
+def _names_accounts_only(principal: object) -> bool:
+    """A principal made only of AWS account/role/user identities or canonical users.
+
+    서비스 주체(`cloudfront.amazonaws.com`)는 조건 없이 쓰면 다른 계정의 같은 서비스도 접근할 수
+    있어(confused deputy) 사실만으로 좁다고 말할 수 없다 — 판정을 보류한다.
+    """
+    if not isinstance(principal, Mapping) or not principal:
+        return False
+    if set(principal) - {"AWS", "CanonicalUser"}:
+        return False
+    return all(
+        isinstance(entry, str) and entry and entry != "*"
+        for values in principal.values()
+        for entry in _as_list(values)
+    )
+
+
+def _no_broad_policy_allow(policy: object) -> bool:
+    statements = _policy_statements(policy)
+    if statements is None:
+        # 정책이 없으면 정책이 넓게 허용하는 것도 없다. 접근은 IAM과 public access block이 정한다.
+        return True
+    undecided = False
+    for statement in statements:
+        if statement.get("Effect") != "Allow":
+            continue
+        if "NotPrincipal" in statement:
+            undecided = True
+            continue
+        principal = statement.get("Principal")
+        if _is_everyone(principal):
+            if not statement.get("Condition"):
+                return False
+            undecided = True
+        elif not _names_accounts_only(principal):
+            undecided = True
+    if undecided:
+        raise DeterministicAbstention("a bucket policy Allow statement needs interpretation")
+    return True
+
+
+_SECURE_TRANSPORT_KEY = "aws:securetransport"
+
+
+def _secure_transport_false(condition: object) -> bool:
+    if not isinstance(condition, Mapping):
+        return False
+    for operator, clauses in condition.items():
+        if not isinstance(operator, str) or operator.lower() != "bool":
+            continue
+        if not isinstance(clauses, Mapping):
+            continue
+        for key, value in clauses.items():
+            if isinstance(key, str) and key.lower() == _SECURE_TRANSPORT_KEY:
+                return any(entry in (False, "false", "False") for entry in _as_list(value))
+    return False
+
+
+def _covers_every_object(resources: object) -> bool:
+    return any(
+        isinstance(entry, str) and (entry == "*" or entry.endswith("/*"))
+        for entry in _as_list(resources)
+    )
+
+
+def _covers_every_s3_action(actions: object) -> bool:
+    return any(entry in ("*", "s3:*") for entry in _as_list(actions))
+
+
+def _denies_insecure_transport(policy: object) -> bool:
+    statements = _policy_statements(policy)
+    if statements is None:
+        return False
+    mentions_transport = False
+    for statement in statements:
+        text = repr(statement).lower()
+        if "securetransport" in text or "tlsversion" in text:
+            mentions_transport = True
+        if (
+            statement.get("Effect") == "Deny"
+            and _is_everyone(statement.get("Principal"))
+            and _covers_every_s3_action(statement.get("Action"))
+            and _covers_every_object(statement.get("Resource"))
+            and _secure_transport_false(statement.get("Condition"))
+        ):
+            return True
+    if mentions_transport:
+        # 전송 조건을 다른 모양(일부 동작만, TLS 버전 조건)으로 쓴 정책은 해석이 필요하다.
+        raise DeterministicAbstention("a bucket policy transport condition needs interpretation")
+    return False

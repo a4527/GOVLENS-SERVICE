@@ -570,7 +570,14 @@ Resources:
                 Resource: !GetAtt UserPool.Arn
               - Effect: Allow
                 Action: bedrock:InvokeModel
-                Resource: !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0"
+                # Parent 모델(F-08, 2026-12-01): Claude Haiku 5.5 cross-region inference profile.
+                # inference profile은 자신과 라우팅 대상 리전별 foundation-model ARN 모두에
+                # InvokeModel 권한이 필요하다.
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-5-5"
+                  - !Sub "arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5"
+                  - !Sub "arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5"
+                  - !Sub "arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-5-5"
               - Effect: Allow
                 Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: "*"
@@ -632,14 +639,17 @@ Resources:
                 - Effect: Allow
                   Action: bedrock:InvokeModel
                   Resource:
-                    # Remediation/Assessment 모델. Nova(직접 foundation-model)와 Claude Sonnet
-                    # (cross-region inference profile)을 모두 허용한다. inference profile은 자신과
-                    # 라우팅 대상 리전별 foundation-model ARN 모두에 InvokeModel 권한이 필요하다.
-                    - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0"
-                    - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-sonnet-4-5-20250929-v1:0"
-                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
-                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
-                    - !Sub "arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0"
+                    # Assessment(Claude Haiku 5.5)·Remediation(Claude Sonnet 5.5) 모델(F-08,
+                    # 2026-12-01). 둘 다 cross-region inference profile이라 자신과 라우팅 대상
+                    # 리전별 foundation-model ARN 모두에 InvokeModel 권한이 필요하다.
+                    - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-sonnet-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/anthropic.claude-sonnet-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-5-5"
           - !Ref AWS::NoValue
         # Deployment Worker의 live 경로는 승인 repository의 GitHub token을 읽는다. 미설정
         # 배포에서는 Worker가 설정 오류로 먼저 멈추므로 이 정책 자체가 없어야 한다.
@@ -697,7 +707,12 @@ Resources:
               Statement:
                 - Effect: Allow
                   Action: bedrock:InvokeModel
-                  Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0"
+                  # Policy Authoring 모델(F-08, 2026-12-01): Claude Haiku 5.5 inference profile.
+                  Resource:
+                    - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-5-5"
+                    - !Sub "arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-5-5"
           - !Ref AWS::NoValue
 
   UserPool:

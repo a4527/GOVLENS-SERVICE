@@ -65,6 +65,8 @@ REPO = Path(__file__).resolve().parents[1]
 MODEL_NAMES = {
     "amazon.nova-lite-v1:0": "Nova Lite",
     "us.anthropic.claude-sonnet-4-5-20250929-v1:0": "Claude Sonnet 4.5",
+    "us.anthropic.claude-haiku-5-5": "Claude Haiku 5.5",
+    "us.anthropic.claude-sonnet-5-5": "Claude Sonnet 5.5",
 }
 
 
@@ -78,7 +80,7 @@ def approved_models() -> dict[str, str]:
         encoding="utf-8"
     )
     match = re.search(
-        r"PolicyName: PolicyAuthoringApprovedModel\b.*?foundation-model/([\w.:-]+)\"",
+        r"PolicyName: PolicyAuthoringApprovedModel\b.*?inference-profile/([\w.:-]+)\"",
         template,
         re.S,
     )

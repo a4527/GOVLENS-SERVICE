@@ -154,6 +154,10 @@ MANUAL 101개 중 15개는 조직 통제가 아니라 **기술 통제**다 — 2
 - Rule item은 불변 key에 게시되므로 내용이 바뀐 이 개정은 새 version이다: `2023-10-31.r2`
   (원문 판본 + Registry 개정). Profile은 `v3`. `v1`·`v2` 판본과 r1 Rule item은 그대로 남는다.
 
+### 8. 후속: 기술 통제 15개 중 10개를 자동 판정으로 옮겼다 (2026-12-01)
+
+§5의 매핑 표와 §7의 `NOT_YET_SUPPORTED` 목록은 [ADR-0030](ADR-0030-account-level-technical-controls.md)(DEC-0036)로 넓어졌다(Registry r3, Profile v4, 자동 판정 21개 항목). 현행 매핑의 기준은 `scripts/build_isms_p_baseline.py`다. 위 표는 결정 당시 기록으로 둔다.
+
 ## Consequences
 
 - ISMS-P 평가는 Bedrock을 부르지 않는다. 고객 수와 무관하게 같은 101개 좌표가 만들어진다.

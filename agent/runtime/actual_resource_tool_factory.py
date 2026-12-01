@@ -16,6 +16,10 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from typing import Protocol
 
+from agent.runtime.assume_role_account_resource_tool import (
+    ACCOUNT_RESOURCE_TYPE,
+    AssumeRoleAccountResourceTool,
+)
 from agent.runtime.assume_role_alb_resource_tool import (
     ALB_RESOURCE_TYPE,
     AssumeRoleAlbResourceTool,
@@ -56,6 +60,18 @@ _ADAPTERS: dict[str, tuple[type[AwsResourceTool], tuple[tuple[str, str], ...]]] 
         (("rds", "rds_client_factory"), ("ec2", "ec2_client_factory")),
     ),
     ALB_RESOURCE_TYPE: (AssumeRoleAlbResourceTool, (("elbv2", "elbv2_client_factory"),)),
+    # 계정 단위 기술 통제(F-09). 좌표는 배포 설정이 아니라 target의 계정 ID에서 만들어진다
+    # (`M1AssessmentTarget.assessed_resources`).
+    ACCOUNT_RESOURCE_TYPE: (
+        AssumeRoleAccountResourceTool,
+        (
+            ("iam", "iam_client_factory"),
+            ("cloudtrail", "cloudtrail_client_factory"),
+            ("guardduty", "guardduty_client_factory"),
+            ("inspector2", "inspector2_client_factory"),
+            ("kms", "kms_client_factory"),
+        ),
+    ),
 }
 
 #: Every resource type an Actual read adapter exists for, in registration order.

@@ -91,6 +91,11 @@ class ActualEvidenceLoaderTest(unittest.TestCase):
                 # fix service, region, and account.
                 "aws:elasticloadbalancing:loadbalancer/app/demo/50dc6c495c0c9188#read-resource",
             ),
+            # F-09: one coordinate per account; the id is the account id.
+            "AWS::Account::SecurityPosture": (
+                ACCOUNT,
+                f"aws:account:security-posture/{ACCOUNT}#read-resource",
+            ),
         }
 
         self.assertEqual(set(expected), set(SUPPORTED_ACTUAL_RESOURCE_TYPES))

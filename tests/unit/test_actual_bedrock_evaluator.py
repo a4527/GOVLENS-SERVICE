@@ -361,6 +361,54 @@ class EvidencePreflightGateTest(unittest.TestCase):
                 self.assertIs(result.status, EvaluationStatus.INSUFFICIENT_EVIDENCE)
                 self.assertEqual(client.calls, 0)
 
+    def test_bucket_policy_facts_are_decided_and_interpretations_go_to_the_model(self) -> None:
+        """F-10: Deny만 있는 정책은 코드가 PASS로 답하고, 조건 붙은 공개 Allow만 모델에 묻는다."""
+        deny_only = {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Deny",
+                    "Principal": "*",
+                    "Action": "s3:*",
+                    "Resource": ["arn:aws:s3:::logs-bucket", "arn:aws:s3:::logs-bucket/*"],
+                    "Condition": {"Bool": {"aws:SecureTransport": "false"}},
+                }
+            ],
+        }
+        conditioned = {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": "*",
+                    "Action": "s3:GetObject",
+                    "Resource": "arn:aws:s3:::logs-bucket/*",
+                    "Condition": {"IpAddress": {"aws:SourceIp": "203.0.113.0/24"}},
+                }
+            ],
+        }
+        rule = _authored_rule(
+            rule_id="S3-POLICY-AUTHORED",
+            control_key="S3_BUCKET_POLICY_RESTRICTED",
+            required_evidence=("S3.BUCKET_POLICY_PRINCIPALS",),
+        )
+        for document, expected_calls in ((deny_only, 0), (conditioned, 1)):
+            with self.subTest(calls=expected_calls):
+                client = Client()
+                result = ActualBedrockEvaluator(
+                    evidence_loader=_loader(
+                        {"bucket_policy": {"present": True, "document": document}}
+                    ),
+                    client=client,
+                ).evaluate(
+                    resource_id="logs-bucket",
+                    rule=rule,
+                    context=_context(rule),
+                    model_profile=PROFILE,
+                )
+                self.assertIs(result.status, EvaluationStatus.PASS)
+                self.assertEqual(client.calls, expected_calls)
+
     def test_an_unknown_control_fails_closed(self) -> None:
         rule = _authored_rule(control_key="NOT_IN_CATALOG")
         with self.assertRaisesRegex(ActualEvidenceGateError, "does not declare"):

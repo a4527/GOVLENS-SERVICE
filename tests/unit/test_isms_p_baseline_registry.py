@@ -59,26 +59,29 @@ EXPECTED_AUTOMATED_ITEMS = {
     "2.10.3",
     "2.10.4",
     "2.10.5",
+    # r3 (F-09): RDS 다중 AZ·백업 보존, 계정 단위 통제
+    "2.5.3",
+    "2.5.4",
+    "2.5.5",
+    "2.7.2",
+    "2.9.3",
+    "2.9.5",
+    "2.10.9",
+    "2.11.2",
+    "2.11.3",
+    "2.12.1",
 }
 PROFILE_ID = "profile-isms-p-baseline"
 #: 기술 통제인데 지금 Catalog가 근거를 못 대는 항목. 조직·인적·물리·법적 항목은 여기 없다.
 EXPECTED_NOT_YET_SUPPORTED = {
     "2.5.1",
     "2.5.2",
-    "2.5.3",
-    "2.5.4",
-    "2.5.5",
     "2.5.6",
-    "2.7.2",
-    "2.9.3",
-    "2.9.5",
     "2.10.1",
     "2.10.8",
-    "2.10.9",
-    "2.11.2",
-    "2.11.3",
-    "2.12.1",
 }
+#: 계정 단위 통제는 IaC 관점이 없어 AWS 실제 상태만 평가한다(F-09).
+ACCOUNT_RESOURCE_TYPE = "AWS::Account::SecurityPosture"
 
 REGISTRY = load_rule_registry(BASELINE_DIR)
 LEGACY = load_rule_registry(LEGACY_DIR)
@@ -147,7 +150,7 @@ class CompletenessTest(unittest.TestCase):
     def test_the_profile_carries_every_rule_in_one_isms_p_segment(self) -> None:
         (profile,) = REGISTRY.profiles
         self.assertEqual(profile.policy_profile_id, PROFILE_ID)
-        self.assertEqual(profile.version, "v3")
+        self.assertEqual(profile.version, "v4")
         self.assertEqual(
             {reference.rule_id for reference in profile.rule_references},
             {rule.rule_id for rule in REGISTRY.rules},
@@ -246,20 +249,28 @@ class AutomatedEvidenceTest(unittest.TestCase):
         for rule in AUTOMATED_RULES:
             control = MVP_CONTROL_CATALOG.control(rule.control_key or "")
             assert control is not None, rule.rule_id
-            self.assertIs(rule.evaluation_type, RuleEvaluationType.HYBRID)
+            account = rule.resource_types == (ACCOUNT_RESOURCE_TYPE,)
+            self.assertIs(
+                rule.evaluation_type,
+                RuleEvaluationType.AWS if account else RuleEvaluationType.HYBRID,
+            )
             self.assertEqual(rule.control_catalog_version, MVP_CONTROL_CATALOG.version)
             self.assertEqual(rule.resource_types, control.supported_resource_types)
             self.assertEqual(rule.required_evidence, control.baseline_required_evidence)
             self.assertEqual(rule.optional_evidence, control.baseline_optional_evidence)
             self.assertIs(rule.severity, control.default_severity)
             self.assertEqual(rule.evaluation_rubric, control.description)
-            self.assertIn(AssessmentPhase.DEPLOYMENT_READINESS, rule.applicable_phases)
+            # AWS 전용 Rule은 plan이 답할 수 없으므로 배포 준비 phase가 없다.
+            if account:
+                self.assertNotIn(AssessmentPhase.DEPLOYMENT_READINESS, rule.applicable_phases)
+            else:
+                self.assertIn(AssessmentPhase.DEPLOYMENT_READINESS, rule.applicable_phases)
             self.assertTrue(rule.source_references, rule.rule_id)
             for reference in rule.source_references:
                 self.assertEqual(reference.source_id, "isms-p-2023")
 
     def test_exactly_the_technical_items_have_automated_evidence(self) -> None:
-        """11개 항목. 관리체계(1.x)와 개인정보(3.x)는 자동 근거가 없다 — 있다고 말하면 거짓이다."""
+        """21개 항목. 관리체계(1.x)와 개인정보(3.x)는 자동 근거가 없다 — 있다고 말하면 거짓이다."""
         cited = {
             ref.locator.removeprefix("control/")
             for rule in AUTOMATED_RULES

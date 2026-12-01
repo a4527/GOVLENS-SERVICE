@@ -1,77 +1,122 @@
 [
   {
     "rule_id": "ISMSP-ALB_ACCESS_LOGGING",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-ALB_HTTPS_ONLY",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-CLOUDTRAIL_ENABLED",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-EC2_EBS_ENCRYPTION",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-EC2_NO_PUBLIC_IP",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-EC2_SG_INGRESS_RESTRICTED",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-GUARDDUTY_ENABLED",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-IAM_PASSWORD_POLICY",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-IAM_ROOT_MFA",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-IAM_ROOT_NO_ACCESS_KEYS",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-INSPECTOR_ENABLED",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-KMS_CMK_ROTATION",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-RDS_ACCESS_RESTRICTED",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-RDS_BACKUP_RETENTION",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-RDS_ENCRYPTION_AT_REST",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-RDS_LOG_EXPORTS",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ISMSP-RDS_MULTI_AZ",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-RDS_NOT_PUBLIC",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "AUTOMATIC"
   },
   {
     "rule_id": "ISMSP-S3_BLOCK_PUBLIC_ACCESS",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "AUTOMATIC"
   },
   {
     "rule_id": "ISMSP-S3_BUCKET_ACL_DISABLED",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "AUTOMATIC"
   },
   {
     "rule_id": "ISMSP-S3_BUCKET_POLICY_RESTRICTED",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-S3_ENCRYPTION_AT_REST",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-S3_SERVER_ACCESS_LOGGING",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "MANUAL_ONLY"
   },
   {
     "rule_id": "ISMSP-S3_TLS_ONLY",
-    "version": "2023-10-31.r2",
+    "version": "2023-10-31.r3",
     "eligibility": "AUTOMATIC"
   }
 ]

@@ -1,8 +1,8 @@
 {
-  "model_profile_id": "assessment-nova-lite-m1-v3",
+  "model_profile_id": "assessment-claude-haiku-5-5-v1",
   "role": "ASSESSMENT",
   "region": "us-east-1",
-  "model_id": "amazon.nova-lite-v1:0",
+  "model_id": "us.anthropic.claude-haiku-5-5",
   "prompt_version": "assessment-three-perspective-rubric-v3",
   "rubric_version": "m1-three-perspective-v1",
   "golden_dataset_version": "m3-s3-initial-post-deploy-six-rule-three-perspective-v1"

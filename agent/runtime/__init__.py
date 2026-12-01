@@ -5,6 +5,10 @@ from agent.runtime.actual_resource_tool_factory import (
     aws_service_for,
     build_actual_resource_tool,
 )
+from agent.runtime.assume_role_account_resource_tool import (
+    ACCOUNT_RESOURCE_TYPE,
+    AssumeRoleAccountResourceTool,
+)
 from agent.runtime.assume_role_alb_resource_tool import (
     ALB_RESOURCE_TYPE,
     AssumeRoleAlbResourceTool,
@@ -93,10 +97,12 @@ from apps.backend.deployment.ports import (
 )
 
 __all__ = [
+    "ACCOUNT_RESOURCE_TYPE",
     "ACTUAL_READ_RESOURCE_TYPES",
     "ActualRereadPort",
     "ALB_RESOURCE_TYPE",
     "ApplyDispatchPort",
+    "AssumeRoleAccountResourceTool",
     "AwsResourceNotFoundError",
     "AwsResourceScopeError",
     "AwsResourceTool",

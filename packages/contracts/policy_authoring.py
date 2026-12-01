@@ -165,10 +165,26 @@ class EvidenceExpectation(StrEnum):
     #: (`0.0.0.0/0`, `::/0`)를 허용하는 ingress가 없어야 한다. "0.0.0.0/0이 3306을 여는가"는 판단이
     #: 아니라 사실이다 — 라이브 측정에서 모델이 `OUT_OF_SCOPE`로 회피한 그 물음이다.
     NO_PUBLIC_INGRESS = "NO_PUBLIC_INGRESS"
+    #: 선언된 모든 경로의 값이 숫자이고 `expected_value` 이상이어야 한다 (RDS 백업 보존 일수,
+    #: 비밀번호 최소 길이). 기준값은 정책이 정한 하한이다. bool은 숫자로 보지 않는다.
+    AT_LEAST = "AT_LEAST"
+    #: 선언된 모든 경로의 값이 숫자이고 `expected_value` 이하여야 한다 (root 액세스 키 수,
+    #: 교체가 꺼진 고객 관리 키 수).
+    AT_MOST = "AT_MOST"
+    #: 선언된 경로의 값은 `{present, document}` 버킷 정책이며, 누구나(`*`)에게 조건 없이 허용하는
+    #: Allow 문이 없어야 한다. 정책이 없거나 Deny 문만 있으면 충족이다 — 2026-11-30 라이브에서 모델은
+    #: Deny 하나뿐인 정책을 FAIL로 봤다(V-16). 조건이 붙은 와일드카드 Allow, 서비스·연합 주체,
+    #: `NotPrincipal`은 해석이 필요하므로 **판정을 보류**하고 모델에 넘긴다(F-10).
+    NO_BROAD_POLICY_ALLOW = "NO_BROAD_POLICY_ALLOW"
+    #: 선언된 경로의 값은 버킷 정책이며, 누구나에 대해 객체 전체(`.../*`)의 모든 S3 동작을
+    #: `aws:SecureTransport=false`일 때 거부하는 Deny 문이 있어야 한다. 정책이 없거나 전송 조건을 전혀
+    #: 언급하지 않으면 위반이다. 다른 모양으로 전송 조건을 쓴 정책은 판정을 보류한다(F-10).
+    DENIES_INSECURE_TRANSPORT = "DENIES_INSECURE_TRANSPORT"
 
 
+_NUMERIC_EXPECTATIONS = frozenset({EvidenceExpectation.AT_LEAST, EvidenceExpectation.AT_MOST})
 _VALUE_BEARING_EXPECTATIONS = frozenset(
-    {EvidenceExpectation.ALL_EQUAL, EvidenceExpectation.NONE_EQUAL}
+    {EvidenceExpectation.ALL_EQUAL, EvidenceExpectation.NONE_EQUAL, *_NUMERIC_EXPECTATIONS}
 )
 _VALUES_BEARING_EXPECTATIONS = frozenset({EvidenceExpectation.ALL_IN})
 
@@ -265,7 +281,7 @@ class EvidenceCapabilityBinding:
         raise ValueError("an evidence capability must bind to IAC or AWS_ACTUAL")
 
     def _require_expectation(self) -> None:
-        """`ALL_EQUAL`/`NONE_EQUAL`만 비교값을, `ALL_IN`만 허용 집합을 갖는다.
+        """`ALL_EQUAL`/`NONE_EQUAL`/`AT_LEAST`/`AT_MOST`만 비교값을, `ALL_IN`만 허용 집합을 갖는다.
 
         나머지가 값을 들면 무시될 뿐이므로 거부한다.
         """
@@ -302,6 +318,13 @@ class EvidenceCapabilityBinding:
             raise ValueError(f"{self.expectation.value} requires a non-empty expected_value")
         if not needs_value and self.expected_value is not None:
             raise ValueError(f"{self.expectation.value} must not carry an expected_value")
+        if self.expectation in _NUMERIC_EXPECTATIONS:
+            try:
+                float(self.expected_value or "")
+            except ValueError:
+                raise ValueError(
+                    f"{self.expectation.value} requires a numeric expected_value"
+                ) from None
         needs_values = self.expectation in _VALUES_BEARING_EXPECTATIONS
         if needs_values and not self.expected_values:
             raise ValueError(f"{self.expectation.value} requires non-empty expected_values")

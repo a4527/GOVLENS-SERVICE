@@ -94,7 +94,8 @@ class M1RuntimeConfigurationTest(unittest.TestCase):
             M1RuntimeConfiguration.from_json(json.dumps([TARGET])),
             model_profile=MODEL_PROFILE,
         )
-        work = repository.get_resource_work(job_id="job-001", expected_revision=0)
+        # 모든 target은 계정 좌표를 함께 갖는다(F-09) — 첫 work가 설정된 버킷이다.
+        work = repository.get_resource_works(job_id="job-001", expected_revision=0)[0]
 
         self.assertIsNotNone(work)
         assert work is not None
@@ -150,14 +151,42 @@ class M1MultiResourceTargetTest(unittest.TestCase):
     def test_the_legacy_single_bucket_target_stays_valid(self) -> None:
         target = self._target(TARGET)
 
-        self.assertEqual(target.resource_types, ("AWS::S3::Bucket",))
+        self.assertEqual(
+            target.resource_types, ("AWS::S3::Bucket", "AWS::Account::SecurityPosture")
+        )
         self.assertEqual(target.resolve_resource().resource_id, "customer-test-bucket")
 
     def test_reports_the_resource_types_read_adapters_are_needed_for(self) -> None:
         self.assertEqual(
             self._target().resource_types,
-            ("AWS::S3::Bucket", "AWS::EC2::Instance", "AWS::RDS::DBInstance"),
+            (
+                "AWS::S3::Bucket",
+                "AWS::EC2::Instance",
+                "AWS::RDS::DBInstance",
+                "AWS::Account::SecurityPosture",
+            ),
         )
+
+    def test_every_target_carries_its_own_account_coordinate(self) -> None:
+        """F-09: 계정 단위 통제는 설정이 아니라 target의 계정 ID에서 좌표를 얻는다."""
+        target = self._target()
+        self.assertEqual(
+            (target.account_resource.resource_type, target.account_resource.resource_id),
+            ("AWS::Account::SecurityPosture", target.aws_account_id),
+        )
+        self.assertNotIn(target.account_resource, target.resources)
+        self.assertEqual(target.assessed_resources[-1], target.account_resource)
+
+    def test_refuses_an_account_coordinate_in_the_configuration(self) -> None:
+        declared = {
+            **MULTI_TARGET,
+            "resources": [
+                *MULTI_TARGET["resources"],
+                {"resource_type": "AWS::Account::SecurityPosture", "resource_id": "999999999999"},
+            ],
+        }
+        with self.assertRaisesRegex(M1RuntimeConfigurationError, "invalid"):
+            self._configuration(declared)
 
     def test_resolves_the_resource_an_assessment_names(self) -> None:
         repository = DynamoM1WorkRepository(
@@ -196,6 +225,7 @@ class M1MultiResourceTargetTest(unittest.TestCase):
                 ("AWS::S3::Bucket", "customer-test-bucket"),
                 ("AWS::EC2::Instance", "i-0123456789abcdef0"),
                 ("AWS::RDS::DBInstance", "demo-db-001"),
+                ("AWS::Account::SecurityPosture", "123456789012"),
             ],
         )
         with self.assertRaisesRegex(M1RuntimeConfigurationError, "must be expanded"):
@@ -382,7 +412,11 @@ class ActualResourceToolWiringTest(unittest.TestCase):
 
         self.assertEqual(
             tool.resource_types,
-            ("AWS::EC2::Instance", "AWS::ElasticLoadBalancingV2::LoadBalancer"),
+            (
+                "AWS::EC2::Instance",
+                "AWS::ElasticLoadBalancingV2::LoadBalancer",
+                "AWS::Account::SecurityPosture",
+            ),
         )
         # Two declared types collapse to two adapters, and the service clients stay
         # unbuilt until a read actually needs credentials.
@@ -471,7 +505,7 @@ class BranchTargetTest(unittest.TestCase):
         works = repository.get_resource_works(job_id="job-001", expected_revision=0)
         again = repository.get_resource_works(job_id="job-001", expected_revision=0)
 
-        self.assertEqual(len(works), 3)
+        self.assertEqual(len(works), 4)  # three configured resources + the account
         self.assertEqual({work.assessed_commit_sha for work in works}, {"b" * 40})
         self.assertEqual(calls, ["main"])
         self.assertIs(again, works)

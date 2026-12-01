@@ -33,10 +33,11 @@
 | `DEC-0023` | 정책 문서에서 승인된 Rule까지의 Authoring 경계 | Accepted | [ADR-0023](adr/ADR-0023-policy-to-rule-authoring.md) | — |
 | `DEC-0024` | 사실·해석·모름 — 평가 경계를 의미로 긋는다 | Accepted | [ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md) | — |
 | `DEC-0025` | 추출하지 못한 단위는 보이는 미완료로 남는다 | Rejected (철회 2026-09-05) | [ADR-0025](adr/ADR-0025-visible-incompleteness-in-authoring.md) | — |
-| `DEC-0026` | ISMS-P는 고객이 올리지 않는다 — 운영자 기준선으로 게시한다 | Accepted | [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md) | — |
+| `DEC-0026` | ISMS-P는 고객이 올리지 않는다 — 운영자 기준선으로 게시한다 | Accepted | [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md) | 자동 판정 범위·`NOT_YET_SUPPORTED` 목록 → DEC-0036 보완 |
 | `DEC-0027` | 평가 대상 revision은 배포 시점의 고정 commit이 아니라 branch HEAD를 따른다 | Accepted | [ADR-0027](adr/ADR-0027-assessment-revision-follows-branch-head.md) | — |
 | `DEC-0032` | GitHub App 권한·용도별 token 발급과 External ID는 플랫폼이 소유 | Partially Superseded | [ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md) | DEC-0019 §6의 App 권한 목록 대체. External ID 소유(결정 4) → DEC-0034 |
 | `DEC-0034` | 고객 계정 배포형에서는 read Role에 External ID를 두지 않는다 | Accepted | [ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md) | DEC-0032 결정 4 대체 |
+| `DEC-0036` | ISMS-P의 기술 통제 MANUAL 항목은 Catalog 확장(RDS·계정 단위 통제)으로 자동 판정한다 | Accepted | [ADR-0030](adr/ADR-0030-account-level-technical-controls.md) | DEC-0026 §6·§7 보완 |
 
 상태 값: `Proposed`, `Accepted`, `Partially Superseded`, `Superseded`, `Rejected`.
 

@@ -105,7 +105,7 @@
 <g transform="translate(852.0,292.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
 </g>
-<text x="934" y="284" font-size="11.5" font-weight="700" fill="#01A88D" text-anchor="end">Nova Lite</text>
+<text x="934" y="284" font-size="11.5" font-weight="700" fill="#01A88D" text-anchor="end">Claude Haiku 5.5</text>
 <rect x="652" y="402.0" width="290" height="116" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
 <circle cx="672" cy="417.0" r="11" fill="#111827"/>
 <text x="672" y="421.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">2</text>
@@ -126,7 +126,7 @@
 <g transform="translate(852.0,432.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
 </g>
-<text x="934" y="424" font-size="11.5" font-weight="700" fill="#01A88D" text-anchor="end">Nova Lite</text>
+<text x="934" y="424" font-size="11.5" font-weight="700" fill="#01A88D" text-anchor="end">Claude Haiku 5.5</text>
 <rect x="652" y="542.0" width="290" height="116" rx="10" fill="#F0FDF4" stroke="#15803D" stroke-width="1.2"/>
 <circle cx="672" cy="557.0" r="11" fill="#111827"/>
 <text x="672" y="561.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">3</text>
@@ -147,7 +147,7 @@
 <g transform="translate(852.0,572.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
 <path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
 </g>
-<text x="934" y="564" font-size="11.5" font-weight="700" fill="#01A88D" text-anchor="end">Claude Sonnet 4.5</text>
+<text x="934" y="564" font-size="11.5" font-weight="700" fill="#01A88D" text-anchor="end">Claude Sonnet 5.5</text>
 <rect x="652" y="682.0" width="290" height="116" rx="10" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.2"/>
 <circle cx="672" cy="697.0" r="11" fill="#111827"/>
 <text x="672" y="701.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">4</text>
@@ -215,8 +215,8 @@
 <text x="1190" y="174.0" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">Policy Context Tool</text>
 <text x="1190" y="189.5" font-size="11.0" font-weight="400" fill="#4B5563" text-anchor="middle">Profile Rules only</text>
 <path d="M458,130 L1004,130" fill="none" stroke="#01A88D" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m4)"/>
-<rect x="688.28" y="111" width="63.440000000000005" height="16" fill="#FFFFFF"/>
-<text x="720" y="122" font-size="11" font-weight="700" fill="#01A88D" text-anchor="middle">Nova Lite</text>
+<rect x="666.72" y="111" width="106.56" height="16" fill="#FFFFFF"/>
+<text x="720" y="122" font-size="11" font-weight="700" fill="#01A88D" text-anchor="middle">Claude Haiku 5.5</text>
 <path d="M960,130 L960,92 L1190,92 L1190,104" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m5)"/>
 <circle cx="960" cy="130" r="4" fill="#01A88D"/>
 <path d="M1000,586 L1000,244" fill="none" stroke="#01A88D" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m4)"/>

@@ -19,6 +19,7 @@ Catalog에서 지우면 Extractor가 그것을 다른 Control로 잘못 매핑�
 from __future__ import annotations
 
 from agent.runtime import (
+    ACCOUNT_RESOURCE_TYPE,
     ALB_RESOURCE_TYPE,
     EC2_INSTANCE_RESOURCE_TYPE,
     RDS_INSTANCE_RESOURCE_TYPE,
@@ -39,9 +40,10 @@ from packages.contracts import (
 )
 
 #: 2026-09-05: S3 네 Control에 AWS 근거, EC2 서브넷 capability, `ALL_IN`·`NO_PUBLIC_INGRESS` 술어.
+#: 2026-12-01(F-09): RDS 다중 AZ·백업 보존, 계정 단위 통제 7개, `AT_LEAST`·`AT_MOST` 술어.
 #: 이전 판본으로 승인된 Rule은 그 판본을 `control_catalog_version`에 그대로 갖는다 — 여기 값은
 #: 앞으로 만들어질 Rule이 어느 Catalog로 검증됐는지 말한다.
-CONTROL_CATALOG_VERSION = "governance-control-catalog/2026-09-05.2"
+CONTROL_CATALOG_VERSION = "governance-control-catalog/2026-12-01"
 
 #: MANUAL Rule이 평가되는 안정된 좌표. Assessment ID를 쓰지 않는다 — Initial과 Post-Deploy
 #: Verification이 같은 Repository에 대해 같은 좌표를 가져야 비교가 성립한다.
@@ -225,11 +227,14 @@ _S3_BUCKET_POLICY_RESTRICTED = GovernanceControl(
     supported_resource_types=(S3_RESOURCE_TYPE,),
     supported_evaluation_types=_S3_ALL_TYPES,
     available_evidence_capabilities=(
-        # 술어 없음: "필요한 주체로 제한됐는가"는 정책 문서의 해석이다. 근거는 본문 그 자체다.
+        # F-10: "누구나에게 조건 없이 허용하는가"는 사실이므로 코드가 판정한다. 정책 없음·Deny만
+        # 있는 정책은 충족이다. 조건 붙은 와일드카드 Allow·서비스 주체처럼 해석이 필요한 모양만
+        # 술어가 판정을 보류하고 모델에 넘긴다.
         _aws(
             "S3.BUCKET_POLICY_PRINCIPALS",
             S3_RESOURCE_TYPE,
-            "attributes.bucket_policy.present",
+            "attributes.bucket_policy",
+            expectation=EvidenceExpectation.NO_BROAD_POLICY_ALLOW,
         ),
         _iac(
             "S3.IAC_BUCKET_POLICY",
@@ -285,12 +290,13 @@ _S3_TLS_ONLY = GovernanceControl(
     supported_resource_types=(S3_RESOURCE_TYPE,),
     supported_evaluation_types=_S3_ALL_TYPES,
     available_evidence_capabilities=(
-        # 술어 없음: `aws:SecureTransport=false`에 대한 Deny 문이 실제로 모든 요청을 덮는지는
-        # Resource·Principal·Condition을 함께 읽어야 한다. 정책이 없으면 `present=false`가 근거다.
+        # F-10: 누구나·모든 S3 동작·객체 전체를 `aws:SecureTransport=false`일 때 거부하는 문이
+        # 있으면 충족, 정책이 없거나 전송 조건이 전혀 없으면 위반. 다른 모양의 전송 조건만 모델에 넘긴다.
         _aws(
             "S3.BUCKET_POLICY_TLS",
             S3_RESOURCE_TYPE,
-            "attributes.bucket_policy.present",
+            "attributes.bucket_policy",
+            expectation=EvidenceExpectation.DENIES_INSECURE_TRANSPORT,
         ),
         _iac(
             "S3.IAC_TLS_ONLY_POLICY",
@@ -626,6 +632,84 @@ _RDS_LOG_EXPORTS = GovernanceControl(
     default_severity=RuleSeverity.MEDIUM,
 )
 
+_RDS_MULTI_AZ = GovernanceControl(
+    control_key="RDS_MULTI_AZ",
+    title="Managed databases run in more than one availability zone",
+    description=(
+        "A DB instance must keep a standby in another availability zone so one zone's "
+        "failure does not stop the service."
+    ),
+    automation_support=ControlAutomationSupport.AVAILABLE,
+    supported_resource_types=(RDS_INSTANCE_RESOURCE_TYPE,),
+    supported_evaluation_types=(
+        RuleEvaluationType.IAC,
+        RuleEvaluationType.AWS,
+        RuleEvaluationType.HYBRID,
+    ),
+    available_evidence_capabilities=(
+        # Aurora 인스턴스는 adapter가 `MultiAZ`를 싣지 않는다(가용성은 클러스터가 맡는다) — 그
+        # 좌표는 근거 부족이다. 2026-12-01 결정.
+        _aws(
+            "RDS.MULTI_AZ",
+            RDS_INSTANCE_RESOURCE_TYPE,
+            "attributes.db_instance.MultiAZ",
+            expectation=EvidenceExpectation.ALL_TRUE,
+            plan_paths=(("aws_db_instance", "multi_az"),),
+        ),
+        _iac(
+            "RDS.IAC_MULTI_AZ",
+            RDS_INSTANCE_RESOURCE_TYPE,
+            terraform_resource_types=("aws_db_instance",),
+            terraform_attribute_names=("multi_az",),
+        ),
+    ),
+    allowed_tool_bindings=("aws:rds:DescribeDBInstances",),
+    baseline_required_evidence=("RDS.MULTI_AZ",),
+    baseline_optional_evidence=("RDS.IAC_MULTI_AZ",),
+    severity_guidance="A single-zone database is unavailable for as long as its zone is.",
+    default_severity=RuleSeverity.MEDIUM,
+)
+
+#: RDS 자동 백업 보존 일수의 하한. 2026-12-01 사용자 결정(7일). 0은 자동 백업이 꺼진 상태다.
+RDS_MINIMUM_BACKUP_RETENTION_DAYS = "7"
+
+_RDS_BACKUP_RETENTION = GovernanceControl(
+    control_key="RDS_BACKUP_RETENTION",
+    title="Managed databases keep automated backups",
+    description=(
+        f"A DB instance must retain automated backups for at least "
+        f"{RDS_MINIMUM_BACKUP_RETENTION_DAYS} days."
+    ),
+    automation_support=ControlAutomationSupport.AVAILABLE,
+    supported_resource_types=(RDS_INSTANCE_RESOURCE_TYPE,),
+    supported_evaluation_types=(
+        RuleEvaluationType.IAC,
+        RuleEvaluationType.AWS,
+        RuleEvaluationType.HYBRID,
+    ),
+    available_evidence_capabilities=(
+        _aws(
+            "RDS.BACKUP_RETENTION",
+            RDS_INSTANCE_RESOURCE_TYPE,
+            "attributes.db_instance.BackupRetentionPeriod",
+            expectation=EvidenceExpectation.AT_LEAST,
+            expected_value=RDS_MINIMUM_BACKUP_RETENTION_DAYS,
+            plan_paths=(("aws_db_instance", "backup_retention_period"),),
+        ),
+        _iac(
+            "RDS.IAC_BACKUP_RETENTION",
+            RDS_INSTANCE_RESOURCE_TYPE,
+            terraform_resource_types=("aws_db_instance",),
+            terraform_attribute_names=("backup_retention_period",),
+        ),
+    ),
+    allowed_tool_bindings=("aws:rds:DescribeDBInstances",),
+    baseline_required_evidence=("RDS.BACKUP_RETENTION",),
+    baseline_optional_evidence=("RDS.IAC_BACKUP_RETENTION",),
+    severity_guidance="Without retained backups a deletion or corruption cannot be undone.",
+    default_severity=RuleSeverity.HIGH,
+)
+
 # --------------------------------------------------------------------------------------
 # ALB
 # --------------------------------------------------------------------------------------
@@ -704,6 +788,194 @@ _ALB_ACCESS_LOGGING = GovernanceControl(
 )
 
 # --------------------------------------------------------------------------------------
+# Account (F-09) — 계정 하나가 좌표 하나다. IaC는 보통 다른 저장소에 있으므로 AWS 관점만 갖는다.
+# 부재는 adapter가 0/false 값으로 투영하므로 "trail 없음"은 근거 부족이 아니라 FAIL이다.
+# --------------------------------------------------------------------------------------
+
+_ACCOUNT_ONLY = (RuleEvaluationType.AWS,)
+
+#: 비밀번호 최소 길이. 2026-12-01 사용자 결정(8자 + 대·소문자·숫자·특수문자 모두 요구).
+IAM_MINIMUM_PASSWORD_LENGTH = "8"
+
+
+def _account(
+    control_key: str,
+    *,
+    title: str,
+    description: str,
+    capabilities: tuple[EvidenceCapabilityBinding, ...],
+    tools: tuple[str, ...],
+    severity_guidance: str,
+    severity: RuleSeverity,
+) -> GovernanceControl:
+    return GovernanceControl(
+        control_key=control_key,
+        title=title,
+        description=description,
+        automation_support=ControlAutomationSupport.AVAILABLE,
+        supported_resource_types=(ACCOUNT_RESOURCE_TYPE,),
+        supported_evaluation_types=_ACCOUNT_ONLY,
+        available_evidence_capabilities=capabilities,
+        allowed_tool_bindings=tools,
+        baseline_required_evidence=tuple(binding.capability_key for binding in capabilities),
+        severity_guidance=severity_guidance,
+        default_severity=severity,
+    )
+
+
+_IAM_ROOT_MFA = _account(
+    "IAM_ROOT_MFA",
+    title="The root user signs in with MFA",
+    description="The account's root user must have a multi-factor authentication device.",
+    capabilities=(
+        _aws(
+            "IAM.ROOT_MFA",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.iam.summary.AccountMFAEnabled",
+            expectation=EvidenceExpectation.AT_LEAST,
+            expected_value="1",
+        ),
+    ),
+    tools=("aws:iam:GetAccountSummary",),
+    severity_guidance="A root password alone controls every resource and the bill.",
+    severity=RuleSeverity.CRITICAL,
+)
+
+_IAM_ROOT_NO_ACCESS_KEYS = _account(
+    "IAM_ROOT_NO_ACCESS_KEYS",
+    title="The root user has no access keys",
+    description="The account's root user must not hold programmatic access keys.",
+    capabilities=(
+        _aws(
+            "IAM.ROOT_ACCESS_KEYS",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.iam.summary.AccountAccessKeysPresent",
+            expectation=EvidenceExpectation.AT_MOST,
+            expected_value="0",
+        ),
+    ),
+    tools=("aws:iam:GetAccountSummary",),
+    severity_guidance="A leaked root key grants unrestricted, unscoped access.",
+    severity=RuleSeverity.CRITICAL,
+)
+
+_IAM_PASSWORD_POLICY = _account(
+    "IAM_PASSWORD_POLICY",
+    title="IAM users must choose strong passwords",
+    description=(
+        f"The account password policy must require at least {IAM_MINIMUM_PASSWORD_LENGTH} "
+        "characters with upper case, lower case, numbers, and symbols."
+    ),
+    capabilities=(
+        _aws(
+            "IAM.PASSWORD_MINIMUM_LENGTH",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.iam.password_policy.MinimumPasswordLength",
+            expectation=EvidenceExpectation.AT_LEAST,
+            expected_value=IAM_MINIMUM_PASSWORD_LENGTH,
+        ),
+        _aws(
+            "IAM.PASSWORD_COMPLEXITY",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.iam.password_policy.RequireUppercaseCharacters",
+            "attributes.iam.password_policy.RequireLowercaseCharacters",
+            "attributes.iam.password_policy.RequireNumbers",
+            "attributes.iam.password_policy.RequireSymbols",
+            expectation=EvidenceExpectation.ALL_TRUE,
+        ),
+    ),
+    tools=("aws:iam:GetAccountPasswordPolicy",),
+    severity_guidance="Weak passwords make console sign-in the easiest way in.",
+    severity=RuleSeverity.MEDIUM,
+)
+
+_CLOUDTRAIL_ENABLED = _account(
+    "CLOUDTRAIL_ENABLED",
+    title="API activity is recorded by a validated multi-region trail",
+    description=(
+        "At least one multi-region CloudTrail trail must be logging with log file "
+        "validation enabled."
+    ),
+    capabilities=(
+        _aws(
+            "CLOUDTRAIL.MULTI_REGION_LOGGING",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.cloudtrail.multi_region_logging_trail_count",
+            expectation=EvidenceExpectation.AT_LEAST,
+            expected_value="1",
+        ),
+        _aws(
+            "CLOUDTRAIL.LOG_FILE_VALIDATION",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.cloudtrail.validated_multi_region_logging_trail_count",
+            expectation=EvidenceExpectation.AT_LEAST,
+            expected_value="1",
+        ),
+    ),
+    tools=("aws:cloudtrail:DescribeTrails", "aws:cloudtrail:GetTrailStatus"),
+    severity_guidance="Without an API trail no action in the account can be reconstructed.",
+    severity=RuleSeverity.HIGH,
+)
+
+_GUARDDUTY_ENABLED = _account(
+    "GUARDDUTY_ENABLED",
+    title="Threat detection is enabled",
+    description="A GuardDuty detector must be enabled in the assessed region.",
+    capabilities=(
+        _aws(
+            "GUARDDUTY.ENABLED_DETECTOR",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.guardduty.enabled_detector_count",
+            expectation=EvidenceExpectation.AT_LEAST,
+            expected_value="1",
+        ),
+    ),
+    tools=("aws:guardduty:ListDetectors", "aws:guardduty:GetDetector"),
+    severity_guidance="Without threat detection, malware and credential misuse go unnoticed.",
+    severity=RuleSeverity.HIGH,
+)
+
+_INSPECTOR_ENABLED = _account(
+    "INSPECTOR_ENABLED",
+    title="Vulnerability scanning is enabled",
+    description="Amazon Inspector must be enabled for the account in the assessed region.",
+    capabilities=(
+        _aws(
+            "INSPECTOR.ACCOUNT_STATUS",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.inspector.status",
+            expectation=EvidenceExpectation.ALL_EQUAL,
+            expected_value="ENABLED",
+        ),
+    ),
+    tools=("aws:inspector2:BatchGetAccountStatus",),
+    severity_guidance="Unscanned workloads keep known vulnerabilities with no signal.",
+    severity=RuleSeverity.MEDIUM,
+)
+
+_KMS_CMK_ROTATION = _account(
+    "KMS_CMK_ROTATION",
+    title="Customer managed keys rotate automatically",
+    description=(
+        "Every enabled symmetric customer managed KMS key must have automatic rotation enabled."
+    ),
+    capabilities=(
+        _aws(
+            "KMS.CUSTOMER_KEY_ROTATION",
+            ACCOUNT_RESOURCE_TYPE,
+            "attributes.kms.customer_key_count",
+            "attributes.kms.customer_keys_without_rotation_count",
+            expectation=EvidenceExpectation.AT_MOST,
+            expected_value="0",
+            expectation_paths=("attributes.kms.customer_keys_without_rotation_count",),
+        ),
+    ),
+    tools=("aws:kms:ListKeys", "aws:kms:DescribeKey", "aws:kms:GetKeyRotationStatus"),
+    severity_guidance="A key never rotated widens what one compromised key exposes.",
+    severity=RuleSeverity.MEDIUM,
+)
+
+# --------------------------------------------------------------------------------------
 # MANUAL
 # --------------------------------------------------------------------------------------
 
@@ -754,8 +1026,17 @@ MVP_CONTROL_CATALOG = GovernanceControlCatalog(
         _RDS_ACCESS_RESTRICTED,
         _RDS_ENCRYPTION_AT_REST,
         _RDS_LOG_EXPORTS,
+        _RDS_MULTI_AZ,
+        _RDS_BACKUP_RETENTION,
         _ALB_HTTPS_ONLY,
         _ALB_ACCESS_LOGGING,
+        _IAM_ROOT_MFA,
+        _IAM_ROOT_NO_ACCESS_KEYS,
+        _IAM_PASSWORD_POLICY,
+        _CLOUDTRAIL_ENABLED,
+        _GUARDDUTY_ENABLED,
+        _INSPECTOR_ENABLED,
+        _KMS_CMK_ROTATION,
         _ORGANIZATIONAL_CONTROL_MANUAL_REVIEW,
         _TECHNICAL_CONTROL_NOT_YET_SUPPORTED,
     ),

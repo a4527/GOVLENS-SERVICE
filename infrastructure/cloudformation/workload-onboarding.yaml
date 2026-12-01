@@ -160,6 +160,17 @@ Resources:
                   - elasticloadbalancing:DescribeLoadBalancers
                   - elasticloadbalancing:DescribeListeners
                   - elasticloadbalancing:DescribeLoadBalancerAttributes
+                  # Account-level technical controls (F-09). Read-only, no key material.
+                  - iam:GetAccountSummary
+                  - iam:GetAccountPasswordPolicy
+                  - cloudtrail:DescribeTrails
+                  - cloudtrail:GetTrailStatus
+                  - guardduty:ListDetectors
+                  - guardduty:GetDetector
+                  - inspector2:BatchGetAccountStatus
+                  - kms:ListKeys
+                  - kms:DescribeKey
+                  - kms:GetKeyRotationStatus
                 Resource: "*"
       Tags:
         - Key: Component

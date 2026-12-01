@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from typing import Protocol
 
 from apps.backend.policy import PolicyContext
+from packages.common.bedrock import converse as bedrock_converse
 from packages.contracts import (
     NO_SCORE,
     DecisionSource,
@@ -74,6 +75,9 @@ class BedrockStructuredEvaluator:
         self._evidence_references = _unique_non_empty_strings(
             evidence_references, "evidence_references"
         )
+        # 모델이 근거로 Terraform 주소(`aws_s3_bucket.media`, `data.aws_iam_policy_document.x`)를
+        # 적으면 그 블록을 선언한 파일 locator로 바꾸는 데 쓴다(F-10). IaC 문서가 아니면 비어 있다.
+        self._terraform_addresses = _terraform_addresses(self._resource_document)
         # 계측기는 `attempts=1`로 만들어 모델의 **날것** 계약 위반 빈도를 잰다. Runtime이 삼킨
         # 재시도를 측정에 섞으면 "얼마나 자주 어기는가"를 더는 알 수 없다.
         self._attempts = attempts
@@ -158,8 +162,10 @@ class BedrockStructuredEvaluator:
         """
         last: BedrockEvaluationError | None = None
         for _ in range(self._attempts):
-            response = self._client.converse(
-                modelId=model_profile.model_id,
+            response = bedrock_converse(
+                self._client,
+                model_id=model_profile.model_id,
+                max_tokens=1024,
                 system=[{"text": _SYSTEM_PROMPT}],
                 messages=[
                     {
@@ -173,7 +179,6 @@ class BedrockStructuredEvaluator:
                         ],
                     }
                 ],
-                inferenceConfig={"temperature": 0, "maxTokens": 1024},
             )
             try:
                 output = _response_object(response)
@@ -183,7 +188,11 @@ class BedrockStructuredEvaluator:
                     status,
                     _normalized_score(status),
                     _non_empty_string(output.get("rationale"), "rationale"),
-                    _response_evidence(output.get("evidence_references"), allowed_evidence),
+                    _response_evidence(
+                        output.get("evidence_references"),
+                        allowed_evidence,
+                        addresses=self._terraform_addresses,
+                    ),
                 )
             except BedrockEvaluationError as error:
                 # 사유를 남긴다. 남기지 않으면 EXECUTION_ERROR가 "왜"를 잃는다 — 라이브에서
@@ -445,11 +454,69 @@ def _terraform_prefixed(entry: object, allowed: tuple[str, ...]) -> object:
     return prefixed if _is_allowed(prefixed, allowed) else entry
 
 
-def _response_evidence(value: object, allowed: tuple[str, ...]) -> tuple[str, ...]:
+#: Terraform 블록 선언. `resource "type" "name"`과 `data "type" "name"`만 — 주소가 파일 하나로
+#: 정해지는 블록이다. 모듈·변수·출력은 근거 블록이 아니므로 바꾸지 않는다.
+_TERRAFORM_BLOCK = re.compile(r'^\s*(resource|data)\s+"([^"]+)"\s+"([^"]+)"', re.MULTILINE)
+
+
+def _terraform_addresses(document: object) -> dict[str, str]:
+    """Map each `resource`/`data` address in an IaC document to the one file declaring it.
+
+    같은 주소가 두 파일에 있으면(잘못된 저장소) 어느 파일인지 말할 수 없으므로 뺀다.
+    """
+    files = document.get("files") if isinstance(document, Mapping) else None
+    if not isinstance(files, list):
+        return {}
+    found: dict[str, str] = {}
+    duplicated: set[str] = set()
+    for entry in files:
+        if not isinstance(entry, Mapping):
+            continue
+        path, content = entry.get("path"), entry.get("content")
+        if not isinstance(path, str) or not isinstance(content, str):
+            continue
+        for kind, block_type, name in _TERRAFORM_BLOCK.findall(content):
+            address = f"{block_type}.{name}" if kind == "resource" else f"data.{block_type}.{name}"
+            if address in found and found[address] != path:
+                duplicated.add(address)
+            found[address] = path
+    return {address: path for address, path in found.items() if address not in duplicated}
+
+
+def _terraform_address_located(
+    entry: object, allowed: tuple[str, ...], addresses: Mapping[str, str]
+) -> object:
+    """`data.aws_iam_policy_document.x` → `terraform:policy.tf#data.aws_iam_policy_document.x`.
+
+    라이브(2026-11-30, V-16)에서 모델은 파일 대신 Terraform 주소를 근거로 적어 응답 전체가 거부됐고
+    S3 Rule 5칸이 `EXECUTION_ERROR`가 됐다. 주소는 스냅숏 안에서 그것을 선언한 파일 하나를 가리키므로
+    같은 근거의 다른 표기다 — `_terraform_prefixed`와 같은 성격의 보정이다. 결과는 그 파일 locator에
+    주소 anchor를 붙인 것이고, 아래 허용 목록 검사를 그대로 받는다. 스냅숏에 없는 주소는 바꾸지
+    않으므로 거부된다. 속성까지 적은 주소(`….json`, `…[0]`)는 블록 주소로 읽는다.
+    """
+    if not isinstance(entry, str) or not addresses or _is_allowed(entry, allowed):
+        return entry
+    reference = entry.strip().removeprefix("terraform:")
+    for address in sorted(addresses, key=len, reverse=True):
+        if reference == address or reference.startswith((f"{address}.", f"{address}[")):
+            return f"terraform:{addresses[address]}#{address}"
+    return entry
+
+
+def _response_evidence(
+    value: object, allowed: tuple[str, ...], *, addresses: Mapping[str, str] | None = None
+) -> tuple[str, ...]:
     if not isinstance(value, list):
         raise BedrockEvaluationError("evidence_references must be a list")
     evidence = _unique_non_empty_strings(
-        tuple(_terraform_prefixed(_unescaped(_evidence_entry(entry)), allowed) for entry in value),
+        tuple(
+            _terraform_address_located(
+                _terraform_prefixed(_unescaped(_evidence_entry(entry)), allowed),
+                allowed,
+                addresses or {},
+            )
+            for entry in value
+        ),
         "evidence_references",
     )
     outside = [reference for reference in evidence if not _is_allowed(reference, allowed)]

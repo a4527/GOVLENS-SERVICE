@@ -228,7 +228,7 @@ legacy Result/Finding은 provenance 없이 읽을 수 있으나 remediation 자�
 report projection이다.
 
 `EvidenceCapabilityBinding.expectation`은 **그 근거만으로 통제를 확정할 수 있을 때** 선언하는
-술어다(`ALL_TRUE`·`ALL_FALSE`·`NON_EMPTY`·`ALL_EQUAL`·`NONE_EQUAL`, AWS_ACTUAL 전용). 선언되면
+술어다(`ALL_TRUE`·`ALL_FALSE`·`NON_EMPTY`·`ALL_EQUAL`·`NONE_EQUAL`·`ALL_IN`·`NO_PUBLIC_INGRESS`·`AT_LEAST`·`AT_MOST`, AWS_ACTUAL 전용 — 목록의 기준은 `EvidenceExpectation`). `AT_LEAST`·`AT_MOST`는 숫자 `expected_value`를 하한·상한으로 비교하고 bool은 숫자로 보지 않는다. `NO_BROAD_POLICY_ALLOW`·`DENIES_INSECURE_TRANSPORT`는 버킷 정책 `{present, document}`를 읽으며, 사실로 정해지지 않는 모양(조건 붙은 와일드카드 Allow, 서비스 주체, 다른 형태의 전송 조건)에서는 **판정을 보류**한다 — 그 좌표만 모델이 판정한다. 확정된 위반이 하나라도 있으면 보류와 무관하게 `FAIL`이다. 선언되면
 Runtime이 모델을 부르지 않고 `document_paths`의 값으로 판정한다. `expectation_paths`는 그 술어가
 판정하는 경로이며 생략하면 `document_paths` 전체다 — capability는 식별자 경로
 (`volumes[].VolumeId`)를 함께 선언하는데 그것은 근거의 좌표이지 기준이 아니다.

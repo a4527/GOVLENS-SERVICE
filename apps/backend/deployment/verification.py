@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Protocol
 
+from agent.runtime.assume_role_account_resource_tool import ACCOUNT_RESOURCE_TYPE
 from apps.backend.assessment.models import Assessment
 from apps.backend.assessment.verification import (
     VerificationScopeError,
@@ -242,7 +243,13 @@ def _verification_context(
     rules: list[PolicyRule] = []
     seen: set[tuple[str, str]] = set()
     first: PolicyContext | None = None
-    for resource_type in (*resource_types, GOVERNANCE_ASSESSMENT_RESOURCE_TYPE):
+    # 계정 좌표는 governance 좌표처럼 배포 설정이 아니라 target이 만든다(F-09) — 설정의
+    # resource_types에 없어도 원 계획에 있을 수 있다.
+    derived_types = (ACCOUNT_RESOURCE_TYPE, GOVERNANCE_ASSESSMENT_RESOURCE_TYPE)
+    for resource_type in (
+        *(item for item in resource_types if item not in derived_types),
+        *derived_types,
+    ):
         try:
             context = resolver.resolve(
                 policy_profile_id=source.policy_profile_id,

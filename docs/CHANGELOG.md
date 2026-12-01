@@ -4,6 +4,16 @@
 
 ## 2026-12-01
 
+- ISMS-P 기준선에서 "지원 예정"이던 기술 통제 15개 중 10개를 자동 판정한다.
+  - RDS 다중 AZ와 백업 보존(7일 이상)을 판정한다. Aurora의 다중 AZ는 미판정이다.
+  - 계정 단위로 root MFA, root 액세스 키, 비밀번호 정책(8자 이상, 대·소문자·숫자·특수문자), CloudTrail, GuardDuty, Inspector, KMS 키 자동 교체를 판정한다.
+  - 모든 평가 대상이 계정 좌표 하나를 자동으로 갖는다. 아무것도 켜지 않은 계정은 "근거 부족"이 아니라 위반으로 나온다.
+  - 기존 고객은 onboarding 스택을 갱신해야 계정 항목이 판정된다(읽기 권한 10개 추가).
+  - 기준선 Profile은 v4가 됐다([ADR-0030](adr/ADR-0030-account-level-technical-controls.md)).
+- S3 버킷 정책 두 항목(누구나 허용 금지, HTTPS 강제)을 AI 대신 코드가 판정한다. 거부 문장만 있는 정책을 위반으로 보던 오판이 없어지고, 해석이 필요한 정책만 AI가 본다. AI가 근거로 Terraform 블록 이름을 적어 평가가 실행 오류로 끝나던 문제도 고쳤다.
+- 정책 질의응답이 Profile의 앞 40개 Rule만 보던 것을 고쳐, ISMS-P 기준선 전체를 근거로 답한다.
+- 역할별 모델을 다시 재고 바꿨다. 평가·대화·정책 추출은 Claude Haiku 5.5, 조치 코드 생성은 Claude Sonnet 5.5다. 측정 정확도는 크게 올랐다(평가 채점 41% → 94%). 대신 응답이 2–3배 느리다([측정 기록 §7](evaluations/data/model-reselection-20261201.md#7-재측정과-배정-f-09f-10-반영-뒤-2026-12-01)).
+- 역할별 모델을 런타임 경로로 다시 잴 수 있는 비교 도구 네 개(`scripts/compare_*_models.py`)를 추가하고 첫 측정을 기록했다. 모델 배정은 평가 규칙 점검(F-10) 뒤로 미뤘다([측정 기록](evaluations/data/model-reselection-20261201.md)).
 - 자연어 진입점(Parent Orchestrator)도 LangGraph 없이 일반 Python으로 두고 LangGraph Layer를 없앴다. 런타임은 표준 라이브러리와 boto3만 쓰고, Foundation 배포에서 Layer 빌드·업로드·승인 단계와 파라미터 두 개가 빠졌다([DEC-0035](DECISIONS.md#dec-0035)).
 - 쓰지 않는 파일을 정리했다. 데모 영상 VOD 스택, 두 번째 배포 런북(CloudTrail 감사 확인은 [RUNBOOK §4.3](RUNBOOK.md#43-artifact-감사-확인-선택)으로), 빈 scaffold 디렉터리, 고객 저장소의 빈 `multiresource.tf`를 지우고 `.env.example`·README를 실제 사용 값에 맞췄다. 관측 route는 남기고 미연결(404)임을 문서에 적었다.
 

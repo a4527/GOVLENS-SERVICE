@@ -26,6 +26,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from agent.runtime.assume_role_account_resource_tool import ACCOUNT_RESOURCE_TYPE
 from agent.runtime.github_tool import (
     require_git_branch_name,
     require_github_repository_full_name,
@@ -106,12 +107,34 @@ class M1AssessmentTarget:
         }
         if len(coordinates) != len(self.resources):
             raise ValueError("approved resources must be unique")
+        if any(resource.resource_type == ACCOUNT_RESOURCE_TYPE for resource in self.resources):
+            # 계정 좌표는 `aws_account_id`에서 만든다. 설정에도 적을 수 있으면 "어느 계정을
+            # 읽는가"에 답이 둘이 되고, 다른 계정 ID를 적으면 Role 밖의 계정을 가리킨다.
+            raise ValueError(f"{ACCOUNT_RESOURCE_TYPE} is derived from aws_account_id")
+
+    @property
+    def account_resource(self) -> M1AssessmentResource:
+        """The account-level coordinate every target carries (F-09).
+
+        계정 단위 기술 통제(root MFA, CloudTrail, GuardDuty…)는 리소스가 아니라 계정의 사실이다.
+        배포 설정에 리소스로 적게 하면 빠뜨린 target에서 그 Rule들이 좌표 없이 조용히 사라진다 —
+        trail이 없는 계정이 "평가할 것이 없음"으로 보인다. 그래서 모든 target이 자기 계정 좌표
+        하나를 갖는다. Profile에 계정 Rule이 없으면 계획에서 빠질 뿐이다.
+        """
+        return M1AssessmentResource(
+            resource_type=ACCOUNT_RESOURCE_TYPE, resource_id=self.aws_account_id
+        )
+
+    @property
+    def assessed_resources(self) -> tuple[M1AssessmentResource, ...]:
+        """The configured resources plus the account coordinate."""
+        return (*self.resources, self.account_resource)
 
     @property
     def resource_types(self) -> tuple[str, ...]:
         """The resource types this target needs read adapters for, without duplicates."""
         ordered: list[str] = []
-        for resource in self.resources:
+        for resource in self.assessed_resources:
             if resource.resource_type not in ordered:
                 ordered.append(resource.resource_type)
         return tuple(ordered)

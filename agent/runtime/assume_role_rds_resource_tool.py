@@ -32,10 +32,11 @@ RDS_INSTANCE_RESOURCE_TYPE = "AWS::RDS::DBInstance"
 
 _NOT_FOUND_CODES = frozenset({"DBInstanceNotFound", "DBInstanceNotFoundFault"})
 
-# The fields the four RDS Rules cite, and only those. `MasterUsername`, `Endpoint`, and tag
+# The fields the RDS Rules cite, and only those. `MasterUsername`, `Endpoint`, and tag
 # values are absent because they are not evidence and would move customer connection detail
-# into stored evidence; backup/MultiAZ/deletion-protection state is absent because no Rule
-# here asks about it and an evaluator should not be given state to weigh that no Rule cites.
+# into stored evidence; deletion-protection state is absent because no Rule here asks about it
+# and an evaluator should not be given state to weigh that no Rule cites. `MultiAZ` and
+# `BackupRetentionPeriod` answer ISMS-P 2.12.1 and 2.9.3 (F-09).
 _DB_INSTANCE_FIELDS = (
     "DBInstanceIdentifier",
     "DBInstanceStatus",
@@ -45,7 +46,12 @@ _DB_INSTANCE_FIELDS = (
     "KmsKeyId",
     "IAMDatabaseAuthenticationEnabled",
     "EnabledCloudwatchLogsExports",
+    "MultiAZ",
+    "BackupRetentionPeriod",
 )
+#: Aurora의 가용성은 클러스터가 맡고, 인스턴스의 `MultiAZ`는 항상 false다. 그 값을 실으면
+#: 다중 AZ 클러스터가 FAIL로 판정된다 — 투영하지 않아 근거 부족으로 남긴다(2026-12-01 결정).
+_AURORA_ENGINE_PREFIX = "aurora"
 _SUBNET_GROUP_FIELDS = ("DBSubnetGroupName", "VpcId", "SubnetGroupStatus")
 _VPC_SECURITY_GROUP_FIELDS = ("VpcSecurityGroupId", "Status")
 _SECURITY_GROUP_FIELDS = ("GroupId", "GroupName", "VpcId", "IpPermissions")
@@ -178,8 +184,12 @@ class AssumeRoleRdsResourceTool(AwsResourceTool):
 def _attributes(
     instance: Mapping[str, object], security_groups: Mapping[str, Mapping[str, object]]
 ) -> dict[str, object]:
+    db_instance = projected(instance, _DB_INSTANCE_FIELDS)
+    engine = instance.get("Engine")
+    if isinstance(engine, str) and engine.startswith(_AURORA_ENGINE_PREFIX):
+        db_instance.pop("MultiAZ", None)
     return {
-        "db_instance": projected(instance, _DB_INSTANCE_FIELDS),
+        "db_instance": db_instance,
         "db_subnet_group": projected(instance.get("DBSubnetGroup"), _SUBNET_GROUP_FIELDS),
         "vpc_security_groups": _attached_security_groups(instance, security_groups),
     }

@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agent.runtime import (
+    ACCOUNT_RESOURCE_TYPE,
     ACTUAL_READ_RESOURCE_TYPES,
     ALB_RESOURCE_TYPE,
     EC2_INSTANCE_RESOURCE_TYPE,
@@ -54,6 +55,9 @@ _ACTUAL_RESOURCE_SCOPES: dict[str, _ActualResourceScope] = {
     ),
     ALB_RESOURCE_TYPE: _ActualResourceScope(
         label="ALB", evidence_prefix="aws:elasticloadbalancing:"
+    ),
+    ACCOUNT_RESOURCE_TYPE: _ActualResourceScope(
+        label="account", evidence_prefix="aws:account:security-posture/"
     ),
 }
 

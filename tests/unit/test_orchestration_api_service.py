@@ -2,7 +2,7 @@
 
 import unittest
 
-from apps.backend.api.orchestration import OrchestrationApiService
+from apps.backend.api.orchestration import OrchestrationApiService, _render_rules
 from apps.backend.auth import Principal, Role
 from packages.contracts import (
     AssessmentPhase,
@@ -189,3 +189,95 @@ class OrchestrationApiServiceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PolicyContextBudgetTest(unittest.TestCase):
+    """F-10: the context is cut by a character budget, not by "the first 40 rules"."""
+
+    def _profile(self, count: int) -> tuple[PolicyProfile, list[PolicyRule]]:
+        rules = [_rule(f"R-{index:03d}") for index in range(count)]
+        profile = PolicyProfile(
+            policy_profile_id="profile-large",
+            version="v1",
+            rule_references=tuple(
+                PolicyRuleReference(rule_id=rule.rule_id, version=rule.version) for rule in rules
+            ),
+        )
+        return profile, rules
+
+    def test_rules_past_the_fortieth_reach_the_router(self) -> None:
+        profile, rules = self._profile(116)
+
+        class Catalog:
+            def __init__(self, _customer_id: str) -> None:
+                pass
+
+            def get_profile(self, policy_profile_id, version=None):
+                return profile
+
+            def get_rule(self, rule_id, version):
+                return next(rule for rule in rules if rule.rule_id == rule_id)
+
+        router = Router(_policy_qa())
+        service = OrchestrationApiService(
+            router=router, model_profile=PROFILE, catalog_factory=Catalog
+        )
+        service.orchestrate(
+            principal(),
+            OrchestrationRequest(message="backup?", policy_profile_id="profile-large"),
+        )
+        context = router.contexts[0]
+        self.assertIn("R-115", context)
+        self.assertNotIn("left out", context)
+
+    def test_the_isms_p_baseline_fits_whole(self) -> None:
+        from pathlib import Path
+
+        from apps.backend.policy.registry import load_rule_registry
+
+        registry = load_rule_registry(
+            Path(__file__).resolve().parents[2] / "fixtures/baselines/isms-p-2023"
+        )
+        profile = registry.profiles[0]
+        by_key = {(rule.rule_id, rule.version): rule for rule in registry.rules}
+        rules = [by_key[(ref.rule_id, ref.version)] for ref in profile.rule_references]
+        context = _render_rules(profile, rules)
+        for rule in rules:
+            self.assertIn(f"rule_id: {rule.rule_id} ", context)
+
+    def test_an_oversized_profile_keeps_the_rules_the_message_names(self) -> None:
+        profile, rules = self._profile(50)
+        rules[47] = PolicyRule(
+            rule_id="R-047",
+            version="v1",
+            title="Database backups are retained",
+            severity=RuleSeverity.HIGH,
+            applicable_phases=(AssessmentPhase.INITIAL,),
+            resource_types=("AWS::RDS::DBInstance",),
+            source_references=(_source_reference(),),
+        )
+        budget = len(_render_rules(profile, rules[:10]))
+        context = _render_rules(
+            profile, rules, message="How long must database backups be kept?", max_chars=budget
+        )
+        self.assertIn("R-047", context)
+        self.assertIn("were left out", context)
+        # Kept rules stay in Profile order.
+        self.assertLess(context.index("R-000"), context.index("R-047"))
+
+    def test_korean_particles_still_match_the_rule_text(self) -> None:
+        profile, rules = self._profile(30)
+        rules[25] = PolicyRule(
+            rule_id="R-025",
+            version="v1",
+            title="ISMS-P 2.9.3 백업 및 복구관리",
+            severity=RuleSeverity.HIGH,
+            applicable_phases=(AssessmentPhase.INITIAL,),
+            resource_types=("AWS::RDS::DBInstance",),
+            source_references=(_source_reference(),),
+        )
+        budget = len(_render_rules(profile, rules[:5]))
+        context = _render_rules(
+            profile, rules, message="백업은 얼마나 보관해야 해?", max_chars=budget
+        )
+        self.assertIn("R-025", context)

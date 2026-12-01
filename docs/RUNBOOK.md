@@ -112,7 +112,7 @@ bootstrap은 첫 신뢰 경계를 만드는 단계라서 GitHub Actions가 아�
 | `OWNER_TAG` | `platform-deploy` | `Owner` 태그 값. 비어 있으면 거부된다 |
 | `OIDC_SUBJECT_PREFIX` | `platform-deploy` | bootstrap의 `GitHubOidcSubjectPrefix`와 같은 값. 다르면 job이 AWS 자격 증명 전에 멈춘다 |
 | `ASSESSMENT_MODE` | `platform-deploy` | 첫 배포는 `fixture`. 없거나 모르는 값이면 거부된다 |
-| `POLICY_AUTHORING_MODEL_PROFILE_JSON` | `platform-deploy` | 승인된 `POLICY_AUTHORING` Model Profile JSON. 없으면 정책 후보 추출이 설정 단계에서 멈춘다 |
+| `POLICY_AUTHORING_MODEL_PROFILE_JSON` | `platform-deploy` | 승인된 `POLICY_AUTHORING` Model Profile JSON — [`fixtures/m1/policy_authoring_model_profile.json`](../fixtures/m1/policy_authoring_model_profile.json)의 내용 그대로(foundation IAM이 그 모델만 허용한다). 없으면 정책 후보 추출이 설정 단계에서 멈춘다 |
 | `FRONTEND_CALLBACK_URL`, `FRONTEND_LOGOUT_URL` | `platform-deploy` | 배포한 SPA의 정확한 HTTPS URL. 없으면 Cognito가 `http://localhost:5173`을 쓴다([§8.3](#83-콘솔-호스팅)) |
 | `FRONTEND_SPA_BUCKET_NAME`, `FRONTEND_DISTRIBUTION_ID` | `platform-deploy` | 콘솔을 호스팅할 때만, 둘 다 함께([§8.3](#83-콘솔-호스팅)) |
 
@@ -287,8 +287,9 @@ aws cloudformation deploy --stack-name <project>-<environment>-workload-onboardi
 | EC2 | `ec2:DescribeInstances`, `DescribeVolumes`, `DescribeSecurityGroups`, `DescribeSubnets` |
 | RDS | `rds:DescribeDBInstances`, 연결된 VPC 보안 그룹 ingress용 `ec2:DescribeSecurityGroups` |
 | ALB | `elasticloadbalancing:DescribeLoadBalancers`, `DescribeListeners`, `DescribeLoadBalancerAttributes` |
+| 계정(F-09, 모든 대상) | `iam:GetAccountSummary`, `GetAccountPasswordPolicy`, `cloudtrail:DescribeTrails`, `GetTrailStatus`, `guardduty:ListDetectors`, `GetDetector`, `inspector2:BatchGetAccountStatus`, `kms:ListKeys`, `DescribeKey`, `GetKeyRotationStatus` |
 
-하나라도 빠지면 해당 좌표가 `INSUFFICIENT_EVIDENCE`가 된다. 거부된 읽기는 "설정 없음"이 아니라 읽기 실패다([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)).
+하나라도 빠지면 해당 좌표가 `INSUFFICIENT_EVIDENCE`가 된다. 계정 좌표(`AWS::Account::SecurityPosture`, `resource_id`는 계정 ID)는 배포 설정에 적지 않는다 — 모든 대상이 자기 계정 좌표를 자동으로 갖는다. 2026-12-01 이전에 만든 onboarding 스택은 계정 읽기 권한이 없으므로 스택을 갱신해야 그 Rule들이 판정된다(권한이 없으면 서비스 절 단위로 근거 부족). GuardDuty·Inspector·KMS는 플랫폼 Worker 리전의 사실이다. 거부된 읽기는 "설정 없음"이 아니라 읽기 실패다([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)).
 
 ### 6.5 workload 저장소 Environment와 초기화
 
