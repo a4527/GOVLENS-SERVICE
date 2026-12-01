@@ -25,7 +25,7 @@
 | `POST` | `/remediation-exceptions` | Admin이 만료 필수 고객 예외를 승인·등록 |
 | `POST` | `/deployments/{deploymentId}/approve` | 승인된 commit/plan으로 배포 승인 |
 | `POST` | `/deployments/{deploymentId}/reject` | 배포 거절 |
-| `GET` | `/deployments/{deploymentId}/observability` | Admin 전용 데모 실행 관측·비용 조회 |
+| `GET` | `/deployments/{deploymentId}/observability` | Admin 전용 데모 실행 관측·비용 조회. live source 미연결로 현재 404(O-05) |
 | `GET` | `/audit-events` | Admin 전용 감사 이력 조회 |
 | `POST` | `/orchestrate` | 자연어 메시지를 PolicyQA 답변 또는 워크플로 제안으로 라우팅 (ADR-0012). Parent는 제안·답변만 하고 Job을 만들지 않는다 |
 
@@ -38,7 +38,7 @@ route 없이 남아 있었다).
 
 ## Natural-language orchestration endpoint
 
-`POST /orchestrate`는 인증된 모든 사용자가 호출할 수 있다(`Action.ORCHESTRATE`, ADR-0012). LangGraph
+`POST /orchestrate`는 인증된 모든 사용자가 호출할 수 있다(`Action.ORCHESTRATE`, ADR-0012).
 Parent Orchestrator가 메시지를 분류해 다음 중 하나를 돌려준다. **Parent는 워크플로를 시작하지
 않는다** — Job 생성·scope 검증·승인은 각 endpoint가 JWT로 다시 검증한다.
 

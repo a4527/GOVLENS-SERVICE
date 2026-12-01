@@ -1,4 +1,4 @@
-"""Parent Orchestrator routing logic (ADR-0012), independent of the graph engine.
+"""Parent Orchestrator routing logic (ADR-0012).
 
 The Parent reads one natural-language request and, within the customer boundary,
 either answers a Policy Q&A directly or proposes a workflow intent with candidate
@@ -8,9 +8,8 @@ explicit user confirmation before any workflow starts.
 
 This module is the deterministic, testable core: it calls one injected Bedrock
 Converse client, constrains the model to a small structured output, and reconstructs a
-validated ``OrchestrationDecision``. The LangGraph wiring in ``agent/graphs`` composes
-this core into a graph; keeping the routing logic here means it is testable without the
-graph engine and the engine stays a thin orchestration shell.
+validated ``OrchestrationDecision``. ``POST /orchestrate`` calls it directly; there is no
+graph framework around it (DEC-0035).
 """
 
 from __future__ import annotations

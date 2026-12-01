@@ -2,6 +2,11 @@
 
 사용자에게 의미 있는 제품 요구사항과 프로젝트 문서·구조의 변경을 날짜별로 기록한다.
 
+## 2026-12-01
+
+- 자연어 진입점(Parent Orchestrator)도 LangGraph 없이 일반 Python으로 두고 LangGraph Layer를 없앴다. 런타임은 표준 라이브러리와 boto3만 쓰고, Foundation 배포에서 Layer 빌드·업로드·승인 단계와 파라미터 두 개가 빠졌다([DEC-0035](DECISIONS.md#dec-0035)).
+- 쓰지 않는 파일을 정리했다. 데모 영상 VOD 스택, 두 번째 배포 런북(CloudTrail 감사 확인은 [RUNBOOK §4.3](RUNBOOK.md#43-artifact-감사-확인-선택)으로), 빈 scaffold 디렉터리, 고객 저장소의 빈 `multiresource.tf`를 지우고 `.env.example`·README를 실제 사용 값에 맞췄다. 관측 route는 남기고 미연결(404)임을 문서에 적었다.
+
 ## 2026-11-30
 
 - 고객 read Role의 External ID를 없앴다. 플랫폼이 고객 자기 계정에 설치되고 설정된 Role ARN만 assume하므로 External ID가 막는 위험이 없다. onboarding에서 계정 간 비밀값 전달과 저장소별 Secret이 사라지고, 대상 설정에서 `aws_external_id_secret_id`가 빠졌다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)). 배포 경로·런타임 보안 그림도 맞췄다.

@@ -51,7 +51,7 @@
 <path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
 </g>
 <text x="430" y="198.0" font-size="13.5" font-weight="700" fill="#1F2937" text-anchor="middle">Parent Router</text>
-<text x="430" y="214.5" font-size="12.0" font-weight="400" fill="#4B5563" text-anchor="middle">LangGraph</text>
+<text x="430" y="214.5" font-size="12.0" font-weight="400" fill="#4B5563" text-anchor="middle">plain Python</text>
 <text x="430" y="231.0" font-size="12.0" font-weight="400" fill="#4B5563" text-anchor="middle">Q&amp;A · proposal</text>
 <rect x="402.0" y="372.0" width="56" height="56" rx="8.96" fill="#ED7100"/>
 <g transform="translate(402.0,372.0) scale(0.56)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">

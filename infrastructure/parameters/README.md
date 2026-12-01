@@ -1,8 +1,9 @@
-# M0 foundation parameters
+# Platform foundation parameters
 
 `infrastructure/cloudformation/platform-foundation.yaml` accepts deployment-specific values. Do not
 commit customer names, AWS account identifiers, credentials, approved scope maps, or other
-sensitive deployment values.
+sensitive deployment values. The deployment procedure and where each value comes from are in
+[RUNBOOK](../../docs/RUNBOOK.md) §4 and §7; this file is the parameter reference only.
 
 ## Parameters
 
@@ -14,6 +15,16 @@ sensitive deployment values.
 | `LambdaCodeS3Key` | At least 1 character | Commit-qualified object key for the packaged Lambda ZIP |
 | `LambdaCodeS3ObjectVersion` | At least 1 character | Exact S3 Version ID returned by the approved conditional ZIP upload and pinned by every Lambda function |
 | `AssessmentScopeJson` | JSON string; defaults to `{}` and is hidden with `NoEcho` | Fail-closed customer repository/profile selector map supplied by the approved deployment workflow |
+| `AssessmentRuntimeJson` | JSON string, `NoEcho`; empty keeps `fixture` mode | Approved customer/repository targets for `live` assessment |
+| `AssessmentSecretArns` | Comma-separated Secrets Manager ARNs, `NoEcho`; empty in `fixture` mode | Secrets the Workers may read (GitHub App credentials) |
+| `AssessmentReadRoleArns` | Comma-separated IAM role ARNs, `NoEcho`; empty in `fixture` mode | Workload read Roles the Worker Role may assume |
+| `DeploymentRuntimeJson` | JSON string, `NoEcho`; empty leaves `TERRAFORM_PATCH` fail-closed | Approved deployment targets |
+| `DeploymentGitHubSecretArns` | Comma-separated Secrets Manager ARNs, `NoEcho`; all-or-none with `DeploymentRuntimeJson` | GitHub credentials for the approved deployment targets |
+| `PolicyAuthoringModelProfileJson` | JSON string; empty disables authoring Bedrock access | Approved `POLICY_AUTHORING` Model Profile |
+| `FrontendCallbackUrl`, `FrontendLogoutUrl` | Exact HTTPS URL or localhost; default `http://localhost:5173` | Cognito Hosted UI callback and logout |
+| `FrontendSpaBucketName`, `FrontendDistributionId` | Both or neither; empty disables console hosting | Private SPA bucket and CloudFront distribution |
+| `FrontendDeploymentEnvironment` | GitHub Environment name; default `platform-deploy` | Environment trusted by the frontend deployment role |
+| `GitHubOidcSubjectPrefix` | `repo:` prefix, 12-220 chars | GitHub OIDC subject prefix trusted for deployment (immutable-ID form, see RUNBOOK §2) |
 
 The `ProjectName` and `Environment` maxima keep the longest derived bucket name within S3's
 63-character limit. The stack uses the account ID pseudo-parameter to reduce global namespace

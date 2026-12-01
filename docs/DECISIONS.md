@@ -19,7 +19,7 @@
 | `DEC-0009` | M0 contract fixtures and deployment binding | Accepted | [ADR-0009](adr/ADR-0009-m0-contract-fixtures.md) | — |
 | `DEC-0010` | M0 platform foundation and Job ownership | Accepted | [ADR-0010](adr/ADR-0010-m0-platform-foundation.md) | — |
 | `DEC-0011` | IaC·Actual 상태·Drift 평가 관점 분리 | Accepted | [ADR-0011](adr/ADR-0011-iac-actual-drift-assessment.md) | — |
-| `DEC-0012` | Natural-language orchestration and role-specific model profiles | Accepted | [ADR-0012](adr/ADR-0012-natural-language-orchestration-and-model-profiles.md) | — |
+| `DEC-0012` | Natural-language orchestration and role-specific model profiles | Partially Superseded | [ADR-0012](adr/ADR-0012-natural-language-orchestration-and-model-profiles.md) | "LangGraph Subgraph/Parent" 실행 엔진 표현 → DEC-0029(Worker), DEC-0035(Parent) |
 | `DEC-0013` | SQS-resumable Worker execution | Accepted | [ADR-0013](adr/ADR-0013-sqs-resumable-worker-execution.md) | — |
 | `DEC-0014` | Artifact access audit and tenant runtime isolation | Accepted | [ADR-0014](adr/ADR-0014-artifact-audit-and-tenant-isolation.md) | — |
 | `DEC-0015` | Customer policy ingestion and approval boundary | Accepted | [ADR-0015](adr/ADR-0015-customer-policy-ingestion.md) | — |
@@ -53,7 +53,7 @@
 <a id="dec-0029"></a>
 ### DEC-0029 · Worker는 LangGraph 없이 일반 Python으로 유지한다
 
-- 결정일: 2026-11-23 · 상태: Accepted · 대체: DEC-0005(ADR-0005)의 "Worker = LangGraph subgraph" 부분 · 검토: [제안서](proposals/LANGGRAPH-REMEDIATION-WORKER.md)
+- 결정일: 2026-11-23 · 상태: Partially Superseded("LangGraph는 Parent에만 쓴다" → DEC-0035) · 대체: DEC-0005(ADR-0005)의 "Worker = LangGraph subgraph" 부분 · 검토: [제안서](proposals/LANGGRAPH-REMEDIATION-WORKER.md)
 - 결정·이유: LangGraph는 자연어 진입점인 Parent Orchestrator에만 쓴다. Assessment·Remediation·Deployment Worker는 SQS + DynamoDB checkpoint의 일반 Python(ADR-0013)으로 둔다. Remediation의 생성·검증·재요청 반복은 이미 코드에 있고 검증 단계를 늘릴 계획이 없어, 옮겨도 동작 이득 없이 의존성·Layer 크기만 늘기 때문이다.
 
 <a id="dec-0030"></a>
@@ -73,6 +73,12 @@
 
 - 결정일: 2026-11-30 · 상태: Accepted
 - 결정·이유: Admin이 사용자마다 Profile을 지정해 Cognito `profile` 속성에 두던 기능(`POST /admin/users/profile`)을 없앤다. 서버는 평가 요청 때 그 지정을 확인하지 않아 화면 필터일 뿐이었고, PRD·ADR-0023의 "평가마다 게시된 Profile을 고른다"에 없는 팀 기간 데모 기능이면서 관리 화면·token·재로그인 흐름의 복잡도와 사용자가 자기 속성을 고칠 수 있는 표면을 만들었다. `Admin`·`User` 역할은 승인 경계 때문에 유지하고, `User`도 `GET /policy-profiles`로 게시된 Profile을 조회해 고른다. 같은 변경에서 앱 클라이언트 쓰기 속성을 `email`로 좁히고(`custom:customer_id` 보호) 자가 가입을 끈다. 고객사마다 자기 계정에 설치하므로 사용자는 한 고객사의 직원이고, 운영은 당분간 Admin 계정만 둔다.
+
+<a id="dec-0035"></a>
+### DEC-0035 · Parent Orchestrator도 LangGraph 없이 일반 Python으로 두고 LangGraph Layer를 없앤다
+
+- 결정일: 2026-12-01 · 상태: Accepted · 대체: DEC-0029의 "LangGraph는 Parent에만 쓴다", DEC-0012(ADR-0012)의 LangGraph 실행 엔진 표현
+- 결정·이유: `POST /orchestrate`는 `ParentOrchestrator`를 직접 호출하고, LangGraph `StateGraph` 래퍼(`agent/graphs/parent_graph.py`)는 테스트만 import했다. 그런데도 LangGraph Layer가 Lambda 4개에 붙어 배포마다 빌드·업로드·승인 대상이 됐다. 노드 둘짜리 분기라 그래프 엔진의 이득이 없어 래퍼·Layer·빌드 스크립트·Foundation 파라미터를 지운다. 자연어 진입점이 Job을 만들지 않고 제안만 한다는 ADR-0012의 경계와 역할별 Model Profile은 그대로다. 런타임 의존성은 표준 라이브러리와 Lambda가 제공하는 boto3뿐이다.
 
 ## 기록·변경 규칙
 

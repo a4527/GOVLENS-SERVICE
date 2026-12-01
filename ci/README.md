@@ -1,3 +1,3 @@
 # CI
 
-Terraform validation and shared PR-gate scripts. GitHub Actions only; Issue templates are not used.
+- `terraform/`: plan/apply workflow templates that the customer installs in their Terraform repository, and the canonical plan hash script they run ([README](terraform/README.md), ADR-0019).

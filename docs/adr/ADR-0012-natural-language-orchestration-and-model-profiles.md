@@ -1,5 +1,7 @@
 # ADR-0012: Natural-language orchestration and role-specific model profiles
 
+> **2026-12-01 일부 대체:** 아래의 "LangGraph Subgraph"·"LangGraph Parent" 실행 엔진 표현은 [DEC-0029](../DECISIONS.md#dec-0029)(Worker)와 [DEC-0035](../DECISIONS.md#dec-0035)(Parent)로 대체됐다. 명시적 요청은 Domain API가 Job을 만들어 일반 Python Worker로 보내고, Parent는 LangGraph 없이 Bedrock을 직접 호출한다. 자연어 진입점이 제안만 하고 Job·권한을 결정하지 않는다는 경계와 역할별 Model Profile은 유효하다.
+
 ## Context
 
 Users can start a known action through an explicit UI/API control or express an intent in

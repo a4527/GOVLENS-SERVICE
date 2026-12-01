@@ -380,25 +380,20 @@ def _isms_p_baseline_path() -> Path:
     return Path(__file__).parents[3] / "fixtures" / "baselines" / "isms-p-2023"
 
 
-def _orchestration_components() -> object | None:
-    """Wire POST /orchestrate to the LangGraph Parent Orchestrator (ADR-0012).
+def _orchestration_components() -> object:
+    """Wire POST /orchestrate to the Parent Orchestrator (ADR-0012, DEC-0035).
 
     The Parent classifies one natural-language message into a Policy Q&A answer or a
-    workflow proposal; it starts no work. LangGraph and its dependencies live in a Lambda
-    Layer, so the import is deferred to here and the whole route is disabled (returns
-    None) when the Layer is absent, rather than failing the module import for every route.
+    workflow proposal; it starts no work. It is plain Python over the Bedrock client, with no
+    graph framework or Lambda Layer.
     """
     try:
         import boto3
     except ImportError as error:  # pragma: no cover - boto3는 Lambda 런타임이 제공한다.
         raise RuntimeError("AWS Lambda boto3 runtime is required") from error
-    try:
-        from agent.agents.parent_orchestrator import ParentOrchestrator
-        from apps.backend.api.orchestration import OrchestrationApiService
-    except ImportError:
-        # LangGraph Layer not attached to this function; leave the route unavailable
-        # instead of breaking unrelated routes at import time.
-        return None
+    from agent.agents.parent_orchestrator import ParentOrchestrator
+    from apps.backend.api.orchestration import OrchestrationApiService
+
     profile = _parent_model_profile()
     client = boto3.client("bedrock-runtime", region_name=profile.region)
 
