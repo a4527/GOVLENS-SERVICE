@@ -9,6 +9,7 @@
 """
 
 import unittest
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from apps.backend.deployment.completion import (
@@ -192,6 +193,18 @@ class ApplyCompletionServiceTest(unittest.TestCase):
                 _service(job=_job(status=status)).record_completion(
                     deployment_id=DEPLOYMENT_ID, run_id=RUN_ID
                 )
+
+    def test_completion_cannot_skip_approval_or_replace_an_existing_run(self) -> None:
+        reservations = FakeReservations()
+        with self.assertRaisesRegex(ApplyCompletionError, "not applying"):
+            _service(
+                job=_job(status=JobStatus.WAITING_APPROVAL), reservations=reservations
+            ).record_completion(deployment_id=DEPLOYMENT_ID, run_id=RUN_ID)
+        job = replace(_job(), current_step=JobCurrentStep.POST_DEPLOY_VERIFICATION)
+        _service(job=job, reservations=reservations).record_completion(
+            deployment_id=DEPLOYMENT_ID, run_id=RUN_ID
+        )
+        self.assertEqual(reservations.calls, [])
 
     def test_a_missing_deployment_or_job_fails_closed(self) -> None:
         with self.assertRaises(ApplyCompletionError):

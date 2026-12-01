@@ -101,6 +101,10 @@ class ApplyCompletionService:
             # 거절되었거나 이미 끝난 배포의 run 완료는 재개 대상이 아니다. 되살리면 사람이
             # 끝낸 결정을 Event가 뒤집는다.
             raise ApplyCompletionError("deployment job is already terminal")
+        if job.current_step is JobCurrentStep.POST_DEPLOY_VERIFICATION:
+            return
+        if job.status is not JobStatus.RUNNING or job.current_step is not JobCurrentStep.APPLY:
+            raise ApplyCompletionError("deployment job is not applying")
         expected_revision = job.revision
         resumed = transition_job(
             job,
