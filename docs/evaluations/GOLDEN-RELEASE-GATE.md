@@ -6,7 +6,7 @@
 
 - `fixtures/m4/demo_policy_coverage.json` 검증 통과
 - protected customer sandbox에 현재 platform revision 배포
-- `assessment-nova-lite-m1-v3` 전체 Model Profile과 `m1-three-perspective-v1` rubric 사용
+- 승인 Assessment Model Profile(`fixtures/m1/assessment_model_profile.json`, 2026-12-01부터 `assessment-claude-haiku-5-5-v1`)과 `m1-three-perspective-v1` rubric 사용. 아래 예시의 `assessment-nova-lite-m1-v3`는 이전 Profile이며, 이 gate는 새 Profile로 다시 거쳐야 한다(F-08)
 - D demo apply 완료 및 Post-Deploy artifact set 고정
 - private evidence 보관 위치와 release reviewer 지정
 

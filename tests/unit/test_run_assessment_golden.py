@@ -87,7 +87,7 @@ class GoldenRunnerTest(unittest.TestCase):
             report = json.loads((Path(directory) / "report.json").read_text(encoding="utf-8"))
         self.assertEqual(code, 0)
         self.assertTrue(report["dry_run"])
-        self.assertEqual(report["model_profile_id"], "assessment-nova-lite-m1-v3")
+        self.assertEqual(report["model_profile_id"], "assessment-claude-haiku-5-5-v1")
 
 
 if __name__ == "__main__":  # pragma: no cover

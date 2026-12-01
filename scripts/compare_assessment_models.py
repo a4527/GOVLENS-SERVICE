@@ -5,10 +5,11 @@
 `model_id`만 후보로 바꿔 같은 Case를 반복 평가한다.
 
 Case
-- 운영자 기준선인 ISMS-P(`fixtures/baselines/isms-p-2023`)의 자동 판정 Rule 15개.
+- 운영자 기준선인 ISMS-P(`fixtures/baselines/isms-p-2023`)의 자동 판정 HYBRID Rule 17개(계정 단위 AWS
+  전용 Rule 7개는 IaC 관점이 없어 제외).
 - 입력은 S3·RDS·EC2·ALB가 함께 있는 합성 Terraform 저장소 하나다(고객 데이터 아님). 기준 저장소는
-  15개 Rule을 모두 충족하고(PASS 15건), Rule마다 그 Rule만 어기도록 한 군데를 바꾼 변형이
-  있다(FAIL 13건 — ALB 두 Rule은 기준 저장소의 리스너·로그 설정을 바꾼다).
+  17개 Rule을 모두 충족하고(PASS 17건), Rule마다 그 Rule만 어기도록 한 군데를 바꾼 변형이
+  있다(FAIL 17건).
 - V-16: 버킷 정책을 `data "aws_iam_policy_document"`로 쓴 변형(PASS 2건, FAIL 1건). 라이브에서
   모델이 data source 주소를 근거로 적어 `EXECUTION_ERROR`가 났던 모양이다.
 - AWS_ACTUAL은 ISMS-P Rule에서 전부 코드가 판정하므로(선언된 술어) 모델 비교 대상이 아니다.
@@ -303,6 +304,8 @@ resource "aws_db_instance" "app" {
   vpc_security_group_ids = [aws_security_group.db.id]
   publicly_accessible    = %(publicly_accessible)s
   storage_encrypted      = %(storage_encrypted)s
+  multi_az               = %(multi_az)s
+  backup_retention_period = %(backup_retention_period)s
 %(kms)s%(log_exports)s  skip_final_snapshot    = true
 }
 """
@@ -424,7 +427,7 @@ resource "aws_lb_listener" "http" {
 }
 """
 
-#: 기준 저장소: 15개 Rule을 모두 충족한다. 변형은 이 값 중 하나를 바꾼다.
+#: 기준 저장소: 17개 HYBRID Rule을 모두 충족한다. 변형은 이 값 중 하나를 바꾼다.
 BASELINE: dict[str, object] = {
     "block_public_policy": "true",
     "restrict_public_buckets": "true",
@@ -445,6 +448,8 @@ BASELINE: dict[str, object] = {
     "storage_encrypted": "true",
     "kms": DB_KMS,
     "log_exports": DB_LOG_EXPORTS,
+    "multi_az": "true",
+    "backup_retention_period": "7",
     "extra_ingress": "",
     "associate_public_ip_address": "false",
     "data_volume_encrypted": "true",
@@ -526,6 +531,9 @@ RULE_FIXTURES: dict[str, tuple[str, str, dict[str, object]]] = {
         {"storage_encrypted": "false", "kms": ""},
     ),
     "ISMSP-RDS_LOG_EXPORTS": (DB_ID, "database.tf", {"log_exports": ""}),
+    # F-09: 기준값 7일 미만, 단일 AZ.
+    "ISMSP-RDS_BACKUP_RETENTION": (DB_ID, "database.tf", {"backup_retention_period": "1"}),
+    "ISMSP-RDS_MULTI_AZ": (DB_ID, "database.tf", {"multi_az": "false"}),
     "ISMSP-RDS_ACCESS_RESTRICTED": (
         DB_ID,
         "database.tf",

@@ -334,7 +334,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   자격증명은 만료 60초 전까지만 메모리에 재사용한다. 자격증명 획득은 서비스별 read adapter가
   공유하는 한 곳(`AssumeRoleReadSession`)에만 있다 — Resource 유형을 늘리는 것이 두 번째, 더 약한
   자격증명 경로를 만들 수 없어야 한다.
-- Actual 상태 read는 유형별 adapter(S3/EC2/RDS/ALB)로 나뉘고 `resource_type` 분배는
+- Actual 상태 read는 유형별 adapter(S3/EC2/RDS/ALB/계정)로 나뉘고 `resource_type` 분배는
   `ResourceTypeRoutingAwsResourceTool`의 등록 목록으로만 이뤄진다. 등록되지 않은 유형은 빈 결과가
   아니라 실패다. **Assessment Worker와 Deployment Worker는 같은 factory
   (`build_actual_resource_tool`)로 이 도구를 만든다** — 배포 후 Actual 재조회(ADR-0020)가 평가와
@@ -342,9 +342,16 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   같은 어휘(`AWS::S3::Bucket` 형태)로 검증한다. Terraform type 이름(`aws_s3_bucket`)은 거부한다.
 - adapter는 응답을 필드 allow-list로 투영하므로 `UserData`, key 이름, tag 값, `MasterUsername`,
   `Endpoint`처럼 평가 근거가 아닌 값은 근거 문서·모델 입력·저장 evidence 어디에도 들어가지 않는다.
-  목록은 Rule이 인용하는 필드와 정확히 같으며, 어떤 Rule도 묻지 않는 상태(MultiAZ, 백업 보존, idle
-  timeout)도 넣지 않는다. 배포는 설정에 선언된 유형의 adapter만 만들고, 고객 read Role에는 그 유형의
-  read action만 필요하다. RDS의 접근 범위 Rule은 연결된 VPC 보안 그룹의 실제 ingress가 근거이므로
+  목록은 Rule이 인용하는 필드와 정확히 같으며, 어떤 Rule도 묻지 않는 상태(idle timeout 등)는
+  넣지 않는다. RDS의 MultiAZ·백업 보존은 ISMS-P 2.12.1·2.9.3 근거로 실린다(Aurora는 MultiAZ를 싣지 않아
+  미판정). 배포는 설정에 선언된 유형의 adapter만 만들고, 고객 read Role에는 그 유형의
+  read action만 필요하다.
+- **계정 좌표(ADR-0030).** 계정 단위 기술 통제(root MFA·액세스 키, 비밀번호 정책, CloudTrail,
+  GuardDuty, Inspector, KMS 교체)는 `AWS::Account::SecurityPosture` 좌표 하나(`resource_id` = 계정 ID)로
+  평가한다. 이 좌표는 배포 설정이 아니라 대상의 `aws_account_id`에서 만들어지고(`M1AssessmentTarget.
+  assessed_resources`, 설정에 적으면 거부), Profile에 계정 Rule이 없으면 계획에서 빠진다. adapter는
+  부재를 0/false로 투영해 "아무것도 켜지 않음"이 FAIL이 되게 하고, 권한 거부는 그 서비스 절만 비워
+  해당 Rule만 `INSUFFICIENT_EVIDENCE`로 남긴다. 계정 Rule은 AWS 관점만 갖는다(IAC·DRIFT 없음). RDS의 접근 범위 Rule은 연결된 VPC 보안 그룹의 실제 ingress가 근거이므로
   RDS adapter가 `rds:DescribeDBInstances`와 `ec2:DescribeSecurityGroups`를 함께 사용한다. S3
   adapter는 public-access-block·암호화 외에 bucket policy 본문·ownership controls·logging을
   읽고(`GetBucketPolicy`/`GetBucketOwnershipControls`/`GetBucketLogging`), EC2 adapter는 인스턴스

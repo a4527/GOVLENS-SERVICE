@@ -89,7 +89,7 @@ class MergedRemediationScopeTest(unittest.TestCase):
 
     def test_the_committed_baseline_scope_is_the_generated_one(self) -> None:
         scopes = json.loads((BASELINE / "remediation.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(scopes), 15)
+        self.assertEqual(len(scopes), 24)  # 15 inherited + 9 baseline-only MANUAL_ONLY (F-09)
         self.assertTrue(all(s["rule_id"].startswith("ISMSP-") for s in scopes))
 
 

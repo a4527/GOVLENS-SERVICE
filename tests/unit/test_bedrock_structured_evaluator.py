@@ -446,6 +446,66 @@ AUTHORED_RULE = PolicyRule(
 )
 
 
+class TerraformAddressEvidenceTest(unittest.TestCase):
+    """F-10 (V-16): a Terraform address is the file that declares it, written differently."""
+
+    FILES = [
+        {
+            "path": "storage.tf",
+            "content": 'resource "aws_s3_bucket" "media" {\n  bucket = "m"\n}\n',
+        },
+        {
+            "path": "policy.tf",
+            "content": 'data "aws_iam_policy_document" "media" {\n}\n'
+            'resource "aws_s3_bucket_policy" "media" {\n}\n',
+        },
+    ]
+
+    def _evaluate(self, references: list[str]):
+        client = Client(
+            response(
+                {
+                    "status": "PASS",
+                    "score": 100,
+                    "rationale": "ok",
+                    "evidence_references": references,
+                }
+            )
+        )
+        return BedrockStructuredEvaluator(
+            client=client,
+            perspective=EvaluationPerspective.IAC,
+            resource_document={"files": self.FILES},
+            evidence_references=("terraform:storage.tf", "terraform:policy.tf"),
+            attempts=1,
+        ).evaluate(
+            resource_id="bucket-public-001", rule=RULE, context=CONTEXT, model_profile=PROFILE
+        )
+
+    def test_an_address_in_the_snapshot_becomes_its_file_locator(self) -> None:
+        result = self._evaluate(
+            [
+                "data.aws_iam_policy_document.media.json",
+                "aws_s3_bucket.media",
+                "terraform:aws_s3_bucket_policy.media",
+            ]
+        )
+        self.assertEqual(
+            result.evidence_references,
+            (
+                "terraform:policy.tf#data.aws_iam_policy_document.media",
+                "terraform:storage.tf#aws_s3_bucket.media",
+                "terraform:policy.tf#aws_s3_bucket_policy.media",
+            ),
+        )
+
+    def test_an_address_or_key_the_snapshot_does_not_declare_is_still_refused(self) -> None:
+        for reference in ("aws_s3_bucket.other", "S3.BUCKET_POLICY_PRINCIPALS"):
+            with self.subTest(reference=reference):
+                with self.assertRaisesRegex(BedrockEvaluationError, "outside approved evidence"):
+                    self._evaluate([reference])
+
+
 class ApprovedRuleSemanticsTest(unittest.TestCase):
     """승인된 Rule의 실행 의미가 모델에 도달해야 정책 → Rule → Assessment가 연결된다."""
 

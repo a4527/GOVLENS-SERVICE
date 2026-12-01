@@ -9,10 +9,12 @@ import inspect
 import unittest
 
 from agent.runtime import (
+    ACCOUNT_RESOURCE_TYPE,
     ALB_RESOURCE_TYPE,
     EC2_INSTANCE_RESOURCE_TYPE,
     RDS_INSTANCE_RESOURCE_TYPE,
     S3_RESOURCE_TYPE,
+    AssumeRoleAccountResourceTool,
     AssumeRoleAlbResourceTool,
     AssumeRoleEc2ResourceTool,
     AssumeRoleRdsResourceTool,
@@ -52,6 +54,16 @@ _ADAPTERS = (
     (AssumeRoleEc2ResourceTool, "ec2_client_factory", EC2_INSTANCE_RESOURCE_TYPE),
     (AssumeRoleRdsResourceTool, "rds_client_factory", RDS_INSTANCE_RESOURCE_TYPE),
     (AssumeRoleAlbResourceTool, "elbv2_client_factory", ALB_RESOURCE_TYPE),
+    (AssumeRoleAccountResourceTool, "iam_client_factory", ACCOUNT_RESOURCE_TYPE),
+)
+
+#: 계정 adapter는 다섯 서비스를 읽는다(F-09).
+_ACCOUNT_FACTORIES = (
+    "iam_client_factory",
+    "cloudtrail_client_factory",
+    "guardduty_client_factory",
+    "inspector2_client_factory",
+    "kms_client_factory",
 )
 
 
@@ -71,6 +83,10 @@ def _tool(adapter, factory_name):
     factories = {factory_name: lambda credentials: RefusingClient()}
     if adapter is AssumeRoleRdsResourceTool:
         factories["ec2_client_factory"] = lambda credentials: RefusingClient()
+    if adapter is AssumeRoleAccountResourceTool:
+        factories.update(
+            {name: (lambda credentials: RefusingClient()) for name in _ACCOUNT_FACTORIES}
+        )
     return adapter(
         customer_id=CUSTOMER,
         aws_account_id=ACCOUNT,

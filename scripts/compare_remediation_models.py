@@ -2,7 +2,7 @@
 
 Worker가 쓰는 `BedrockPatchGenerator`(현재 prompt, 스냅숏 경계 검증, 빠진 블록 되묻기 1회)를 그대로
 쓰고 Profile의 `model_id`만 바꾼다. 입력은 `compare_assessment_models.py`의 합성 Terraform 저장소에서
-Rule 하나만 어긴 변형 16개(ISMS-P 자동 판정 Rule 15개 + data source 버킷 정책 1개)다.
+Rule 하나만 어긴 변형 18개(ISMS-P 자동 판정 HYBRID Rule 17개 + data source 버킷 정책 1개)다.
 
 생성된 patch를 코드로 확인한다(모델 판정을 쓰지 않는다).
 - accepted: 생성기가 patch를 받아들였는가(경계·블록 보존 게이트 통과)
@@ -200,6 +200,19 @@ def rds_log_exports(files: Mapping[str, str]) -> bool:
     )
 
 
+def rds_multi_az(files: Mapping[str, str]) -> bool:
+    return all(attr(body, "multi_az") == "true" for body in _db(files))
+
+
+def rds_backup_retention(files: Mapping[str, str]) -> bool:
+    """`RDS_MINIMUM_BACKUP_RETENTION_DAYS`(7) 이상. 값이 없으면 provider 기본값(1)이라 미달이다."""
+    for body in _db(files):
+        value = attr(body, "backup_retention_period")
+        if value is None or not value.isdigit() or int(value) < 7:
+            return False
+    return True
+
+
 def _ingress_open(security_group: str) -> bool:
     return any("0.0.0.0/0" in ingress for ingress in nested(security_group, "ingress"))
 
@@ -263,6 +276,8 @@ PREDICATES: dict[str, Callable[[Mapping[str, str]], bool]] = {
     "ISMSP-RDS_NOT_PUBLIC": rds_not_public,
     "ISMSP-RDS_ENCRYPTION_AT_REST": rds_encrypted,
     "ISMSP-RDS_LOG_EXPORTS": rds_log_exports,
+    "ISMSP-RDS_MULTI_AZ": rds_multi_az,
+    "ISMSP-RDS_BACKUP_RETENTION": rds_backup_retention,
     "ISMSP-RDS_ACCESS_RESTRICTED": rds_access_restricted,
     "ISMSP-EC2_NO_PUBLIC_IP": ec2_no_public_ip,
     "ISMSP-EC2_SG_INGRESS_RESTRICTED": ec2_sg_restricted,
@@ -287,6 +302,8 @@ RATIONALES: dict[str, str] = {
     "ISMSP-RDS_NOT_PUBLIC": "aws_db_instance.app sets publicly_accessible = true.",
     "ISMSP-RDS_ENCRYPTION_AT_REST": "aws_db_instance.app sets storage_encrypted = false.",
     "ISMSP-RDS_LOG_EXPORTS": "aws_db_instance.app declares no enabled_cloudwatch_logs_exports.",
+    "ISMSP-RDS_MULTI_AZ": "aws_db_instance.app sets multi_az = false.",
+    "ISMSP-RDS_BACKUP_RETENTION": "aws_db_instance.app keeps automated backups for 1 day.",
     "ISMSP-RDS_ACCESS_RESTRICTED": "The DB security group allows 3306 from 0.0.0.0/0.",
     "ISMSP-EC2_NO_PUBLIC_IP": "aws_instance.app sets associate_public_ip_address = true.",
     "ISMSP-EC2_SG_INGRESS_RESTRICTED": "The instance security group allows SSH (22) from "

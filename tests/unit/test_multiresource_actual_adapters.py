@@ -704,6 +704,8 @@ class ProjectedFieldBoundaryTest(unittest.TestCase):
                 "KmsKeyId",
                 "IAMDatabaseAuthenticationEnabled",
                 "EnabledCloudwatchLogsExports",
+                "MultiAZ",
+                "BackupRetentionPeriod",
             ),
         )
         self.assertEqual(
@@ -770,7 +772,7 @@ class SingleVocabularyTest(unittest.TestCase):
         self.assertEqual(SUPPORTED_ACTUAL_RESOURCE_TYPES, ACTUAL_READ_RESOURCE_TYPES)
         self.assertEqual(SUPPORTED_RESOURCE_TYPES, frozenset(ACTUAL_READ_RESOURCE_TYPES))
 
-    def test_the_registry_covers_the_four_expanded_types(self) -> None:
+    def test_the_registry_covers_the_four_expanded_types_and_the_account(self) -> None:
         self.assertEqual(
             ACTUAL_READ_RESOURCE_TYPES,
             (
@@ -778,6 +780,7 @@ class SingleVocabularyTest(unittest.TestCase):
                 EC2_INSTANCE_RESOURCE_TYPE,
                 RDS_INSTANCE_RESOURCE_TYPE,
                 ALB_RESOURCE_TYPE,
+                "AWS::Account::SecurityPosture",
             ),
         )
 
@@ -786,7 +789,7 @@ class SingleVocabularyTest(unittest.TestCase):
 
         self.assertEqual(
             [aws_service_for(resource_type) for resource_type in ACTUAL_READ_RESOURCE_TYPES],
-            ["s3", "ec2", "rds", "elbv2"],
+            ["s3", "ec2", "rds", "elbv2", "iam"],
         )
         with self.assertRaisesRegex(AwsResourceToolError, "no Actual read adapter exists"):
             aws_service_for("AWS::DynamoDB::Table")

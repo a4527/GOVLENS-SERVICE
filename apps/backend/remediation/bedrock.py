@@ -41,6 +41,7 @@ from apps.backend.remediation.terraform_change import (
     removed_resource_blocks,
     validate_terraform_changes,
 )
+from packages.common.bedrock import converse as bedrock_converse
 from packages.contracts import (
     ArtifactReference,
     ArtifactType,
@@ -177,8 +178,10 @@ class BedrockPatchGenerator:
         hint: Mapping[str, object] | None = None
         last: BedrockPatchError | None = None
         for _ in range(_PATCH_ATTEMPTS):
-            response = self._client.converse(
-                modelId=self._model_profile.model_id,
+            response = bedrock_converse(
+                self._client,
+                model_id=self._model_profile.model_id,
+                max_tokens=4096,
                 system=[{"text": _SYSTEM_PROMPT}],
                 messages=[
                     {
@@ -186,7 +189,6 @@ class BedrockPatchGenerator:
                         "content": [{"text": self._request_body(context, document, hint)}],
                     }
                 ],
-                inferenceConfig={"temperature": 0, "maxTokens": 4096},
             )
             changes = _response_changes(_response_object(response))
             # 경계 위반(절대 경로, `..`)은 snapshot 대조보다 먼저 그 이름으로 거부한다. 둘 다

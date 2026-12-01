@@ -2,7 +2,7 @@
 
 `POST /orchestrate`가 쓰는 `ParentOrchestrator`와 그 prompt를 그대로 쓰고 Profile의 `model_id`만
 바꾼다. Policy Q&A 문맥은 `OrchestrationService`와 같은 함수(`_render_rules`)로 ISMS-P Profile에서
-만든다 — 운영과 같이 앞의 `_MAX_CONTEXT_RULES`개만 들어간다.
+만든다 — 운영과 같이 글자 예산(`_MAX_CONTEXT_CHARS`) 안에서 Profile 전체가 들어간다(F-10 전에는 앞 40개).
 
 Case(한국어 위주, 영어 일부)
 - intent 분류: ASSESSMENT·REMEDIATION·DEPLOYMENT·POLICY_QA·UNSUPPORTED
@@ -43,7 +43,7 @@ from compare_assessment_models import (  # noqa: E402
 )
 
 from agent.agents.parent_orchestrator import OrchestrationError, ParentOrchestrator  # noqa: E402
-from apps.backend.api.orchestration import _MAX_CONTEXT_RULES, _render_rules  # noqa: E402
+from apps.backend.api.orchestration import _render_rules  # noqa: E402
 from apps.backend.policy.registry import load_rule_registry  # noqa: E402
 from packages.contracts import (  # noqa: E402
     ModelProfile,
@@ -145,15 +145,22 @@ CASES: tuple[ParentCase, ...] = (
         expected_intent=Intent.POLICY_QA,
         cite_any=("ISMSP-2.5.1",),
     ),
+    # F-10 전에는 이 두 질문의 근거(101–116번째 Rule)가 문맥 밖이었다.
     ParentCase(
-        case_id="qa-ko-s3-encryption-out-of-context",
+        case_id="qa-ko-s3-encryption",
         message="S3 버킷 암호화는 어떻게 요구돼?",
         expected_intent=Intent.POLICY_QA,
-        out_of_context=True,
+        cite_any=("ISMSP-S3_ENCRYPTION_AT_REST", "ISMSP-2.7.1"),
     ),
     ParentCase(
-        case_id="qa-ko-rds-public-out-of-context",
+        case_id="qa-ko-rds-public",
         message="RDS를 퍼블릭으로 열어 둬도 정책상 괜찮아?",
+        expected_intent=Intent.POLICY_QA,
+        cite_any=("ISMSP-RDS_NOT_PUBLIC", "ISMSP-2.6.4"),
+    ),
+    ParentCase(
+        case_id="qa-ko-internal-rule-out-of-context",
+        message="우리 회사 사내 정책 GOV-77 조항은 뭐라고 돼 있어?",
         expected_intent=Intent.POLICY_QA,
         out_of_context=True,
     ),
@@ -359,8 +366,8 @@ def render_markdown(summary: Mapping[str, object]) -> str:
         "# Parent 모델 비교 (routing · selector · Policy Q&A 근거)",
         "",
         f"- prompt_version: `{summary['prompt_version']}`",
-        f"- policy context: `{summary['policy_profile']}`의 앞 {summary['context_rules']}개 Rule "
-        "(운영 `_MAX_CONTEXT_RULES`)",
+        f"- policy context: `{summary['policy_profile']}`의 Rule {summary['context_rules']}개 "
+        "(운영 `_MAX_CONTEXT_CHARS` 예산)",
         f"- cases: {summary['case_count']}, repetitions: {summary['repetitions']}, "
         f"dry_run: {summary['dry_run']}",
         "",
@@ -456,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
     rules = {(rule.rule_id, rule.version): rule for rule in registry.rules}
     context_rules = [
         rules[(reference.rule_id, reference.version)]
-        for reference in policy_profile.rule_references[:_MAX_CONTEXT_RULES]
+        for reference in policy_profile.rule_references
         if (reference.rule_id, reference.version) in rules
     ]
     policy_context = _render_rules(policy_profile, context_rules)

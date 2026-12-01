@@ -4,8 +4,7 @@
 다르다. 이번에는 **런타임 어댑터와 현재 prompt를 그대로** 쓰고 Model Profile의 `model_id`만 바꿔
 네 역할(Assessment·Parent·Remediation·Policy Authoring)을 다시 쟀다.
 
-**모델 배정은 바꾸지 않았다.** 평가 규칙·지표가 F-09·F-10에서 바뀔 수 있어, 이 문서는 측정값과
-해석만 남긴다(사용자 결정, 2026-12-01). 합격선을 정하지 않는다.
+첫 측정(§1–§6) 뒤에는 모델 배정을 미뤘다. 평가 규칙·지표가 F-09·F-10에서 바뀔 수 있어서였다(사용자 결정, 2026-12-01). 같은 날 F-09·F-10 반영 뒤 같은 도구로 다시 쟀고, 그 결과로 배정했다(§7). 합격선은 정하지 않는다.
 
 ## 1. 조건
 
@@ -129,3 +128,96 @@ Rule 하나만 어긴 변형 16건. patch를 코드로 확인했다: 그 Rule �
   질문에서의 성능은 재지 않았다. Remediation 술어는 이 fixture 모양에 맞춘 정규식이다.
 - Case가 바뀌면 값도 바뀐다. F-09·F-10으로 Rule·판정 기준이 바뀐 뒤 같은 도구로 다시 재고 그때
   배정을 정한다.
+
+## 7. 재측정과 배정 (F-09·F-10 반영 뒤, 2026-12-01)
+
+### 조건
+
+조건은 §1과 같다. 바뀐 것은 다음과 같다.
+
+| 항목 | 변경 |
+| --- | --- |
+| 기준선 | `profile-isms-p-baseline@v4`(Rule 125). Assessment Case는 HYBRID Rule 17개 × 준수·위반 + data source 3건 = 37건이다. RDS 다중 AZ·백업 보존이 추가됐고, 계정 단위 7개는 IaC 관점이 없어 제외했다. |
+| Parent | Policy Q&A 문맥이 Profile 전체(글자 예산 안)다. Case는 16건이다. S3 암호화·RDS 공개 질문이 문맥 안 인용 Case가 됐고, 사내 정책 질문이 문맥 밖 Case로 추가됐다. |
+| Remediation | 변형 18건(+RDS 2) |
+| 평가기 | Terraform 주소를 근거로 적으면 파일 locator로 바꾼다(F-10 ②) |
+| 반복 | Assessment ×5, Parent ×5, Remediation ×3, Policy Authoring 12 chunk×2 |
+| 제외 | Sonnet 4.5. 이 계정에서 호출할 수 없다 |
+
+### Assessment (IAC, 37건×5)
+
+| 모델 | 정확도 | FN | FP | 계약 위반 | 반복 일치 | 기대 파일 인용 | p50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `amazon.nova-lite-v1:0` (이전) | 0.41 | 28 | 0 | 71 | 0.83 | 0.43 | 1,117 |
+| `amazon.nova-micro-v1:0` | 0.43 | 76 | 0 | 10 | 0.95 | 0.86 | 785 |
+| `us.amazon.nova-2-lite-v1:0` | 0.71 | 47 | 0 | 2 | 0.98 | 0.93 | 1,189 |
+| `qwen.qwen3-coder-next` | 0.87 | 11 | 4 | 9 | 0.97 | 0.97 | 1,377 |
+| `openai.gpt-oss-120b-1:0` (compat) | 0.89 | 3 | 4 | 0 | 0.96 | 0.97 | 2,790 |
+| `us.anthropic.claude-haiku-5-5` (compat) | **0.94** | 5 | 0 | 0 | 0.97 | 1.0 | 3,334 |
+
+Haiku 5.5가 항상 맞지는 않은 Case는 다섯이다.
+
+- 준수 3: ALB HTTPS, EBS 암호화, EC2 공인 IP
+- 위반 2: SG ingress, S3 로깅
+
+### Parent (16건×5)
+
+| 모델 | 완전 정답 | intent | selector | Q&A 인용 | 지어낸 Rule | 오류 | p50 ms | 입력 토큰 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `amazon.nova-lite-v1:0` (이전) | 0.54 | 0.90 | 0.60 | 0.32 | 0 | 8 | 1,667 | 21,859 |
+| `amazon.nova-micro-v1:0` | 0.69 | 0.81 | 0.80 | 0.80 | 0 | 0 | 1,609 | 21,859 |
+| `us.amazon.nova-2-lite-v1:0` | 0.63 | 0.79 | 0.85 | 0.68 | 0 | 17 | 2,403 | 14,190 |
+| `google.gemma-3-4b-it` | 0.31 | 0.63 | 1.0 | 0.0 | 0 | 30 | 929 | 323 |
+| `zai.glm-4.7-flash` | 0.41 | 0.56 | 1.0 | 0.52 | 0 | 35 | 1,286 | 16,058 |
+| `us.anthropic.claude-haiku-5-5` (compat) | **0.90** | 1.0 | 0.85 | 0.96 | 1 | 0 | 2,508 | 23,016 |
+
+- Profile 전체를 실으면서 입력 토큰이 §3의 약 3천에서 약 2만 2천으로 늘었다. 요청당 비용과 지연도 그만큼 는다.
+- Haiku 5.5는 문맥 밖 질문(`qa-ko-internal-rule-out-of-context`)에서 5회 중 1회 문맥에 없는 Rule ID를 적었다.
+
+### Remediation (18건×3, `terraform validate` 포함)
+
+| 모델 | 해결률 | 고침 | 회귀 | validate 실패 | 되묻기 | 변경 줄 | p50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `mistral.devstral-2-123b` | 0.91 | 54 | 0 | 5 | 0 | 3.5 | 5,842 |
+| `us.amazon.nova-2-lite-v1:0` | 0.94 | 51 | 0 | 0 | 3 | 3 | 1,787 |
+| `qwen.qwen3-coder-next` | 0.54 | 49 | 3 | 22 | 3 | 12 | 4,650 |
+| `us.anthropic.claude-haiku-5-5` (compat) | 0.96 | 52 | 0 | 0 | 3 | 2 | 3,515 |
+| `us.anthropic.claude-sonnet-5-5` (compat) | **0.98** | 53 | 0 | 0 | 0 | 3 | 3,145 |
+
+### Policy Authoring (ISMS-P 원문 12 chunk×2)
+
+| 모델 | chunk 성공 | 첫 시도 성공 | 분류 | 후보 수 일치 | p50 ms |
+| --- | ---: | ---: | --- | ---: | ---: |
+| `amazon.nova-lite-v1:0` | 0.71 | 14 | AUTOMATABLE 36, MANUAL 40 | 0.86 | 5,643 |
+| `qwen.qwen3-next-80b-a3b` | 1.0 | 24 | AUTOMATABLE 3, MANUAL 79, UNSUPPORTED 6 | 0.83 | 13,236 |
+| `us.amazon.nova-2-lite-v1:0` | 1.0 | 24 | MANUAL 26, UNSUPPORTED 1 | 0.83 | 1,601 |
+| `zai.glm-4.7` | 1.0 | 23 | AUTOMATABLE 8, MANUAL 118, UNSUPPORTED 14 | 1.0 | 10,311 |
+| `us.anthropic.claude-haiku-5-5` (compat) | 1.0 | 24 | AUTOMATABLE 3, MANUAL 137 | **1.0** | 10,878 |
+| `us.anthropic.claude-sonnet-5-5` (compat) | 1.0 | 24 | AUTOMATABLE 3, MANUAL 138 | 0.92 | 8,098 |
+
+### 배정
+
+| 역할 | 이전 | 배정 | 근거 |
+| --- | --- | --- | --- |
+| Assessment | Nova Lite | **Claude Haiku 5.5** | 정확도 1위, FP 0, 계약 위반 0 |
+| Parent | Nova Lite | **Claude Haiku 5.5** | 완전 정답 1위, 유일하게 오류 0 |
+| Remediation | Sonnet 4.5(호출 불가) | **Claude Sonnet 5.5** | 해결률 1위, 되묻기 0 |
+| Policy Authoring | 미설정(배포 Variable 없음) | **Claude Haiku 5.5** | 완주, 반복 간 후보 수 일치 1.0 |
+
+같은 변경에서 함께 바꾼 것은 다음과 같다.
+
+- 네 어댑터가 reasoning 모델 요청·응답 모양을 맞춘다(`packages/common/bedrock.py`).
+  - temperature를 빼고, maxTokens를 최소 4096으로 올리고, `reasoningContent` 블록을 버린다.
+  - Nova 같은 다른 모델의 요청은 그대로다.
+- Model Profile JSON을 바꿨다(`fixtures/m1/*_model_profile.json`, Policy Authoring은 새 파일).
+- IAM 모델 ARN을 바꿨다(`platform-foundation.yaml`: inference profile + us-east-1·us-east-2·us-west-2 foundation model).
+
+### 한계
+
+- 지연이 Nova Lite의 약 3배다.
+  - Assessment p50: 1.1초 → 3.3초
+  - Parent p50: 1.7초 → 2.5초
+- Bedrock 단가는 확인하지 않았다.
+- Golden release gate(V-07)는 이전 Assessment Profile `assessment-nova-lite-m1-v3`로 정의돼 있다. 새 Profile로 다시 거쳐야 한다.
+- 라이브 배포에서는 아직 확인하지 않았다. 다음 foundation 재배포 뒤 V-05 E2E에서 확인한다.
+- 입력이 합성 저장소 하나라는 §6의 한계는 그대로다.

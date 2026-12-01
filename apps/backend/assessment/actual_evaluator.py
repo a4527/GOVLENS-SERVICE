@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from apps.backend.assessment.actual import ActualEvidence, ActualEvidenceLoader
 from apps.backend.assessment.bedrock import BedrockConverseClient, BedrockStructuredEvaluator
 from apps.backend.assessment.deterministic import (
+    DeterministicAbstention,
     aws_bindings,
     decidable_bindings_for,
     decide,
@@ -123,13 +124,20 @@ class ActualBedrockEvaluator:
                 gap.control, gap.required, resource_type=self.resource_type
             )
             if bindings:
-                return result_from_verdict(
-                    decide(bindings, evidence.resource_document),
-                    resource_id=resource_id,
-                    rule=rule,
-                    evidence_references=evidence.evidence_references,
-                    model_profile=model_profile,
-                )
+                try:
+                    verdict = decide(bindings, evidence.resource_document)
+                except DeterministicAbstention:
+                    # 술어가 이 문서에 대해 확신할 수 없다고 말했다(조건이 붙은 와일드카드 Allow
+                    # 등). 그때만 아래 모델 경로로 간다 — 사실로 답이 정해지는 모양은 코드가 답한다.
+                    verdict = None
+                if verdict is not None:
+                    return result_from_verdict(
+                        verdict,
+                        resource_id=resource_id,
+                        rule=rule,
+                        evidence_references=evidence.evidence_references,
+                        model_profile=model_profile,
+                    )
         return BedrockStructuredEvaluator(
             client=self._client,
             perspective=evidence.perspective,

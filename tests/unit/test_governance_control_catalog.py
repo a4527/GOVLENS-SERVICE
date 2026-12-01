@@ -14,10 +14,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from agent.runtime import (
+    ACCOUNT_RESOURCE_TYPE,
     ALB_RESOURCE_TYPE,
     EC2_INSTANCE_RESOURCE_TYPE,
     RDS_INSTANCE_RESOURCE_TYPE,
     S3_RESOURCE_TYPE,
+    AssumeRoleAccountResourceTool,
     AssumeRoleAlbResourceTool,
     AssumeRoleEc2ResourceTool,
     AssumeRoleRdsResourceTool,
@@ -177,6 +179,8 @@ class FakeRds:
                     "KmsKeyId": "arn:aws:kms:k",
                     "IAMDatabaseAuthenticationEnabled": True,
                     "EnabledCloudwatchLogsExports": ["postgresql"],
+                    "MultiAZ": True,
+                    "BackupRetentionPeriod": 7,
                     "DBSubnetGroup": {
                         "DBSubnetGroupName": "demo-subnets",
                         "VpcId": "vpc-01",
@@ -226,6 +230,62 @@ class FakeElbV2:
         }
 
 
+class FakeIam:
+    def get_account_summary(self, **_kwargs: object) -> dict[str, object]:
+        return {"SummaryMap": {"AccountMFAEnabled": 1, "AccountAccessKeysPresent": 0}}
+
+    def get_account_password_policy(self, **_kwargs: object) -> dict[str, object]:
+        return {
+            "PasswordPolicy": {
+                "MinimumPasswordLength": 12,
+                "RequireUppercaseCharacters": True,
+                "RequireLowercaseCharacters": True,
+                "RequireNumbers": True,
+                "RequireSymbols": True,
+            }
+        }
+
+
+class FakeCloudTrail:
+    def describe_trails(self, **_kwargs: object) -> dict[str, object]:
+        return {
+            "trailList": [
+                {
+                    "TrailARN": "arn:aws:cloudtrail:us-east-1:123456789012:trail/org",
+                    "IsMultiRegionTrail": True,
+                    "LogFileValidationEnabled": True,
+                }
+            ]
+        }
+
+    def get_trail_status(self, **_kwargs: object) -> dict[str, object]:
+        return {"IsLogging": True}
+
+
+class FakeGuardDuty:
+    def list_detectors(self, **_kwargs: object) -> dict[str, object]:
+        return {"DetectorIds": ["det-1"]}
+
+    def get_detector(self, **_kwargs: object) -> dict[str, object]:
+        return {"Status": "ENABLED"}
+
+
+class FakeInspector2:
+    def batch_get_account_status(self, **_kwargs: object) -> dict[str, object]:
+        return {"accounts": [{"accountId": ACCOUNT, "state": {"status": "ENABLED"}}]}
+
+
+class FakeKms:
+    def list_keys(self, **_kwargs: object) -> dict[str, object]:
+        return {"Keys": [{"KeyId": "key-1"}]}
+
+    def describe_key(self, **_kwargs: object) -> dict[str, object]:
+        return {"KeyMetadata": {"KeyManager": "CUSTOMER", "KeyState": "Enabled"}}
+
+    def get_key_rotation_status(self, **_kwargs: object) -> dict[str, object]:
+        return {"KeyRotationEnabled": True}
+
+
 def _document(tool: object, resource_type: str, resource_id: str) -> dict[str, object]:
     loader = ActualEvidenceLoader(
         tool=tool,  # type: ignore[arg-type]
@@ -268,7 +328,19 @@ def projected_documents() -> dict[str, dict[str, object]]:
         sts=sts,
         elbv2_client_factory=lambda _credentials: FakeElbV2(),
     )
+    account = AssumeRoleAccountResourceTool(
+        customer_id=CUSTOMER,
+        aws_account_id=ACCOUNT,
+        role_arn=ROLE,
+        sts=sts,
+        iam_client_factory=lambda _credentials: FakeIam(),
+        cloudtrail_client_factory=lambda _credentials: FakeCloudTrail(),
+        guardduty_client_factory=lambda _credentials: FakeGuardDuty(),
+        inspector2_client_factory=lambda _credentials: FakeInspector2(),
+        kms_client_factory=lambda _credentials: FakeKms(),
+    )
     return {
+        ACCOUNT_RESOURCE_TYPE: _document(account, ACCOUNT_RESOURCE_TYPE, ACCOUNT),
         S3_RESOURCE_TYPE: _document(s3, S3_RESOURCE_TYPE, BUCKET),
         EC2_INSTANCE_RESOURCE_TYPE: _document(ec2, EC2_INSTANCE_RESOURCE_TYPE, INSTANCE_ID),
         RDS_INSTANCE_RESOURCE_TYPE: _document(rds, RDS_INSTANCE_RESOURCE_TYPE, DB_IDENTIFIER),
@@ -373,12 +445,16 @@ class CatalogScopeTest(unittest.TestCase):
                     self.assertTrue(required_aws, "baseline required evidence must include AWS")
 
     def test_s3_facts_are_decidable_and_s3_interpretations_are_not(self) -> None:
-        """ACL과 logging은 값 하나로 정해지는 사실이다. policy 본문의 범위와 TLS deny 문은 해석이다."""
+        """ACL과 logging은 값 하나로 정해지는 사실이다.
+
+        F-10(2026-12-01): policy 본문의 범위와 TLS deny 문도 대부분의 모양은 사실이라 코드가
+        판정한다. 해석이 필요한 모양은 술어가 보류해 모델에 넘긴다(`DeterministicAbstention`).
+        """
         expectations = {
             "S3_BUCKET_ACL_DISABLED": ("S3.OWNERSHIP_CONTROLS", True),
             "S3_SERVER_ACCESS_LOGGING": ("S3.SERVER_ACCESS_LOGGING", True),
-            "S3_BUCKET_POLICY_RESTRICTED": ("S3.BUCKET_POLICY_PRINCIPALS", False),
-            "S3_TLS_ONLY": ("S3.BUCKET_POLICY_TLS", False),
+            "S3_BUCKET_POLICY_RESTRICTED": ("S3.BUCKET_POLICY_PRINCIPALS", True),
+            "S3_TLS_ONLY": ("S3.BUCKET_POLICY_TLS", True),
         }
         for control_key, (capability_key, decidable) in expectations.items():
             with self.subTest(control=control_key):

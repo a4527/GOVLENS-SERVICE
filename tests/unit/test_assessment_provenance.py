@@ -341,7 +341,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
         plan_reader = StubPlanReader()
         repository = _m1_repository(_stored(phase="INITIAL"), plan_reader=plan_reader)
 
-        work = repository.get_resource_work(job_id="job-002", expected_revision=0)
+        work = repository.get_resource_works(job_id="job-002", expected_revision=0)[0]
 
         assert work is not None
         self.assertIsNone(work.planned_coordinates)
@@ -394,7 +394,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
     def test_legacy_record_without_a_phase_reads_as_initial(self) -> None:
         repository = _m1_repository(_stored())
 
-        work = repository.get_resource_work(job_id="job-002", expected_revision=0)
+        work = repository.get_resource_works(job_id="job-002", expected_revision=0)[0]
 
         assert work is not None
         self.assertIs(work.phase, AssessmentPhase.INITIAL)

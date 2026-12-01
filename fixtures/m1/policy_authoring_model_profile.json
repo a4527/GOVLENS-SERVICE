@@ -1,0 +1,9 @@
+{
+  "model_profile_id": "policy-authoring-claude-haiku-5-5-v1",
+  "role": "POLICY_AUTHORING",
+  "region": "us-east-1",
+  "model_id": "us.anthropic.claude-haiku-5-5",
+  "prompt_version": "policy-authoring/2026-09-04.5",
+  "rubric_version": "policy-authoring-v1",
+  "golden_dataset_version": "policy-authoring-v1"
+}

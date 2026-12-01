@@ -273,16 +273,16 @@ class DynamoM1WorkRepository:
             }
             # governance 좌표는 배포 설정의 리소스가 아니라 Repository 단위 좌표다. 승인 목록에
             # 없다고 거부하면 MANUAL Rule을 가진 원 Assessment는 검증될 수 없다.
-            approved_resource_ids = {resource.resource_id for resource in target.resources} | {
-                governance_resource_id(repository_id)
-            }
+            approved_resource_ids = {
+                resource.resource_id for resource in target.assessed_resources
+            } | {governance_resource_id(repository_id)}
             if not planned_resource_ids.issubset(approved_resource_ids):
                 raise M1RuntimeConfigurationError(
                     "verification plan contains a resource outside M1 runtime scope"
                 )
             resources = tuple(
                 resource
-                for resource in target.resources
+                for resource in target.assessed_resources
                 if resource.resource_id in planned_resource_ids
             )
         elif selector is not None:
@@ -291,7 +291,7 @@ class DynamoM1WorkRepository:
             # Initial Assessments created by the public API carry no resource coordinates.
             # The protected target is the approval boundary, so evaluate all of it rather
             # than requiring a client-controlled selector or silently choosing one item.
-            resources = target.resources
+            resources = target.assessed_resources
         if not resources:
             raise M1RuntimeConfigurationError("assessment resolves no approved resources")
         assessed_commit_sha = self._assessed_commit(target)

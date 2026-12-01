@@ -1150,7 +1150,7 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
         </label>
         <button disabled={cart.length === 0 && !baselineId} onClick={() => void publishCart()}>Profile 게시</button>
       </div>
-      <p className="hint">ISMS-P 인증기준은 업로드하지 않습니다. 운영자가 게시한 <code>profile-isms-p-baseline</code>(101개 항목, 사람 검토 좌표)을 기준선으로 고르면 문서 추출 없이 Profile에 포함됩니다.</p>
+      <p className="hint">ISMS-P 인증기준은 업로드하지 않습니다. 운영자가 게시한 <code>profile-isms-p-baseline</code>(101개 항목의 사람 검토 좌표 + 21개 항목의 자동 판정 Rule)을 기준선으로 고르면 문서 추출 없이 Profile에 포함됩니다.</p>
       {published.length === 0 && <p className="hint">게시된 기준선 Profile이 없습니다. 운영자 bootstrap이 Registry를 이 고객 파티션에 게시하면 여기에 나타납니다.</p>}
     </div>
 
@@ -1274,7 +1274,7 @@ const isNotYetSupported = (r: ResultRow) => r.status === "MANUAL_REVIEW" && r.ra
 const STATUS_GROUPS: { key: string; label: string; match: (r: ResultRow) => boolean; hint: string }[] = [
   { key: "FAIL", label: "FAIL", match: r => r.status === "FAIL", hint: "판정된 위반. 조치 요청의 대상입니다." },
   { key: "MANUAL_REVIEW", label: "수동 검토", match: r => r.status === "MANUAL_REVIEW" && !isNotYetSupported(r), hint: "사람이 판정해야 하는 좌표(조직·인적·물리·법적 통제). 점수를 깎지 않으며 미판정으로 따로 셉니다." },
-  { key: "NOT_YET_SUPPORTED", label: "지원 예정", match: isNotYetSupported, hint: "기술 통제이지만 이 제품의 근거 카탈로그가 아직 읽지 못하는 항목(IAM·KMS·백업·CloudTrail·GuardDuty·SSM 등). 카탈로그가 확장되면 자동 판정으로 옮겨가며, 그때까지 사람이 검토합니다." },
+  { key: "NOT_YET_SUPPORTED", label: "지원 예정", match: isNotYetSupported, hint: "기술 통제이지만 이 제품의 근거 카탈로그가 아직 읽지 못하는 항목(IAM 계정 수명주기·권한 검토, WAF, SSM 패치). 카탈로그가 확장되면 자동 판정으로 옮겨가며, 그때까지 사람이 검토합니다." },
   { key: "INSUFFICIENT_EVIDENCE", label: "근거 부족", match: r => r.status === "INSUFFICIENT_EVIDENCE", hint: "읽은 문서에 판정할 값이 없어 코드가 fail-closed한 좌표. 위반이 아닙니다." },
   { key: "EXECUTION_ERROR", label: "실행 오류", match: r => r.status === "EXECUTION_ERROR", hint: "평가가 실행되지 못한 좌표. rationale에 사유가 적힙니다." },
   { key: "PASS", label: "PASS", match: r => r.status === "PASS" && r.perspective !== "DRIFT", hint: "판정된 준수(IaC·AWS 관점). 점수의 분자입니다." },

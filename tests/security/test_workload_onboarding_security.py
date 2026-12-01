@@ -25,6 +25,16 @@ READ_ROLE_ACTIONS = {
     "elasticloadbalancing:DescribeLoadBalancers",
     "elasticloadbalancing:DescribeListeners",
     "elasticloadbalancing:DescribeLoadBalancerAttributes",
+    "iam:GetAccountSummary",
+    "iam:GetAccountPasswordPolicy",
+    "cloudtrail:DescribeTrails",
+    "cloudtrail:GetTrailStatus",
+    "guardduty:ListDetectors",
+    "guardduty:GetDetector",
+    "inspector2:BatchGetAccountStatus",
+    "kms:ListKeys",
+    "kms:DescribeKey",
+    "kms:GetKeyRotationStatus",
 }
 
 

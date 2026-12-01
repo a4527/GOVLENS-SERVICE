@@ -16,6 +16,7 @@
 import unittest
 
 from apps.backend.assessment.deterministic import (
+    DeterministicAbstention,
     DeterministicEvaluationError,
     decidable_bindings,
     decide,
@@ -419,6 +420,147 @@ class ExtendedVocabularyTest(unittest.TestCase):
                 expectation=EvidenceExpectation.ALL_TRUE,
                 expected_values=("x",),
             )
+
+    def _numeric(self, expectation: EvidenceExpectation, value: str) -> EvidenceCapabilityBinding:
+        return EvidenceCapabilityBinding(
+            capability_key="TEST.NUMBER",
+            perspective=EvaluationPerspective.AWS_ACTUAL,
+            resource_type=S3,
+            document_paths=("attributes.value",),
+            expectation=expectation,
+            expected_value=value,
+        )
+
+    def test_numeric_bounds_compare_numbers(self) -> None:
+        """F-09: 백업 보존 일수·비밀번호 길이·키 개수는 문자열 비교로 답할 수 없다."""
+        at_least = self._numeric(EvidenceExpectation.AT_LEAST, "7")
+        at_most = self._numeric(EvidenceExpectation.AT_MOST, "0")
+        for binding, value, expected in (
+            (at_least, 7, True),
+            (at_least, 35, True),
+            (at_least, 1, False),
+            (at_least, 0, False),
+            (at_most, 0, True),
+            (at_most, 2, False),
+        ):
+            with self.subTest(expectation=binding.expectation, value=value):
+                verdict = decide((binding,), {"attributes": {"value": value}})
+                self.assertEqual(verdict.is_pass, expected)
+
+    def test_numeric_bounds_refuse_booleans_and_text(self) -> None:
+        binding = self._numeric(EvidenceExpectation.AT_LEAST, "1")
+        for value in (True, "7"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(DeterministicEvaluationError, "expects a number"):
+                    decide((binding,), {"attributes": {"value": value}})
+
+    def test_numeric_bounds_require_a_numeric_threshold(self) -> None:
+        with self.assertRaisesRegex(ValueError, "numeric expected_value"):
+            self._numeric(EvidenceExpectation.AT_LEAST, "seven")
+        with self.assertRaisesRegex(ValueError, "requires a non-empty expected_value"):
+            EvidenceCapabilityBinding(
+                capability_key="TEST.NUMBER",
+                perspective=EvaluationPerspective.AWS_ACTUAL,
+                resource_type=S3,
+                document_paths=("attributes.value",),
+                expectation=EvidenceExpectation.AT_MOST,
+            )
+
+
+BUCKET_ARN = "arn:aws:s3:::media"
+DENY_INSECURE = {
+    "Sid": "DenyInsecureTransport",
+    "Effect": "Deny",
+    "Principal": "*",
+    "Action": "s3:*",
+    "Resource": [BUCKET_ARN, f"{BUCKET_ARN}/*"],
+    "Condition": {"Bool": {"aws:SecureTransport": "false"}},
+}
+
+
+def _policy(*statements: dict[str, object]) -> dict[str, object]:
+    if not statements:
+        return {"attributes": {"bucket_policy": {"present": False, "document": None}}}
+    document = {"Version": "2012-10-17", "Statement": list(statements)}
+    return {"attributes": {"bucket_policy": {"present": True, "document": document}}}
+
+
+class BucketPolicyPredicateTest(unittest.TestCase):
+    """F-10: 버킷 정책의 사실은 코드가, 해석이 필요한 모양만 모델이 판정한다."""
+
+    def _restricted(self, document):
+        return _verdict("S3_BUCKET_POLICY_RESTRICTED", "S3.BUCKET_POLICY_PRINCIPALS", S3, document)
+
+    def _tls(self, document):
+        return _verdict("S3_TLS_ONLY", "S3.BUCKET_POLICY_TLS", S3, document)
+
+    def test_a_deny_only_policy_grants_nothing_broadly(self) -> None:
+        """V-16: 2026-11-30 라이브에서 모델은 이 정책을 FAIL로 봤다."""
+        self.assertIs(self._restricted(_policy(DENY_INSECURE)).status, EvaluationStatus.PASS)
+
+    def test_no_policy_grants_nothing_but_does_not_enforce_tls(self) -> None:
+        self.assertIs(self._restricted(_policy()).status, EvaluationStatus.PASS)
+        self.assertIs(self._tls(_policy()).status, EvaluationStatus.FAIL)
+
+    def test_an_unconditioned_public_allow_is_a_violation(self) -> None:
+        public = {
+            "Effect": "Allow",
+            "Principal": {"AWS": ["*"]},
+            "Action": "s3:GetObject",
+            "Resource": f"{BUCKET_ARN}/*",
+        }
+        self.assertIs(
+            self._restricted(_policy(public, DENY_INSECURE)).status, EvaluationStatus.FAIL
+        )
+
+    def test_named_accounts_pass(self) -> None:
+        named = {
+            "Effect": "Allow",
+            "Principal": {"AWS": "arn:aws:iam::123456789012:role/reader"},
+            "Action": "s3:GetObject",
+            "Resource": f"{BUCKET_ARN}/*",
+        }
+        self.assertIs(self._restricted(_policy(named)).status, EvaluationStatus.PASS)
+
+    def test_shapes_that_need_interpretation_are_deferred_to_the_model(self) -> None:
+        conditioned = {
+            "Effect": "Allow",
+            "Principal": "*",
+            "Action": "s3:GetObject",
+            "Resource": f"{BUCKET_ARN}/*",
+            "Condition": {"IpAddress": {"aws:SourceIp": "203.0.113.0/24"}},
+        }
+        service = {
+            "Effect": "Allow",
+            "Principal": {"Service": "cloudfront.amazonaws.com"},
+            "Action": "s3:GetObject",
+            "Resource": f"{BUCKET_ARN}/*",
+        }
+        for statement in (conditioned, service):
+            with self.subTest(statement=statement["Principal"]):
+                with self.assertRaises(DeterministicAbstention):
+                    self._restricted(_policy(statement))
+
+    def test_a_definite_violation_wins_over_a_deferred_statement(self) -> None:
+        public = {"Effect": "Allow", "Principal": "*", "Action": "s3:*", "Resource": "*"}
+        service = {"Effect": "Allow", "Principal": {"Service": "logging.s3.amazonaws.com"}}
+        self.assertIs(self._restricted(_policy(service, public)).status, EvaluationStatus.FAIL)
+
+    def test_the_standard_tls_deny_passes_and_its_absence_fails(self) -> None:
+        self.assertIs(self._tls(_policy(DENY_INSECURE)).status, EvaluationStatus.PASS)
+        read = {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::1:root"}, "Action": "s3:*"}
+        self.assertIs(self._tls(_policy(read)).status, EvaluationStatus.FAIL)
+
+    def test_a_partial_or_unusual_transport_condition_is_deferred(self) -> None:
+        partial = {**DENY_INSECURE, "Action": "s3:GetObject"}
+        tls_version = {
+            **DENY_INSECURE,
+            "Condition": {"NumericLessThan": {"s3:TlsVersion": "1.2"}},
+        }
+        for statement in (partial, tls_version):
+            with self.subTest(statement=statement["Condition"]):
+                with self.assertRaises(DeterministicAbstention):
+                    self._tls(_policy(statement))
 
 
 if __name__ == "__main__":

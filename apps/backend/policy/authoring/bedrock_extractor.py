@@ -29,6 +29,7 @@ from typing import Protocol
 
 from apps.backend.policy.authoring.artifact_reader import ExtractionUnit
 from apps.backend.policy.authoring.extractor import ExtractorIdentity
+from packages.common.bedrock import converse as bedrock_converse
 from packages.contracts import (
     FORBIDDEN_EXTRACTION_FIELDS,
     CandidateClassification,
@@ -318,8 +319,10 @@ class BedrockPolicyCandidateExtractor:
         *,
         hint: ChunkAccountingError | None = None,
     ) -> tuple[ExtractedRequirement, ...]:
-        response = self._client.converse(
-            modelId=self._model_profile.model_id,
+        response = bedrock_converse(
+            self._client,
+            model_id=self._model_profile.model_id,
+            max_tokens=8192,
             system=[{"text": _SYSTEM_PROMPT}],
             messages=[
                 {
@@ -327,7 +330,6 @@ class BedrockPolicyCandidateExtractor:
                     "content": [{"text": self._request_body(chunk, catalog, hint)}],
                 }
             ],
-            inferenceConfig={"temperature": 0, "maxTokens": 8192},
         )
         payload = _response_object(response)
         entries = payload["requirements"]
