@@ -14,7 +14,7 @@ Govlens를 고객 AWS 계정에 설치하고 첫 Terraform workload를 연결해
 그림은 `scripts/generate_deployment_diagrams.py`로 생성하며, 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. 사람 모양 표식은 GitHub Environment의 required reviewers다.
 
 - **계정 수.** 실제 고객 배포 기준으로 그렸다. GitHub는 고객 조직 1개(저장소 2개: 플랫폼·workload, Govlens App 1개, 사람 2명 이상), AWS는 계정 2개(A 플랫폼, B workload)다. workload가 늘면 B를 workload마다 새로 두거나 하나를 같이 쓰며, A와 B를 한 계정으로 합쳐도 된다. 개인 sandbox는 A = B 한 계정, GitHub 개인 계정 하나로 돌린다([DEC-0030](DECISIONS.md#dec-0030)).
-- GitHub OIDC provider는 계정 단위라 GitHub Actions가 배포하는 A와 B에 각각 있어야 한다. 계정을 넘는 연결은 하나뿐이다. A의 Worker가 B의 customer-read Role을 AssumeRole하는 읽기 경로다. B의 onboarding 스택은 A의 Worker Role ARN만 받는다.
+- GitHub OIDC provider는 계정 단위라 GitHub Actions가 배포하는 A와 B에 각각 있어야 한다. A의 Worker는 B의 customer-read Role을 AssumeRole한다. B의 apply workflow는 A의 EventBridge로 완료 신호를 보낸다([§6.5](#65-workload-저장소-environment와-초기화)).
 - 번호 1–3은 `scripts/sandbox-bootstrap.sh`의 `platform`·`foundation`·`customer` 단계이고, 4는 고객 Terraform의 승인된 apply가 만드는 실제 리소스다. 3 onboarding은 Terraform이 돌기 위한 준비물(state·Role)이고 workload 자체가 아니다.
 - 플랫폼은 플랫폼 저장소의 `platform-*` Environment 승인 → OIDC → deploy Role → CloudFormation execution Role 경로로만 바뀐다.
 - workload는 workload 저장소의 `workload-*` Environment에서 도는 apply workflow(terraform-apply Role)로만 바뀐다. 플랫폼 Worker는 이 Role을 쓰지 않고 workflow를 dispatch한다.
@@ -296,11 +296,12 @@ aws cloudformation deploy --stack-name <project>-<environment>-workload-onboardi
 | Environment | 보호 | 변수 |
 | --- | --- | --- |
 | `workload-plan` | required reviewers, 배포 브랜치는 기본 브랜치만 | `AWS_REGION`, `TF_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `TF_STATE_KEY`, `TF_LOCK_TABLE`, `SANDBOX_BUCKET_NAME`, `OWNER_TAG` |
-| `workload-apply` | required reviewers, 배포 브랜치는 기본 브랜치만 | 같음, 단 `TF_PLAN_ROLE_ARN` 대신 `TF_APPLY_ROLE_ARN` |
+| `workload-apply` | required reviewers, 배포 브랜치는 기본 브랜치만 | `AWS_REGION`, `TF_APPLY_ROLE_ARN`, `TF_STATE_BUCKET`, `TF_STATE_KEY`, `TF_LOCK_TABLE`, `SANDBOX_BUCKET_NAME`, `OWNER_TAG`, `APPLY_COMPLETION_EVENT_BUS_ARN`, `APPLY_COMPLETION_SOURCE` |
 
 - `TF_STATE_KEY`는 고객·저장소별로 state를 나눈다. 예: `state/<customer_id>/<repository_id>/sandbox.tfstate`.
 - state 값, 버킷 이름, Owner 태그는 두 Environment에서 같아야 한다.
 - Secret은 필요 없다. Role은 OIDC로 assume한다.
+- `APPLY_COMPLETION_EVENT_BUS_ARN`은 플랫폼 계정·리전의 `event-bus/default` ARN이고 `APPLY_COMPLETION_SOURCE`는 `<project>.<environment>.deployment`다. Apply Role에는 그 bus 하나의 `events:PutEvents`만 부여하고 `events:source`와 `events:detail-type`을 해당 source와 `terraform-apply-completed`로 제한한다. 서로 다른 계정이면 플랫폼 bus의 리소스 정책에서도 workload Apply Role ARN 하나와 동일 조건을 허용한다.
 
 ```bash
 gh api -X PUT repos/<owner>/<repository>/environments/workload-apply --input - <<'EOF'
@@ -488,7 +489,7 @@ gh workflow run terraform-plan.yml --repo <owner>/<repository> --ref main \
 4. 콘솔에서 평가를 요청한다(§9.3). Finding의 조치를 요청하면 Remediation Worker가 workload 저장소에 PR을 연다. 리뷰어가 검토해 병합한다.
 5. 그 조치에서 Deployment를 만든다. 플랫폼이 병합 commit으로 plan workflow를 dispatch한다. plan과 매핑된 리소스를 확인하고, 파괴적 변경이 있거나 state가 바뀌었으면 수동 검토로 멈춘다.
 6. 플랫폼 승인과 `workload-apply` Environment 승인을 거쳐 apply한다.
-7. apply 완료 신호가 들어오면 배포 후 검증 Assessment가 실제 리소스를 다시 읽어 before/after를 비교한다. 신호 생산자가 아직 없으므로(V-14) 운영자가 `aws events put-events`로 `Source=<project>.<environment>.deployment`, `DetailType=terraform-apply-completed`, `Detail={"deployment_id": "...", "run_id": "<apply run id>"}`를 넣는다. 플랫폼은 이 값을 믿지 않고 run을 다시 읽어 승인 사실과 대조한다.
+7. `terraform-apply`가 EventBridge에 완료 신호를 보낸다. GitHub에서 `Publish apply-completed signal` 단계의 Event ID를 확인한다. 플랫폼은 GitHub run이 끝난 뒤 Deployment ID·commit·plan hash·conclusion을 승인 사실과 대조한다. 성공한 run이면 배포 후 검증 Assessment가 실제 리소스를 다시 읽고 전후 결과를 비교한다.
 8. 다음 시연 전에 위반 기준선으로 되돌린다(V-12).
 
 ### 9.3 평가 E2E

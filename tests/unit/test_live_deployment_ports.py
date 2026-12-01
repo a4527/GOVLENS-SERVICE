@@ -14,6 +14,7 @@
 import json
 import pathlib
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -284,7 +285,7 @@ class WorkflowRunReaderTest(unittest.TestCase):
                 "path": APPLY_WORKFLOW,
                 "head_sha": COMMIT,
                 "conclusion": "success",
-                "name": f"terraform-apply plan_hash={PLAN_HASH}",
+                "name": f"terraform-apply deployment={DEPLOYMENT_ID} plan_hash={PLAN_HASH}",
             }
         )
         facts = reader.read_run(self._reference())
@@ -306,7 +307,49 @@ class WorkflowRunReaderTest(unittest.TestCase):
                 "path": APPLY_WORKFLOW,
                 "head_sha": COMMIT,
                 "conclusion": None,
-                "name": f"terraform-apply plan_hash={PLAN_HASH}",
+                "name": f"terraform-apply deployment={DEPLOYMENT_ID} plan_hash={PLAN_HASH}",
+            }
+        )
+        self.assertIs(reader.read_run(self._reference()).conclusion, WorkflowConclusion.FAILURE)
+
+    def test_run_still_finalizing_is_read_again(self) -> None:
+        payloads = iter(
+            (
+                {"status": "in_progress", "conclusion": None},
+                {
+                    "status": "completed",
+                    "path": APPLY_WORKFLOW,
+                    "head_sha": COMMIT,
+                    "conclusion": "success",
+                    "name": f"terraform-apply deployment={DEPLOYMENT_ID} plan_hash={PLAN_HASH}",
+                },
+            )
+        )
+        reader = LiveWorkflowRunReader(
+            customer_id=CUSTOMER_ID,
+            repository_id=REPOSITORY_ID,
+            repository_full_name=REPO_FULL,
+            token_provider=lambda: "tok",
+            request=lambda url, headers: next(payloads),
+        )
+        with patch("agent.runtime.live_deployment_ports.sleep") as wait:
+            self.assertIs(reader.read_run(self._reference()).conclusion, WorkflowConclusion.SUCCESS)
+        wait.assert_called_once_with(1)
+
+    def test_finalization_timeout_is_retryable(self) -> None:
+        reader = self._reader(payload={"status": "in_progress", "conclusion": None})
+        with patch("agent.runtime.live_deployment_ports.sleep") as wait:
+            with self.assertRaisesRegex(LiveDeploymentPortError, "still finalizing"):
+                reader.read_run(self._reference())
+        self.assertEqual(wait.call_count, 5)
+
+    def test_successful_run_for_another_deployment_is_rejected(self) -> None:
+        reader = self._reader(
+            payload={
+                "path": APPLY_WORKFLOW,
+                "head_sha": COMMIT,
+                "conclusion": "success",
+                "name": f"terraform-apply deployment=dep-other plan_hash={PLAN_HASH}",
             }
         )
         self.assertIs(reader.read_run(self._reference()).conclusion, WorkflowConclusion.FAILURE)

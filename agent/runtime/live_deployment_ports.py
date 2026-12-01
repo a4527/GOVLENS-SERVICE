@@ -10,7 +10,7 @@ GitHub Actions REST API와 read-only AWS Resource Tool을 호출하지만, 어�
   얻는다(§7). GitHub App에는 `workflows: write`가 없다.
 - `LiveWorkflowRunReader`: `WorkflowRunReference`(deployment_id/repository_id/**실제 GitHub run_id**)
   로 Actions run을 GET 재조회한다(ADR-0019 §7). EventBridge payload를 신뢰하지 않는다. 재조회
-  실패는 예외가 아니라 실패 결론(`FAILURE`)을 담은 `WorkflowRunFacts`로 반환한다.
+  실패는 실패 결론(`FAILURE`)을 담은 `WorkflowRunFacts`로 반환한다. 종료 처리 중인 run은 재조회한다.
 - `LiveActualRereadPort`: apply 후 AWS Actual을 M1 read-only Resource Tool로 다시 읽어 검증
   Assessment 입력으로 넘긴다(ADR-0007, ADR-0020). 반환값이 없다(정본 port가 `None`).
 """
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping, Sequence
+from time import sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -55,6 +56,8 @@ from packages.contracts.remediation import RemediationSyncTarget
 # 고객이 1회 설치한 template만 dispatch한다.
 _APPLY_WORKFLOW_FILE = "terraform-apply.yml"
 _APPLY_WORKFLOW_PATH = ".github/workflows/terraform-apply.yml"
+_APPLY_RUN_FINALIZATION_DELAYS = (1, 2, 4, 8, 16)
+_PENDING_APPLY_RUN_STATUSES = ("queued", "in_progress", "waiting", "requested", "pending")
 
 # GitHub Actions conclusion 문자열 → 정본 WorkflowConclusion.
 _CONCLUSION_MAP = {
@@ -341,9 +344,8 @@ class LiveApplyDispatchPort(ApplyDispatchPort):
 class LiveWorkflowRunReader(WorkflowRunReader):
     """`WorkflowRunReference`의 실제 run_id로 Actions run을 GET 재조회하는 live 어댑터 (§7).
 
-    EventBridge payload를 신뢰하지 않는다. 재조회 실패(404·형식 오류·미완료)는 예외가 아니라
-    실패 결론(`FAILURE`)을 담은 `WorkflowRunFacts`로 반환해, D Worker가 승인 사실과 대조해
-    걸러낸다.
+    EventBridge payload를 신뢰하지 않는다. 404나 형식 오류는 실패 결론을 담아 반환한다.
+    GitHub가 run 종료를 확정하는 동안 잠깐 재조회하고, 계속 진행 중이면 큐 재시도에 맡긴다.
     """
 
     def __init__(
@@ -373,7 +375,15 @@ class LiveWorkflowRunReader(WorkflowRunReader):
             f"/actions/runs/{reference.run_id}"
         )
         try:
-            payload = self._request(url, _github_headers(self._token_provider()))
+            headers = _github_headers(self._token_provider())
+            payload = self._request(url, headers)
+            for delay in _APPLY_RUN_FINALIZATION_DELAYS:
+                if not _apply_run_pending(payload):
+                    break
+                sleep(delay)
+                payload = self._request(url, headers)
+            if _apply_run_pending(payload):
+                raise LiveDeploymentPortError("GitHub apply run is still finalizing")
             return _facts_from_payload(reference, payload)
         except _RunReadFailure:
             return _failure_facts(reference)
@@ -448,6 +458,14 @@ class _RunReadFailure(Exception):
     """내부 신호: run 재조회를 실패 결론 값으로 바꿔야 한다."""
 
 
+def _apply_run_pending(payload: Mapping[str, object]) -> bool:
+    return (
+        isinstance(payload, Mapping)
+        and payload.get("status") in _PENDING_APPLY_RUN_STATUSES
+        and payload.get("conclusion") is None
+    )
+
+
 def _facts_from_payload(
     reference: WorkflowRunReference, payload: Mapping[str, object]
 ) -> WorkflowRunFacts:
@@ -461,12 +479,11 @@ def _facts_from_payload(
     if not isinstance(head_sha, str) or not head_sha.strip():
         raise _RunReadFailure
     if not isinstance(raw_conclusion, str):
-        # conclusion=null(진행 중)이면 성공도 실패도 아니다. 실패 값으로 떨어뜨린다.
         raise _RunReadFailure
     conclusion = _CONCLUSION_MAP.get(raw_conclusion.lower())
     if conclusion is None:
         raise _RunReadFailure
-    plan_hash = _plan_hash_from_run_name(payload.get("name"))
+    plan_hash = _plan_hash_from_run_name(payload.get("name"), reference.deployment_id)
     if plan_hash is None:
         raise _RunReadFailure
     return WorkflowRunFacts(
@@ -480,16 +497,12 @@ def _facts_from_payload(
     )
 
 
-def _plan_hash_from_run_name(value: object) -> str | None:
-    """apply workflow는 run name에 `plan_hash=<hash>`를 담아 승인 사실 대조를 가능케 한다(§7)."""
-    if not isinstance(value, str):
+def _plan_hash_from_run_name(value: object, deployment_id: str) -> str | None:
+    prefix = f"terraform-apply deployment={deployment_id} plan_hash="
+    if not isinstance(value, str) or not value.startswith(prefix):
         return None
-    marker = "plan_hash="
-    index = value.find(marker)
-    if index < 0:
-        return None
-    token = value[index + len(marker) :].split()[0].strip()
-    return token or None
+    tokens = value[len(prefix) :].split()
+    return tokens[0] if len(tokens) == 1 else None
 
 
 def _failure_facts(reference: WorkflowRunReference) -> WorkflowRunFacts:
