@@ -18,6 +18,15 @@ COMMITTED_SVG = ARCH_DIR / "architecture.svg"
 DEPLOYMENT_SCRIPT = REPO_ROOT / "scripts" / "generate_deployment_diagrams.py"
 DEPLOYMENT_SVGS = ("deployment-path.svg", "runtime-security.svg")
 POLICY_SCRIPT = REPO_ROOT / "scripts" / "generate_policy_rule_diagram.py"
+SCENARIO_SCRIPT = REPO_ROOT / "scripts" / "generate_scenario_diagrams.py"
+SCENARIO_SVGS = (
+    "scenario-1-orchestrate.svg",
+    "scenario-2-assessment.svg",
+    "scenario-3-remediation.svg",
+    "scenario-4a-deployment-plan.svg",
+    "scenario-4b-deployment-apply.svg",
+    "scenario-5-verification.svg",
+)
 
 
 class ArchitectureDiagramTest(unittest.TestCase):
@@ -40,6 +49,21 @@ class ArchitectureDiagramTest(unittest.TestCase):
                     image.read_text(encoding="utf-8"),
                     f"{image.name} is stale: run python scripts/{script.name}",
                 )
+
+    def test_committed_scenario_svgs_match_generator_output(self) -> None:
+        with TemporaryDirectory() as directory:
+            subprocess.run(
+                [sys.executable, str(SCENARIO_SCRIPT), directory],
+                check=True,
+                capture_output=True,
+            )
+            for name in SCENARIO_SVGS:
+                with self.subTest(svg=name):
+                    self.assertEqual(
+                        (Path(directory) / name).read_text(encoding="utf-8"),
+                        (ARCH_DIR / name).read_text(encoding="utf-8"),
+                        f"{name} is stale: run python scripts/generate_scenario_diagrams.py",
+                    )
 
     def test_committed_deployment_svgs_match_generator_output(self) -> None:
         with TemporaryDirectory() as directory:

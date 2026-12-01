@@ -14,7 +14,11 @@ Actual resource view(AWS_ACTUAL 관점)를 수집하기만 한다. Drift 판정
 
 from dataclasses import dataclass
 
-from agent.runtime.aws_resource_tool import AwsResourceTool, AwsResourceView
+from agent.runtime.aws_resource_tool import (
+    AwsResourceNotFoundError,
+    AwsResourceTool,
+    AwsResourceView,
+)
 from agent.runtime.github_tool import (
     GitHubTool,
     IaCDocument,
@@ -91,6 +95,13 @@ class SnapshotReadRequest:
     tool이 본문 read를 지원하지 않으면 조용히 관점을 빼지 않고 실패한다.
     """
 
+    allow_missing_aws: bool = False
+    """승인된 AWS 리소스가 계정에 없을 때 오류 대신 번들에 부재로 남기도록 호출자가 명시한다.
+
+    평가 경로는 부재를 판정 가능한 사실(IaC 대비 불일치)로 다루므로 켠다. 기본은 꺼져 있어
+    다른 호출자는 지금처럼 not-found 오류를 그대로 본다.
+    """
+
     def __post_init__(self) -> None:
         for name in ("customer_id", "repository_id", "commit_sha", "aws_account_id"):
             value = getattr(self, name)
@@ -98,6 +109,8 @@ class SnapshotReadRequest:
                 raise ValueError(f"{name} must be a non-empty string")
         if not isinstance(self.include_iac_document, bool):
             raise TypeError("include_iac_document must be a bool")
+        if not isinstance(self.allow_missing_aws, bool):
+            raise TypeError("allow_missing_aws must be a bool")
         if not isinstance(self.aws_selectors, tuple):
             raise TypeError("aws_selectors must be a tuple")
         if not self.aws_selectors:
@@ -126,6 +139,8 @@ class AssessmentInputBundle:
     customer_id: str
     iac_snapshot: IaCSnapshot
     aws_resources: tuple[AwsResourceView, ...]
+    missing_aws_selectors: tuple[AwsResourceSelector, ...] = ()
+    """`allow_missing_aws`일 때 AWS에서 찾지 못한 selector. 없으면 빈 tuple이다."""
     iac_document: IaCDocument | None = None
     """IAC 관점 평가에 필요한 Terraform 본문. tool이 read를 지원할 때만 채워진다.
 
@@ -186,19 +201,26 @@ class AssessmentInputCollector:
             iac_document = self._github_tool.read_iac_document(request.iac_request())
 
         views: list[AwsResourceView] = []
+        missing: list[AwsResourceSelector] = []
         for selector in request.aws_selectors:
             query = selector.to_query(
                 customer_id=request.customer_id,
                 aws_account_id=request.aws_account_id,
             )
-            if selector.operation is AwsResourceOperation.READ_RESOURCE:
-                views.append(self._aws_tool.read_resource(query))
-            else:
-                views.extend(self._aws_tool.list_resources(query))
+            try:
+                if selector.operation is AwsResourceOperation.READ_RESOURCE:
+                    views.append(self._aws_tool.read_resource(query))
+                else:
+                    views.extend(self._aws_tool.list_resources(query))
+            except AwsResourceNotFoundError:
+                if not request.allow_missing_aws:
+                    raise
+                missing.append(selector)
 
         return AssessmentInputBundle(
             customer_id=request.customer_id,
             iac_snapshot=iac_snapshot,
             aws_resources=tuple(views),
+            missing_aws_selectors=tuple(missing),
             iac_document=iac_document,
         )

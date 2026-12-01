@@ -1466,10 +1466,20 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
 
   // Deployment는 사람이 PR을 merge한 뒤 진행되는 별도 단계다(ADR-0019 §3). merge 전까지는
   // 이 상태들에서 멈춰 사람 판단(승인)을 기다린다.
-  const DEPLOY_STOP = new Set(["WAITING_APPROVAL", "BLOCKED", "MANUAL_REVIEW", "REJECTED", "APPLIED", "VERIFIED", "VERIFICATION_INDETERMINATE"]);
+  const DEPLOY_FINAL = new Set(["BLOCKED", "MANUAL_REVIEW", "REJECTED", "VERIFIED", "VERIFICATION_INDETERMINATE"]);
   // plan/apply/검증이 아직 도는 중간 상태. 이 상태에는 사람이 할 일이 없고 기다려야 한다 —
   // 안내가 없으면 "배포 시작 중…"에서 멈춘 빈 화면처럼 보인다.
-  const DEPLOY_IN_PROGRESS = new Set(["PLAN_REQUESTED", "PLAN_COMPLETED", "READINESS_EVALUATED", "APPROVED", "APPLYING", "VERIFYING"]);
+  const DEPLOY_IN_PROGRESS = new Set(["PLAN_REQUESTED", "PLAN_COMPLETED", "READINESS_EVALUATED", "APPROVED", "APPLYING", "APPLIED", "VERIFYING"]);
+  const deploymentId = deployment?.deployment_id;
+  const awaitingVerification = deployment?.status === "APPLIED" || deployment?.status === "VERIFYING";
+  useEffect(() => {
+    if (deploying || !deploymentId || !awaitingVerification) return;
+    const controller = new AbortController();
+    api<DeploymentView>(`/deployments/${enc(deploymentId)}`, session.accessToken, { signal: controller.signal })
+      .then(latest => { if (!controller.signal.aborted) setDeployment(latest); })
+      .catch(err => { if (!controller.signal.aborted) setError(friendlyError(err)); });
+    return () => controller.abort();
+  }, [awaitingVerification, deploying, deploymentId, session.accessToken]);
 
   async function request() {
     setBusy(true); setError(null); setStart(null); setView(null);
@@ -1520,7 +1530,7 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
       const d = await api<DeploymentView>(`/remediations/${enc(remediationId)}/deployments`, session.accessToken, { method: "POST", body: "{}" });
       setDeployment(d);
       let latest = d;
-      for (let i = 0; i < 60 && !DEPLOY_STOP.has(latest.status); i++) {
+      for (let i = 0; i < 60 && latest.status !== "WAITING_APPROVAL" && !DEPLOY_FINAL.has(latest.status); i++) {
         await sleep(3000);
         try { latest = await api<DeploymentView>(`/deployments/${enc(d.deployment_id)}`, session.accessToken); setDeployment(latest); }
         catch (e) { if (!(e as Error).message.includes("404")) throw e; }
@@ -1546,7 +1556,7 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
         try {
           latest = await api<DeploymentView>(`/deployments/${enc(deploymentId)}`, session.accessToken);
           setDeployment(latest);
-          if (DEPLOY_STOP.has(latest.status)) break;
+          if (latest.status === "WAITING_APPROVAL" || DEPLOY_FINAL.has(latest.status)) break;
         } catch (e) { if (!(e as Error).message.includes("404")) throw e; }
         await sleep(3000);
       }
@@ -1567,12 +1577,12 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
         await sleep(3000);
         try {
           latest = await api<DeploymentView>(`/deployments/${enc(d.deployment_id)}`, session.accessToken); setDeployment(latest);
-          if (["APPLIED", "VERIFIED", "VERIFICATION_INDETERMINATE", "MANUAL_REVIEW", "REJECTED"].includes(latest.status)) break;
+          if (DEPLOY_FINAL.has(latest.status)) break;
         } catch (e) { if (!(e as Error).message.includes("404")) throw e; }
       }
-      const bad = latest.status === "MANUAL_REVIEW" || latest.status === "REJECTED" || latest.status === "VERIFICATION_INDETERMINATE";
-      obs.lightNode("deployment", bad ? "failed" : "done");
-      obs.upsertJob({ id: jobId, label: `배포 승인 ${f.rule_id}`, queue: "deployment", state: bad ? "failed" : "done", meta: latest.status });
+      const state = latest.status === "VERIFIED" ? "done" : DEPLOY_FINAL.has(latest.status) ? "failed" : "active";
+      obs.lightNode("deployment", state);
+      obs.upsertJob({ id: jobId, label: `배포 승인 ${f.rule_id}`, queue: "deployment", state, meta: latest.status });
     } catch (e) {
       setError((e as Error).message);
       obs.lightNode("deployment", "failed");
@@ -1626,7 +1636,7 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
             {/* plan/apply/검증이 진행 중인 중간 상태. 안내가 없으면 "배포 시작 중…"에서 멈춘 빈 화면처럼 보인다. */}
             {DEPLOY_IN_PROGRESS.has(deployment.status) && <p className="hint">
               {deployment.status === "APPLYING" ? "승인된 plan을 apply하는 중입니다…"
-                : deployment.status === "VERIFYING" ? "apply 후 Post-Deploy 재평가를 진행하는 중입니다…"
+                : awaitingVerification ? "apply 후 재평가를 진행하는 중입니다…"
                 : "merge된 commit에서 plan을 만들고 readiness를 평가하는 중입니다…"}
               {deploying ? " (자동 갱신 중)" : " 자동 갱신이 끝났습니다. '배포 상태 새로고침'을 눌러 최신 상태를 확인하세요."}
             </p>}
@@ -1639,7 +1649,7 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
             {deployment.status === "BLOCKED" && <p className="hint">Readiness가 BLOCKED입니다 — plan이 Finding을 해소하지 못하거나 매핑되지 않았습니다. 새 조치/재수정이 필요합니다.</p>}
             {deployment.status === "MANUAL_REVIEW" && <p className="hint">사람 검토 대상입니다(파괴적 변경 등). 자동 승인 경로로 진행하지 않습니다. plan이 실패했다면 배포 Worker 로그를 확인하세요.</p>}
             {deployment.status === "REJECTED" && <p className="hint">거절된 배포입니다. 같은 plan으로 재승인할 수 없으며 새 plan·새 배포가 필요합니다.</p>}
-            {(deployment.status === "APPLIED" || deployment.status === "VERIFIED") && <p className="status">apply 완료{deployment.verification_assessment_id ? <> · 재평가 Assessment <code>{deployment.verification_assessment_id.slice(0, 16)}</code> 생성됨 — 상단 '실행 이력'에서 열어 변경 결과를 확인하세요.</> : " · 검증 진행 중"}.</p>}
+            {deployment.status === "VERIFIED" && <p className="status">배포 후 검증 완료{deployment.verification_assessment_id && <> · 재평가 Assessment <code>{deployment.verification_assessment_id.slice(0, 16)}</code> — 상단 '실행 이력'에서 전후 비교를 확인하세요.</>}.</p>}
             {deployment.status === "VERIFICATION_INDETERMINATE" && <p className="hint">apply는 됐으나 Post-Deploy 검증이 불명확합니다. 사람 확인이 필요합니다.</p>}
           </div>}
     </div>}

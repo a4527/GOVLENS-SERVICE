@@ -53,6 +53,12 @@ from apps.backend.policy import (
     load_rule_registry,
 )
 from apps.backend.policy.control_catalog import GOVERNANCE_ASSESSMENT_RESOURCE_TYPE
+from packages.common.structured_logging import (
+    bind_log_context,
+    configure_logging,
+    lambda_request_id,
+    log_context,
+)
 from packages.contracts import (
     AssessmentPhase,
     AwsResourceOperation,
@@ -396,6 +402,12 @@ class SyntheticS3Evaluator:
 
 def lambda_handler(event: Mapping[str, object], context: object) -> None:
     """Run live M1 only with an explicit protected configuration; otherwise M0 fixture mode."""
+    configure_logging()
+    with log_context(request_id=lambda_request_id(context)):
+        _run(event)
+
+
+def _run(event: Mapping[str, object]) -> None:
     raw_m1_configuration = os.environ.get("ASSESSMENT_RUNTIME_JSON")
     if raw_m1_configuration:
         _m1_handler(event, raw_m1_configuration)
@@ -434,6 +446,7 @@ def lambda_handler(event: Mapping[str, object], context: object) -> None:
         plan_store=report_store,
     )
     for task in _tasks(event):
+        bind_log_context(job_id=task.job_id)
         worker.handle(task)
 
 
@@ -462,6 +475,7 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
     report_store = DynamoDbAssessmentReportStore(table)
     secrets = boto3.client("secretsmanager")
     for task in _tasks(event):
+        bind_log_context(job_id=task.job_id)
         work_repository = DynamoM1WorkRepository(
             table,
             configuration,
@@ -530,6 +544,8 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
                         ),
                     ),
                     include_iac_document=True,
+                    # 리소스가 계정에 없어도 IaC 평가는 계속하고, AWS 쪽은 부재로 남긴다(V-15).
+                    allow_missing_aws=True,
                 )
             )
             if bundle.iac_document is None:  # pragma: no cover - request demands the body.

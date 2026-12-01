@@ -1,5 +1,8 @@
 """Assessment runner rejects model output that escapes its Policy Context."""
 
+import io
+import json
+import logging
 import unittest
 from dataclasses import replace
 
@@ -9,6 +12,7 @@ from apps.backend.assessment import (
     EvaluationContractError,
 )
 from apps.backend.policy import PolicyContext
+from packages.common.structured_logging import JsonLogFormatter, log_context
 from packages.contracts import (
     AssessmentPhase,
     DecisionSource,
@@ -251,3 +255,37 @@ class EvidenceBoundaryTest(unittest.TestCase):
     def test_rejects_evidence_outside_the_context(self) -> None:
         with self.assertRaisesRegex(EvaluationContractError, "outside the approved policy context"):
             self._run(("other-source@v1#control/1.1.1",))
+
+
+class EvaluationLogTest(unittest.TestCase):
+    """평가 로그는 규칙마다 `rule_id`를 달고, 판정 근거 문장·평가 대상 본문을 싣지 않는다 (O-01)."""
+
+    def test_each_rule_logs_its_rule_id_and_never_the_rationale(self) -> None:
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setFormatter(JsonLogFormatter())
+        logger = logging.getLogger("governance.assessment")
+        logger.addHandler(handler)
+        previous_level = logger.level
+        logger.setLevel(logging.INFO)
+        try:
+            with log_context(request_id="req-1", job_id="job-1", assessment_id="asm-1"):
+                AssessmentRunner(Evaluator(result())).evaluate_resource(
+                    resource_id="bucket-001",
+                    context=context(),
+                    model_profile=MODEL_PROFILE,
+                )
+        finally:
+            logger.removeHandler(handler)
+            logger.setLevel(previous_level)
+
+        lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+        evaluated = [line for line in lines if line["message"].startswith("rule evaluated")]
+        self.assertEqual(len(evaluated), 1)
+        entry = evaluated[0]
+        self.assertEqual(entry["rule_id"], "S3-001")
+        self.assertEqual(entry["request_id"], "req-1")
+        self.assertEqual(entry["job_id"], "job-1")
+        self.assertEqual(entry["assessment_id"], "asm-1")
+        self.assertIn("status=PASS", entry["message"])
+        self.assertNotIn("Block public access is enabled", stream.getvalue())

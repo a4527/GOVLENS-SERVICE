@@ -234,3 +234,41 @@ class DriftDerivationTest(unittest.TestCase):
                 iac_results=[iac(EvaluationStatus.PASS)],  # type: ignore[arg-type]
                 actual_results=(),
             )
+
+
+class AbsentResourceTest(unittest.TestCase):
+    """승인된 리소스가 AWS에 없으면 IaC 대비 불일치다 (V-15)."""
+
+    ABSENT = ("aws:s3:bucket/bucket-001#resource-not-found",)
+
+    def test_declared_in_iac_but_absent_in_aws_is_drift_fail(self) -> None:
+        for iac_status in (EvaluationStatus.PASS, EvaluationStatus.FAIL):
+            with self.subTest(iac_status=iac_status):
+                (drift,) = derive_drift_results(
+                    iac_results=(iac(iac_status),),
+                    actual_results=(
+                        actual(
+                            EvaluationStatus.INSUFFICIENT_EVIDENCE,
+                            score=0,
+                            evidence=self.ABSENT,
+                            decided_by=DecisionSource.CODE,
+                        ),
+                    ),
+                )
+
+                self.assertIs(drift.status, EvaluationStatus.FAIL)
+                self.assertIn("not found in the AWS account", drift.rationale)
+
+    def test_plain_insufficient_evidence_still_needs_review(self) -> None:
+        (drift,) = derive_drift_results(
+            iac_results=(iac(EvaluationStatus.PASS),),
+            actual_results=(
+                actual(
+                    EvaluationStatus.INSUFFICIENT_EVIDENCE,
+                    score=0,
+                    decided_by=DecisionSource.CODE,
+                ),
+            ),
+        )
+
+        self.assertIs(drift.status, EvaluationStatus.MANUAL_REVIEW)

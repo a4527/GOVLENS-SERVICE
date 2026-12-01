@@ -5,6 +5,7 @@ import unittest
 
 from agent.runtime import AwsResourceView, MockAwsResourceTool
 from apps.backend.assessment import ActualBedrockEvaluator, ActualEvidenceLoader
+from apps.backend.assessment.actual import is_resource_not_found
 from apps.backend.assessment.actual_evaluator import ActualEvidenceGateError
 from apps.backend.policy import PolicyContext
 from apps.backend.policy.control_catalog import CONTROL_CATALOG_VERSION
@@ -418,3 +419,33 @@ class EvidencePreflightGateTest(unittest.TestCase):
                 context=_context(rule),
                 model_profile=PROFILE,
             )
+
+
+class ResourceNotFoundTest(unittest.TestCase):
+    def test_absent_resource_is_insufficient_evidence_without_model_call(self):
+        loader = ActualEvidenceLoader(
+            tool=MockAwsResourceTool(customer_id="cust", aws_account_id="123", resources=()),
+            customer_id="cust",
+            aws_account_id="123",
+            resource_type="AWS::S3::Bucket",
+        )
+        client = Client()
+        rule = _authored_rule()
+        context = PolicyContext(
+            policy_profile_id="p",
+            policy_profile_version="v1",
+            phase=AssessmentPhase.INITIAL,
+            resource_type="AWS::S3::Bucket",
+            rules=(rule,),
+        )
+
+        result = ActualBedrockEvaluator(evidence_loader=loader, client=client).evaluate(
+            resource_id="gone-bucket", rule=rule, context=context, model_profile=PROFILE
+        )
+
+        self.assertEqual(result.status, EvaluationStatus.INSUFFICIENT_EVIDENCE)
+        self.assertEqual(result.decided_by, DecisionSource.CODE)
+        self.assertEqual(client.calls, 0)
+        self.assertTrue(is_resource_not_found(result))
+        self.assertIn("aws:s3:bucket/gone-bucket#resource-not-found", result.evidence_references)
+        self.assertTrue(context.allows_evidence(result.evidence_references[0]))

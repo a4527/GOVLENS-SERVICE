@@ -211,6 +211,10 @@ jobs:
       # 승인된 POLICY_AUTHORING model profile. 비어 있으면 authoring worker의 Bedrock 권한이
       # 만들어지지 않아 정책 후보 추출이 설정 단계에서 멈춘다(ADR-0023).
       POLICY_AUTHORING_MODEL_PROFILE_JSON: ${{ vars.POLICY_AUTHORING_MODEL_PROFILE_JSON }}
+      # 비어 있으면 30일. CloudWatch가 허용하는 값만 쓸 수 있다(템플릿 AllowedValues).
+      LOG_RETENTION_DAYS: ${{ vars.LOG_RETENTION_DAYS }}
+      # 운영 알람을 받을 이메일. 비어 있으면 SNS 토픽만 만들고 구독은 만들지 않는다.
+      ALARM_NOTIFICATION_EMAIL: ${{ vars.ALARM_NOTIFICATION_EMAIL }}
       # Cognito Hosted UI 콜백. 기본값은 localhost이므로 배포된 SPA로 로그인하려면 지정해야 한다.
       FRONTEND_CALLBACK_URL: ${{ vars.FRONTEND_CALLBACK_URL }}
       FRONTEND_LOGOUT_URL: ${{ vars.FRONTEND_LOGOUT_URL }}
@@ -331,6 +335,8 @@ jobs:
               "DeploymentRuntimeJson=${DEPLOYMENT_RUNTIME_JSON}" \
               "DeploymentGitHubSecretArns=${DEPLOYMENT_GITHUB_SECRET_ARNS}" \
               "PolicyAuthoringModelProfileJson=${POLICY_AUTHORING_MODEL_PROFILE_JSON}" \
+              "LogRetentionDays=${LOG_RETENTION_DAYS:-30}" \
+              "AlarmNotificationEmail=${ALARM_NOTIFICATION_EMAIL:-}" \
               "FrontendCallbackUrl=${FRONTEND_CALLBACK_URL:-http://localhost:5173}" \
               "FrontendLogoutUrl=${FRONTEND_LOGOUT_URL:-http://localhost:5173}" \
               "FrontendSpaBucketName=${FRONTEND_SPA_BUCKET_NAME}" \

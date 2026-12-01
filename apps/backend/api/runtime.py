@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import uuid
 from collections.abc import Mapping
@@ -66,6 +67,11 @@ from apps.backend.repositories.deployment_source import DynamoDbDeploymentSource
 from apps.backend.repositories.history import DynamoDbHistoryRepository
 from apps.backend.repositories.policy_ingestion import DynamoDbPolicySourceUploadRepository
 from apps.backend.repositories.remediation_read import DynamoDbRemediationReadRepository
+from packages.common.structured_logging import (
+    configure_logging,
+    lambda_request_id,
+    log_context,
+)
 from packages.contracts import WorkflowCommand
 
 
@@ -106,7 +112,19 @@ class EnvironmentAssessmentScope(AssessmentScope):
 
 def lambda_handler(event: Mapping[str, object], context: object) -> dict[str, object]:
     """API Gateway proxy entrypoint; Cognito JWT claims are validated by the HTTP handler."""
-    return _http_handler().handle(event)
+    configure_logging()
+    with log_context(request_id=_api_request_id(event, context)):
+        return _http_handler().handle(event)
+
+
+def _api_request_id(event: Mapping[str, object], context: object) -> str | None:
+    """API Gateway가 발급한 요청 ID를 우선하고, 없으면 Lambda 호출 ID를 쓴다."""
+    request_context = event.get("requestContext")
+    if isinstance(request_context, Mapping):
+        request_id = request_context.get("requestId")
+        if isinstance(request_id, str) and request_id:
+            return request_id
+    return lambda_request_id(context)
 
 
 def outbox_sweeper_handler(event: object, context: object) -> dict[str, int]:
@@ -117,11 +135,14 @@ def outbox_sweeper_handler(event: object, context: object) -> dict[str, int]:
     assume every entry is an Assessment task. A single-queue dispatcher would leave
     Remediation/Deployment entries PENDING forever.
     """
-    repository, _ = _workflow_components()
-    dispatched = OutboxDispatcher(
-        repository=repository, dispatcher=_all_command_dispatcher()
-    ).dispatch_pending()
-    return {"dispatched": dispatched}
+    configure_logging()
+    with log_context(request_id=lambda_request_id(context)):
+        repository, _ = _workflow_components()
+        dispatched = OutboxDispatcher(
+            repository=repository, dispatcher=_all_command_dispatcher()
+        ).dispatch_pending()
+        logging.getLogger("governance.outbox").info("outbox dispatched %d tasks", dispatched)
+        return {"dispatched": dispatched}
 
 
 def _all_command_dispatcher() -> CommandRoutingWorkflowDispatcher:
@@ -169,9 +190,14 @@ def apply_completion_handler(event: Mapping[str, object], context: object) -> di
     않는다 — D Worker가 `run_id`로 run을 재조회해 승인 사실과 대조한 것만 정본이 된다
     (ADR-0019 §7, DATABASE.md "완료 Event 경계").
     """
-    deployment_id, run_id = parse_completion_event(event)
-    _apply_completion_service().record_completion(deployment_id=deployment_id, run_id=run_id)
-    return {"deployment_id": deployment_id, "run_id": run_id}
+    configure_logging()
+    with log_context(request_id=lambda_request_id(context)):
+        deployment_id, run_id = parse_completion_event(event)
+        _apply_completion_service().record_completion(deployment_id=deployment_id, run_id=run_id)
+        logging.getLogger("governance.apply_completion").info(
+            "apply completion recorded for deployment %s", deployment_id
+        )
+        return {"deployment_id": deployment_id, "run_id": run_id}
 
 
 def _apply_completion_service() -> ApplyCompletionService:

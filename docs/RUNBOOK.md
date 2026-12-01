@@ -113,6 +113,8 @@ bootstrap은 첫 신뢰 경계를 만드는 단계라서 GitHub Actions가 아�
 | `OIDC_SUBJECT_PREFIX` | `platform-deploy` | bootstrap의 `GitHubOidcSubjectPrefix`와 같은 값. 다르면 job이 AWS 자격 증명 전에 멈춘다 |
 | `ASSESSMENT_MODE` | `platform-deploy` | 첫 배포는 `fixture`. 없거나 모르는 값이면 거부된다 |
 | `POLICY_AUTHORING_MODEL_PROFILE_JSON` | `platform-deploy` | 승인된 `POLICY_AUTHORING` Model Profile JSON — [`fixtures/m1/policy_authoring_model_profile.json`](../fixtures/m1/policy_authoring_model_profile.json)의 내용 그대로(foundation IAM이 그 모델만 허용한다). 없으면 정책 후보 추출이 설정 단계에서 멈춘다 |
+| `LOG_RETENTION_DAYS` | `platform-deploy` | 스택이 만드는 Lambda 로그 그룹 8개의 보관 기간(일). 비어 있으면 30. CloudWatch가 허용하는 값만 쓸 수 있다. 기존 배포에는 Lambda가 자동으로 만든 `/aws/lambda/<함수명>` 그룹이 남아 있다 — 새 그룹은 스택이 이름을 정하므로 충돌하지 않고, 옛 그룹(보관 기간 무기한)은 새 로그 확인 뒤 수동으로 지운다 |
+| `ALARM_NOTIFICATION_EMAIL` | `platform-deploy` | 운영 알람(DLQ·큐 대기 시간·Worker 오류·throttle)을 받을 이메일 한 개. 비어 있으면 SNS 토픽만 만들고 구독은 만들지 않는다. 구독은 배포 뒤 메일의 확인 링크를 눌러야 시작된다. **Foundation보다 먼저 `platform-bootstrap-roles`를 다시 배포해야 한다** — 실행 Role에 SNS 권한(`ProvisionFoundationAlarmTopic`)이 새로 들어갔고, 없으면 첫 SNS 리소스에서 AccessDenied로 스택 전체가 롤백된다 |
 | `FRONTEND_CALLBACK_URL`, `FRONTEND_LOGOUT_URL` | `platform-deploy` | 배포한 SPA의 정확한 HTTPS URL. 없으면 Cognito가 `http://localhost:5173`을 쓴다([§8.3](#83-콘솔-호스팅)) |
 | `FRONTEND_SPA_BUCKET_NAME`, `FRONTEND_DISTRIBUTION_ID` | `platform-deploy` | 콘솔을 호스팅할 때만, 둘 다 함께([§8.3](#83-콘솔-호스팅)) |
 

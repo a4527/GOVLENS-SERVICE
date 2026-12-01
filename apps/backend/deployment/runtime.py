@@ -69,6 +69,11 @@ from apps.backend.repositories import (
     DynamoDbPostDeployVerificationStore,
     DynamoDbVerificationSourceReader,
 )
+from packages.common.structured_logging import (
+    configure_logging,
+    lambda_request_id,
+    log_context,
+)
 from packages.contracts import WorkflowCommand, WorkflowTask
 
 
@@ -89,6 +94,12 @@ PlanOutputsFetcher = Callable[[DeploymentTarget, str, str], PlanRunOutputs]
 
 def lambda_handler(event: Mapping[str, object], context: object) -> None:
     """SQS event source entrypoint. mode를 fail-closed로 판단해 Worker를 구동한다."""
+    configure_logging()
+    with log_context(request_id=lambda_request_id(context)):
+        _run(event)
+
+
+def _run(event: Mapping[str, object]) -> None:
     raw_configuration = os.environ.get("DEPLOYMENT_RUNTIME_JSON")
     if not raw_configuration:
         raise DeploymentRuntimeError("deployment worker runtime is not configured")
@@ -121,7 +132,8 @@ def run_tasks(event: Mapping[str, object], worker: DeploymentWorker) -> None:
     if not isinstance(worker, DeploymentWorker):
         raise TypeError("worker must be a DeploymentWorker")
     for task in parse_tasks(event):
-        worker.handle(task)
+        with log_context(job_id=task.job_id):
+            worker.handle(task)
 
 
 def parse_tasks(event: Mapping[str, object]) -> tuple[WorkflowTask, ...]:

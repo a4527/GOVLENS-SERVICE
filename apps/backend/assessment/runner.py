@@ -15,6 +15,7 @@ import logging
 from typing import Protocol
 
 from apps.backend.policy import PolicyContext
+from packages.common.structured_logging import log_context
 from packages.contracts import (
     DecisionSource,
     EvaluationPerspective,
@@ -69,35 +70,43 @@ class AssessmentRunner:
             raise TypeError("model_profile must be a ModelProfile")
         results: list[EvaluationResult] = []
         for rule in context.rules:
-            try:
-                results.append(
-                    self._validated_result(
-                        self._evaluator.evaluate(
+            with log_context(rule_id=rule.rule_id):
+                try:
+                    results.append(
+                        self._validated_result(
+                            self._evaluator.evaluate(
+                                resource_id=resource_id,
+                                rule=rule,
+                                context=context,
+                                model_profile=model_profile,
+                            ),
+                            resource_id=resource_id,
+                            rule_id=rule.rule_id,
+                            rule_version=rule.version,
+                            context=context,
+                        )
+                    )
+                except (EvaluationContractError, ValueError) as error:
+                    # 평가기가 답을 만들지 못했다. 그 사실을 이 좌표에만 기록하고 나머지를 계속한다.
+                    # `TypeError`는 여기서 잡지 않는다 — 그것은 배선 오류이지 평가 실패가 아니다.
+                    perspective = self._failed_perspective()
+                    if perspective is None:
+                        raise
+                    results.append(
+                        _execution_error(
                             resource_id=resource_id,
                             rule=rule,
-                            context=context,
+                            perspective=perspective,
                             model_profile=model_profile,
-                        ),
-                        resource_id=resource_id,
-                        rule_id=rule.rule_id,
-                        rule_version=rule.version,
-                        context=context,
+                            error=error,
+                        )
                     )
-                )
-            except (EvaluationContractError, ValueError) as error:
-                # 평가기가 답을 만들지 못했다. 그 사실을 이 좌표에만 기록하고 나머지를 계속한다.
-                # `TypeError`는 여기서 잡지 않는다 — 그것은 배선 오류이지 평가 실패가 아니다.
-                perspective = self._failed_perspective()
-                if perspective is None:
-                    raise
-                results.append(
-                    _execution_error(
-                        resource_id=resource_id,
-                        rule=rule,
-                        perspective=perspective,
-                        model_profile=model_profile,
-                        error=error,
-                    )
+                latest = results[-1]
+                logging.getLogger("governance.assessment").info(
+                    "rule evaluated perspective=%s status=%s decided_by=%s",
+                    latest.perspective.value,
+                    latest.status.value,
+                    latest.decided_by.value,
                 )
         return tuple(results)
 

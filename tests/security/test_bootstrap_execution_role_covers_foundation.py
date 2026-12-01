@@ -38,6 +38,7 @@ _SERVICE_PREFIX = {
     "Lambda": "lambda",
     "Logs": "logs",
     "S3": "s3",
+    "SNS": "sns",
     "SQS": "sqs",
 }
 _RESOURCE_TYPE = re.compile(r"^AWS::([A-Za-z0-9]+)::[A-Za-z0-9]+$")
