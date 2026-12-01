@@ -426,7 +426,7 @@ foundation과 같은 revision에서 카탈로그 계획을 먼저 dry-run으로 
 
 `--dry-run` 없이 게시하는 것은 DynamoDB 쓰기다. 대상 테이블 하나에 `GetItem`/`PutItem`만 가진 별도 승인 신원(운영자 또는 CI)으로 실행하고, deploy Role이나 실행 Role을 넓히거나 재사용하지 않는다. 변경 불가능한 key가 다르면 멈춘다.
 
-이어서 같은 방식으로 `--registry isms-p-2023`을 붙여 ISMS-P 인증 기준선을 게시한다([ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)). MANUAL Rule 101개, 기술 항목 11개의 근거가 되는 자동 평가 Rule 15개, `profile-isms-p-baseline@v2`(120항목, 그중 `isms-p-2023` source 하나는 이미 있으므로 바이트 단위로 같아야 함)를 쓴다. 고객은 표준 원문을 올리지 않고, 리뷰어가 자기 Profile을 게시할 때 이 Profile을 `baseline`으로 고른다. 다시 실행하면 모든 항목이 이미 같다고 보고한다. registry가 새 Profile 버전을 선언하면 이전 버전은 남고 current pointer만 옮겨진다. 동시에 pointer가 바뀐 partition이 있으면 멈추므로 다시 실행한다.
+ISMS-P 인증 기준선을 게시할 때는 `--registry isms-p-2023`을 지정한다([ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)). v4 기준 dry-run은 128개 항목(원문 참조 1개, MANUAL Rule 101개, 자동 평가 Rule 24개, Profile 판본과 current pointer 2개)을 보고한다. 고객은 표준 원문을 올리지 않고, 리뷰어가 자기 Profile을 게시할 때 이 Profile을 `baseline`으로 고른다. 다시 실행하면 모든 항목이 이미 같다고 보고한다. registry가 새 Profile 버전을 선언하면 이전 버전은 남고 current pointer가 새 판본을 가리킨다. 동시에 pointer가 바뀐 partition이 있으면 멈추므로 다시 실행한다.
 
 사내 정책은 콘솔에서 업로드 → 검증 → 파싱 → 정규화 → 사람 승인을 거쳐 Rule이 된다([POLICY_INGESTION](design/POLICY_INGESTION.md)).
 
@@ -494,6 +494,12 @@ gh workflow run terraform-plan.yml --repo <owner>/<repository> --ref main \
 ### 9.3 평가 E2E
 
 콘솔에 로그인해 설정한 저장소와 게시된 Policy Profile로 평가를 요청한다. 보고서에 `AWS_ACTUAL` 결과, coverage 100%, 저장된 Finding·Readiness Score가 나오면 된다. 고객이 관리하는 증거 참조와 workflow run URL만 기록한다.
+
+### 9.4 sandbox workload teardown과 기준선 복원
+
+이 절은 폐기 가능한 데모 저장소에 적용한다. workload 소유자는 배포 후 비교를 확인한 다음, 기본 브랜치에서 `terraform-plan`을 `mode=destroy`, `deployment_id=teardown-<date>`, `commit_sha=<현재 기본 브랜치 SHA>`로 dispatch한다. `workload-plan` 승인 뒤 저장된 plan의 변경이 예상한 sandbox 리소스 삭제뿐인지 확인한다. 같은 commit·Deployment ID·plan run ID·plan hash로 `terraform-apply`를 dispatch하고 `workload-apply`에서 삭제를 승인한다. 적용 뒤 workload state는 같은 lineage의 빈 상태이며, state 버킷과 lock 테이블, Foundation과 onboarding 스택이 남아 있는지 확인한다.
+
+최초 한 번은 S3 공개 차단 네 플래그가 모두 `false`이고 `enable_multiresource` 기본값이 `false`인 기본 브랜치 commit에 `sandbox-s3-baseline-v1` 태그를 붙인다. 다음 시연에는 이 태그를 40자 commit SHA로 해석해 `baseline-<date>`와 `mode=normal`로 §9.2의 plan·apply를 진행한다. S3 workload 리소스 5개만 추가되는지 확인한다. 평가가 읽는 기본 브랜치가 조치 PR 병합 뒤라면, 태그의 공개 차단 네 값을 복원하는 PR을 병합하고 평가한다.
 
 ## 10. 단일 계정 sandbox 단축 경로
 
