@@ -1,6 +1,6 @@
 # Govlens 진행 현황
 
-마지막 갱신: 2026-12-01 · 안 쓰는 파일 정리와 LangGraph Layer 제거(D-06, DEC-0035)
+마지막 갱신: 2026-12-01 · 안 쓰는 파일 정리(D-06), 역할별 모델 재측정(F-08, 배정 보류)
 
 현재 단계: MVP 폐루프(평가 → Finding → 조치 PR → plan → 사람 승인 → apply → 재평가)의 코드는 모두 들어가 있고 fixture·단위·통합 테스트로 검증된다. 실제 sandbox에서는 Initial Assessment와 조치 patch 생성까지 완주했고(2026-09-03), 승인 뒤 apply dispatch의 422 원인을 고친 상태(2026-09-07)에서 팀 작업이 멈췄다. 라이브 apply·Post-Deploy Verification은 아직 확인되지 않았다.
 
@@ -16,7 +16,7 @@
 | 품질 근거 확장 (F-01, V-06, V-07) | TODO | EC2/RDS/ALB Golden Case, 점수 경계 라이브 측정, M4 release gate 실측 |
 | 관측 구현 (O-01–O-05) | TODO | 현재는 Artifact CloudTrail과 정책 추출 DLQ 알람 1개뿐. 구조화 로그·핵심 알람부터 |
 
-다음 작업(사용자 지정 순서): ~~파일 정리(D-06)~~ 완료 → 모델 재선정(F-08) → MANUAL 항목 검증 방법(F-09) → 평가 규칙·기준 점검(F-10).
+다음 작업(사용자 지정 순서): ~~파일 정리(D-06)~~ 완료 → 모델 재선정(F-08, 측정 완료·배정은 F-10 뒤로 보류, [측정 기록](evaluations/data/model-reselection-20261201.md)) → MANUAL 항목 검증 방법(F-09) → 평가 규칙·기준 점검(F-10).
 
 작업 상태의 기준은 [TASKS](TASKS.md)다.
 

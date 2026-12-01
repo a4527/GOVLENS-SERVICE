@@ -4,6 +4,7 @@
 
 ## 2026-12-01
 
+- 역할별 모델을 런타임 경로로 다시 잴 수 있는 비교 도구 네 개(`scripts/compare_*_models.py`)를 추가하고 첫 측정을 기록했다. 모델 배정은 평가 규칙 점검(F-10) 뒤로 미뤘다([측정 기록](evaluations/data/model-reselection-20261201.md)).
 - 자연어 진입점(Parent Orchestrator)도 LangGraph 없이 일반 Python으로 두고 LangGraph Layer를 없앴다. 런타임은 표준 라이브러리와 boto3만 쓰고, Foundation 배포에서 Layer 빌드·업로드·승인 단계와 파라미터 두 개가 빠졌다([DEC-0035](DECISIONS.md#dec-0035)).
 - 쓰지 않는 파일을 정리했다. 데모 영상 VOD 스택, 두 번째 배포 런북(CloudTrail 감사 확인은 [RUNBOOK §4.3](RUNBOOK.md#43-artifact-감사-확인-선택)으로), 빈 scaffold 디렉터리, 고객 저장소의 빈 `multiresource.tf`를 지우고 `.env.example`·README를 실제 사용 값에 맞췄다. 관측 route는 남기고 미연결(404)임을 문서에 적었다.
 

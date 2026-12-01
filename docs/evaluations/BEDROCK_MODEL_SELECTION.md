@@ -1,5 +1,7 @@
 # Multi-Agent 모델 선정 결과
 
+> **2026-12-01 재측정:** 런타임 어댑터·현재 prompt로 다시 잰 결과는 [model-reselection-20261201](data/model-reselection-20261201.md)에 있다. 아래는 2026-08-31 `bench/` 측정(자체 prompt)의 기록이며, 여기서 추천한 Gemma 3 4B·Nova Micro는 런타임 경로에서 각각 정책 문맥 미전달·위반 누락이 확인됐다.
+
 > 이 문서는 추정이나 외부 벤치마크가 아니라 **Amazon Bedrock Converse API를 실제로 호출한 결과**를 근거로 작성했습니다.
 >
 > 측정 당시 기준은 팀 프로젝트 `dev` 브랜치의 `c6a05a2`, 통합 검토 기준은 `4d68f5a`였습니다(`dev`는 2026-11-23 폐지, [DEC-0028](../DECISIONS.md#dec-0028)).
