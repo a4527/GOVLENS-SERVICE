@@ -295,6 +295,7 @@ class PatchRepairTest(unittest.TestCase):
 
         self.assertEqual(patch.changed_paths, ("main.tf",))
         self.assertEqual(len(client.calls), 2)
+        self.assertEqual(client.calls[0]["inferenceConfig"], {"temperature": 0, "maxTokens": 8192})
         second = json.loads(client.calls[1]["messages"][0]["content"][0]["text"])  # type: ignore[index]
         self.assertEqual(
             second["repair_hint"],

@@ -181,7 +181,7 @@ class BedrockPatchGenerator:
             response = bedrock_converse(
                 self._client,
                 model_id=self._model_profile.model_id,
-                max_tokens=4096,
+                max_tokens=_PATCH_MAX_TOKENS,
                 system=[{"text": _SYSTEM_PROMPT}],
                 messages=[
                     {
@@ -299,6 +299,7 @@ _SYSTEM_PROMPT = (
 
 #: 한 조치에 허용하는 모델 호출 횟수. 두 번째는 빠진 블록을 이름으로 알려 되묻는 repair다.
 _PATCH_ATTEMPTS = 2
+_PATCH_MAX_TOKENS = 8192
 
 
 def remediation_guidance(finding: Finding, rule: PolicyRule | None) -> dict[str, object]:

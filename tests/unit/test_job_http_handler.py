@@ -251,6 +251,36 @@ class JobHttpHandlerTest(unittest.TestCase):
             {":pk": "CUSTOMER#cust-001", ":prefix": "ASSESSMENT#other-assessment#RESULT#"},
         )
 
+    def test_history_resumes_at_last_summary_when_query_returns_more_than_limit(self) -> None:
+        def deployment(record_id: str) -> dict[str, str]:
+            return {
+                "PK": "CUSTOMER#cust-001",
+                "SK": f"DEPLOYMENT#{record_id}",
+                "customer_id": "cust-001",
+                "deployment_id": record_id,
+            }
+
+        first, second = deployment("first"), deployment("second")
+        self.history_table.query.side_effect = [{"Items": [first, second]}, {"Items": [second]}]
+        request = event("GET", "/deployments")
+        body = json.loads(
+            self.handler.handle({**request, "queryStringParameters": {"limit": "1"}})["body"]
+        )
+        self.assertEqual([item["deployment_id"] for item in body["items"]], ["first"])
+        self.assertNotIn("Limit", self.history_table.query.call_args.kwargs)
+
+        body = json.loads(
+            self.handler.handle(
+                {**request, "queryStringParameters": {"limit": "1", "cursor": body["next_cursor"]}}
+            )["body"]
+        )
+        self.assertEqual([item["deployment_id"] for item in body["items"]], ["second"])
+        self.assertIsNone(body["next_cursor"])
+        self.assertEqual(
+            self.history_table.query.call_args.kwargs["ExclusiveStartKey"],
+            {"PK": first["PK"], "SK": first["SK"]},
+        )
+
     def test_history_rejects_foreign_or_wrong_record_kind_cursor_before_reading(self) -> None:
         for customer, kind in (("cust-002", "ASSESSMENT"), ("cust-001", "DEPLOYMENT")):
             cursor = encode_cursor(
