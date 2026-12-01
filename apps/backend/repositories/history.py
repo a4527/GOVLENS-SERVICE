@@ -2,8 +2,6 @@
 
 from collections.abc import Mapping
 
-from boto3.dynamodb.conditions import Attr, Key
-
 from apps.backend.api.history import HistoryEntry, HistoryKind, HistoryPage
 from apps.backend.repositories.cursors import decode_cursor, encode_cursor
 from apps.backend.repositories.dynamodb import DynamoTable
@@ -44,8 +42,13 @@ class DynamoDbHistoryRepository:
             for i, field in enumerate(("PK", "SK", "customer_id", "job_id", *fields))
         }
         arguments: dict[str, object] = {
-            "KeyConditionExpression": Key("PK").eq(partition) & Key("SK").begins_with(prefix),
-            "FilterExpression": Attr("entity_type").eq(kind.value),
+            "KeyConditionExpression": "PK = :pk AND begins_with(SK, :prefix)",
+            "FilterExpression": "entity_type = :entity_type",
+            "ExpressionAttributeValues": {
+                ":pk": partition,
+                ":prefix": prefix,
+                ":entity_type": kind.value,
+            },
             "ProjectionExpression": ", ".join(names),
             "ExpressionAttributeNames": names,
             "Limit": limit,
