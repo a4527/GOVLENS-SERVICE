@@ -318,15 +318,18 @@ Assessment는 그 pin을 item에 저장하지 않으므로(pin은 검증 Assessm
 호출한다. JWT 고객 기준으로만 조회하며 `limit`(1–100, 기본 25)와 해당 목록에서 받은 `cursor`를
 받는다. 평가와 Job이 있는 조치는 기존 상세 조회와 같은 Job 소유권 검사를 적용한다. 배포와
 Job이 없는 조치는 고객 범위로 열린다. 응답은 `{items: [...], next_cursor: string|null}`이다.
-목록은 레코드 키 순이며, 하위 결과나 권한 밖 레코드를 건너뛰는 페이지에 `next_cursor`만 있을 수 있다.
+목록 API는 레코드 키 순으로 반환한다. 하위 결과나 권한 밖 레코드를 건너뛰는 페이지에
+`next_cursor`만 있을 수 있다. 콘솔은 마지막 커서까지 읽고, 표시할 기록을 시각 역순으로 정렬해
+25개씩 보여준다. 표시할 기록이 25개를 넘을 때만 페이지 번호를 표시한다.
 
 | 목록 | 요약 필드 |
 | --- | --- |
-| Assessment | `assessment_id`, `repository_id`, `policy_profile_id`, `phase`, `source_assessment_id` |
+| Assessment | `assessment_id`, `repository_id`, `policy_profile_id`, `phase`, `source_assessment_id`, `started_at`. 저장된 `started_at`이 없는 경우 `evaluated_at`도 반환한다. |
 | Remediation | `remediation_id`, `finding_id`, `status`, `decided_at` |
 | Deployment | `deployment_id`, `repository_id`, `remediation_id`, `source_assessment_id`, `verification_assessment_id`, `created_at` |
 
-저장된 필드가 없으면 `null`로 반환한다. 상세 상태와 검증 비교는 개별 조회 경로에서 읽는다.
+저장된 필드가 없으면 `null`로 반환한다. 평가 시각은 이전 평가의 결과 한 건에서 읽으며 결과가
+없으면 `null`이다. 상세 상태와 검증 비교는 개별 조회 경로에서 읽는다.
 
 ### Admin 감사 이력 조회 (`GET /audit-events`)
 

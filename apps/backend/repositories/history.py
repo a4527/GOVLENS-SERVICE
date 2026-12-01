@@ -14,6 +14,7 @@ _FIELDS = {
         "policy_profile_id",
         "phase",
         "source_assessment_id",
+        "started_at",
     ),
     HistoryKind.REMEDIATION: ("remediation_id", "finding_id", "status", "decided_at"),
     HistoryKind.DEPLOYMENT: (
@@ -52,6 +53,7 @@ class DynamoDbHistoryRepository:
             "ProjectionExpression": ", ".join(names),
             "ExpressionAttributeNames": names,
             "Limit": limit,
+            "ConsistentRead": True,
         }
         if (start := decode_cursor(cursor, customer_id, prefix)) is not None:
             arguments["ExclusiveStartKey"] = start
@@ -80,3 +82,19 @@ class DynamoDbHistoryRepository:
         return HistoryPage(
             tuple(summaries), encode_cursor(response.get("LastEvaluatedKey"), customer_id, prefix)
         )
+
+    def get_assessment_evaluation_time(self, *, customer_id: str, assessment_id: str) -> str | None:
+        response = self._table.query(
+            KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
+            ExpressionAttributeValues={
+                ":pk": f"CUSTOMER#{customer_id}",
+                ":prefix": f"ASSESSMENT#{assessment_id}#RESULT#",
+            },
+            ProjectionExpression="evaluated_at",
+            Limit=1,
+        )
+        items = response.get("Items")
+        if not items:
+            return None
+        timestamp = items[0].get("evaluated_at")
+        return timestamp if isinstance(timestamp, str) else None

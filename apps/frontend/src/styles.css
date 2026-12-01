@@ -212,4 +212,5 @@ button.linklike { background: none; border: 0; padding: 0; color: var(--accent);
 .execution-list li { padding: 8px 0; overflow-wrap: anywhere; }
 .history-details { white-space: pre-wrap; }
 .history-record { width: 100%; text-align: left; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.history-record time { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .history-facts dd { margin: 0 0 8px; overflow-wrap: anywhere; }
