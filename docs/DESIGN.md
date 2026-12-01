@@ -63,7 +63,7 @@ Customer Workload (EC2 / RDS / ALB / S3)
 └── AWS Resource Tool read-only access or approved GitHub Actions Apply only
 ```
 
-아키텍처 그림은 `design/architecture/`의 SVG 세 장과 아래 흐름 시퀀스다. 같은 대상을 관점별로 나눠 한 장에 담지 않는다. SVG는 `scripts/generate_architecture_diagram.py`·`scripts/generate_deployment_diagrams.py`로 생성하며 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. `◇ planned`는 목표 구조에 있지만 아직 배포되지 않은 연결, 사람 모양 표식은 GitHub Environment required reviewers다.
+아키텍처 그림은 `design/architecture/`의 SVG 네 장과 아래 흐름 시퀀스다. SVG는 구조·배포·정책 그림 생성 스크립트로 관리하며, 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. `◇ planned`는 향후 배포할 연결이며, 사람 모양 표식은 GitHub Environment required reviewers다.
 
 | 그림 | 답하는 질문 | 위치 |
 | --- | --- | --- |
@@ -71,6 +71,13 @@ Customer Workload (EC2 / RDS / ALB / S3)
 | 흐름 (폐루프 시퀀스) | 어떤 순서로 일어나며 그때 무엇을 읽고 쓰나 | 아래 [Closed-loop flow](#closed-loop-flow) |
 | 배포 경로 | 누가 어떤 승인·OIDC·Role로 플랫폼과 workload를 바꾸나, 구성 순서 1–4 | [RUNBOOK](RUNBOOK.md#0-전체-순서) (`architecture/deployment-path.svg`) |
 | 런타임 보안 | 인증·비밀값·고객 접근·감사·관측이 어디에 연결되나 | 아래 [Security](#security) (`architecture/runtime-security.svg`) |
+| 정책 문서와 Rule | 원본을 어떻게 파싱하고 Rule·Profile·Evidence에 연결하나 | 아래 [정책 문서와 평가 Rule](#정책-문서와-평가-rule) (`architecture/policy-rule-flow.svg`) |
+
+## 정책 문서와 평가 Rule
+
+![고객 정책 및 ISMS-P 기준선의 파싱, locator, Rule 연결과 Evidence 표시](design/architecture/policy-rule-flow.svg)
+
+지원 형식과 참조 계약은 [POLICY_INGESTION.md](design/POLICY_INGESTION.md), ISMS-P 기준선은 [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)과 [ADR-0030](adr/ADR-0030-account-level-technical-controls.md)에서 정의한다. 그림은 `scripts/generate_policy_rule_diagram.py`로 생성한다.
 
 ## Closed-loop flow
 

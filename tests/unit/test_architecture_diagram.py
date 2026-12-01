@@ -17,24 +17,29 @@ ARCH_DIR = REPO_ROOT / "docs" / "design" / "architecture"
 COMMITTED_SVG = ARCH_DIR / "architecture.svg"
 DEPLOYMENT_SCRIPT = REPO_ROOT / "scripts" / "generate_deployment_diagrams.py"
 DEPLOYMENT_SVGS = ("deployment-path.svg", "runtime-security.svg")
+POLICY_SCRIPT = REPO_ROOT / "scripts" / "generate_policy_rule_diagram.py"
 
 
 class ArchitectureDiagramTest(unittest.TestCase):
     """Regenerate each diagram into a temp dir and compare it with the committed image."""
 
     def test_committed_svg_matches_generator_output(self) -> None:
-        with TemporaryDirectory() as directory:
-            generated = Path(directory) / "architecture.svg"
-            subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(generated)],
-                check=True,
-                capture_output=True,
-            )
-            self.assertEqual(
-                generated.read_text(encoding="utf-8"),
-                COMMITTED_SVG.read_text(encoding="utf-8"),
-                "architecture.svg is stale: run python scripts/generate_architecture_diagram.py",
-            )
+        for script, image in (
+            (SCRIPT_PATH, COMMITTED_SVG),
+            (POLICY_SCRIPT, ARCH_DIR / "policy-rule-flow.svg"),
+        ):
+            with self.subTest(svg=image.name), TemporaryDirectory() as directory:
+                generated = Path(directory) / image.name
+                subprocess.run(
+                    [sys.executable, str(script), str(generated)],
+                    check=True,
+                    capture_output=True,
+                )
+                self.assertEqual(
+                    generated.read_text(encoding="utf-8"),
+                    image.read_text(encoding="utf-8"),
+                    f"{image.name} is stale: run python scripts/{script.name}",
+                )
 
     def test_committed_deployment_svgs_match_generator_output(self) -> None:
         with TemporaryDirectory() as directory:

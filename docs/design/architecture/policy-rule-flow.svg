@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="821" viewBox="0 0 980 821" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs>
+<marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0E7490"/></marker>
+<marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7350A5"/></marker>
+<marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+</defs>
+<rect width="980" height="821" fill="#FFFFFF"/>
+<g font-family="Malgun Gothic, Noto Sans CJK KR, Apple SD Gothic Neo, Inter, sans-serif">
+<text x="24" y="39" font-size="28" font-weight="800" fill="#1F2937" text-anchor="start">정책 문서에서 평가 Rule과 Evidence까지</text>
+<text x="24" y="78" font-size="19" font-weight="800" fill="#0E7490" text-anchor="start">고객 사내 정책</text>
+<text x="508" y="78" font-size="19" font-weight="800" fill="#7350A5" text-anchor="start">ISMS-P 운영자 기준선</text>
+<rect x="24" y="92" width="448" height="92" rx="10" fill="#F0F9FC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="119" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">원본 업로드·검증</text>
+<text x="40" y="143" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown · TXT(UTF-8) · CSV · XLSX · DOCX</text>
+<text x="40" y="164" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">형식·크기·체크섬 검증 후 S3 원본 판본을 고정</text>
+<rect x="508" y="92" width="448" height="92" rx="10" fill="#F7F3FC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="524" y="119" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">공식 XLSX 원본</text>
+<text x="524" y="143" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">운영자가 2023-10-31 판본을 로컬에 보관</text>
+<text x="524" y="164" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">저장소에는 항목 메타데이터·Rule·해시를 등록</text>
+<rect x="24" y="205" width="448" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="232" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">형식별 파싱 → 문서 단위 정규화</text>
+<text x="40" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown · DOCX 문단   heading/access-control/item/5</text>
+<text x="40" y="277" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">TXT   block/3     ·     CSV   row/12</text>
+<text x="40" y="298" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">XLSX   sheet/security/row/27     ·     DOCX 표   table/2/row/8</text>
+<text x="40" y="319" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">각 단위에 locator·원본 위치·정규화 텍스트 해시를 기록</text>
+<rect x="508" y="205" width="448" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="524" y="232" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">항목 번호로 파싱 → 기준선 생성</text>
+<text x="524" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">엑셀에서 항목 번호·항목명·상세 내용을 읽음</text>
+<text x="524" y="277" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">항목 2.11.2 → locator  control/2.11.2</text>
+<text x="524" y="298" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">해당 항목의 발췌문으로 content_sha256 계산</text>
+<text x="524" y="319" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">build_isms_p_baseline.py</text>
+<rect x="24" y="366" width="448" height="116" rx="10" fill="#F0F9FC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="393" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">AI 후보 추출 → Catalog 검증 → 사람 승인</text>
+<text x="40" y="417" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AI는 정규화 단위를 인용해 요구사항과 통제를 제안</text>
+<text x="40" y="438" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">코드는 적용 리소스·평가 유형·수집 가능 근거를 검증</text>
+<text x="40" y="459" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">검토자가 선택한 후보를 승인해 Rule로 게시</text>
+<rect x="508" y="366" width="448" height="116" rx="10" fill="#F7F3FC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="524" y="393" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">사람이 정의한 매핑 → 운영자 게시</text>
+<text x="524" y="417" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">모든 항목에 사람 검토 Rule을 등록</text>
+<text x="524" y="438" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">자동화 가능한 부분은 Catalog 통제와 항목을 연결</text>
+<text x="524" y="459" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">예  Inspector 활성화 → 2.11.2 취약점 점검 및 조치</text>
+<path d="M248.0,184 L248.0,205" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<path d="M248.0,345 L248.0,366" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<path d="M248.0,482 L248.0,503" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<path d="M732.0,184 L732.0,205" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m1)"/>
+<path d="M732.0,345 L732.0,366" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m1)"/>
+<path d="M732.0,482 L732.0,503" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m1)"/>
+<rect x="24" y="503" width="932" height="116" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="530" font-size="18" font-weight="700" fill="#334155" text-anchor="start">게시된 Policy Profile → Assessment</text>
+<text x="40" y="554" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Rule의 source_references에 문서 ID·판본·locator·content_sha256이 함께 들어감</text>
+<text x="40" y="575" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Profile은 승인된 Rule과 그 판본을 지정하고, Assessment는 시작 시 Profile 판본을 고정</text>
+<text x="40" y="596" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">평가기는 선택된 Rule과 필요한 AWS·IaC 근거로 판정하고 결과에 참조를 기록</text>
+<path d="M490,619 L490,640" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m2)"/>
+<rect x="24" y="640" width="932" height="157" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="668" font-size="18" font-weight="700" fill="#1F2937" text-anchor="start">Evidence에 표시되는 정책 참조</text>
+<text x="40" y="695" font-size="16" font-weight="400" fill="#4B5563" text-anchor="start">{source_id}@{source_version}#{locator}</text>
+<text x="40" y="724" font-size="20" font-weight="700" fill="#7350A5" text-anchor="start">isms-p-2023@2023-10-31#control/2.11.2</text>
+<text x="40" y="751" font-size="15" font-weight="400" fill="#1F2937" text-anchor="start">문서와 판본을 찾은 뒤, 원문에서 2.11.2 항목을 확인</text>
+<text x="40" y="775" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AWS ARN·계정 ID는 같은 결과에서 관측한 리소스나 계정을 가리킴</text>
+</g>
+</svg>
