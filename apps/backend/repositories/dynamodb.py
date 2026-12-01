@@ -1,7 +1,7 @@
 """DynamoDB adapter for customer-scoped, revision-checked Job persistence."""
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Protocol
 
@@ -474,6 +474,7 @@ def _item_from_assessment(assessment: Assessment) -> dict[str, object]:
         "policy_profile_version": assessment.policy_profile_version,
         "phase": assessment.phase.value,
         "status": "QUEUED",
+        "started_at": datetime.now(UTC).isoformat(),
         "GSI3PK": f"REPOSITORY#{assessment.repository_id}",
         "GSI3SK": f"ASSESSMENT#{assessment.assessment_id}",
     }

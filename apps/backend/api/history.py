@@ -41,6 +41,10 @@ class HistoryReader(Protocol):
         cursor: str | None,
     ) -> HistoryPage: ...
 
+    def get_assessment_evaluation_time(
+        self, *, customer_id: str, assessment_id: str
+    ) -> str | None: ...
+
 
 class HistoryApiService:
     def __init__(self, reader: HistoryReader, *, jobs: JobRepository) -> None:
@@ -62,12 +66,20 @@ class HistoryApiService:
             cursor=page_cursor(query.get("cursor")),
         )
 
-        return {
-            "items": [
-                entry.summary for entry in page.entries if self._can_read(principal, kind, entry)
-            ],
-            "next_cursor": page.next_cursor,
-        }
+        items = []
+        for entry in page.entries:
+            if not self._can_read(principal, kind, entry):
+                continue
+            summary = entry.summary
+            if kind is HistoryKind.ASSESSMENT and summary.get("started_at") is None:
+                summary = {
+                    **summary,
+                    "evaluated_at": self._reader.get_assessment_evaluation_time(
+                        customer_id=principal.customer_id, assessment_id=entry.record_id
+                    ),
+                }
+            items.append(summary)
+        return {"items": items, "next_cursor": page.next_cursor}
 
     def _can_read(self, principal: Principal, kind: HistoryKind, entry: HistoryEntry) -> bool:
         # Match each existing detail route: Deployments and jobless Remediations

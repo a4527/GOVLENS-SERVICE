@@ -72,7 +72,14 @@ export function AuditPanel({ token }: { token: string }) {
   </div></div>;
 }
 
-type AssessmentSummary = { assessment_id: string; repository_id: string; policy_profile_id: string; phase: string | null };
+type AssessmentSummary = {
+  assessment_id: string;
+  repository_id: string;
+  policy_profile_id: string;
+  phase: string | null;
+  started_at?: string | null;
+  evaluated_at?: string | null;
+};
 type RemediationSummary = { remediation_id: string; finding_id: string; status: string; decided_at: string | null };
 type DeploymentSummary = { deployment_id: string; repository_id: string; created_at: string | null };
 type HistoryPage<T> = CursorPage & { items: T[] };
@@ -197,16 +204,75 @@ function RemediationDetails({ id, token }: { id: string; token: string }) {
   </>}</ReadDetails>;
 }
 
-function HistoryRows<T>({ page, id, label, onSelect }: {
-  page: HistoryPage<T>;
+const HISTORY_PAGE_SIZE = 25;
+
+async function fetchHistory<T>(path: string, token: string, signal: AbortSignal): Promise<T[]> {
+  const items: T[] = [];
+  const cursors = new Set<string>();
+  let cursor: string | null = null;
+  do {
+    const query = new URLSearchParams({ limit: "100" });
+    if (cursor) query.set("cursor", cursor);
+    const page = await api<HistoryPage<T>>(`${path}?${query}`, token, { signal });
+    items.push(...page.items);
+    cursor = page.next_cursor;
+    if (cursor) {
+      if (cursors.has(cursor)) throw new Error("실행 이력을 모두 불러오지 못했습니다.");
+      cursors.add(cursor);
+    }
+  } while (cursor);
+  return items;
+}
+
+function HistoryList<T>({ path, token, id, label, timestamp, onSelect }: {
+  path: string;
+  token: string;
   id: (item: T) => string;
   label: (item: T) => ReactNode;
+  timestamp: (item: T) => string | null | undefined;
   onSelect: (id: string) => void;
 }) {
-  if (!page.items.length) return <p>{page.next_cursor ? "이 페이지에 실행 기록이 없습니다." : "표시할 실행 기록이 없습니다."}</p>;
-  return <ul className="execution-list">{page.items.map(item => <li key={id(item)}>
-    <button className="ghost history-record" onClick={() => onSelect(id(item))}><code>{id(item)}</code><span>{label(item)}</span></button>
-  </li>)}</ul>;
+  const [items, setItems] = useState<T[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [pageIndex, setPageIndex] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchHistory<T>(path, token, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setItems(result); })
+      .catch(err => { if (!controller.signal.aborted) setError(friendlyError(err)); });
+    return () => controller.abort();
+  }, [path, token, retry]);
+
+  if (error) return <>
+    <p role="alert" className="alert">{error}</p>
+    <button onClick={() => { setError(null); setRetry(value => value + 1); }}>다시 시도</button>
+  </>;
+  if (!items) return <p role="status">불러오는 중…</p>;
+  if (!items.length) return <p>표시할 실행 기록이 없습니다.</p>;
+
+  const sorted = items.map(item => ({ item, id: id(item), time: timestamp(item) }))
+    .sort((a, b) => (Date.parse(b.time ?? "") || 0) - (Date.parse(a.time ?? "") || 0) || a.id.localeCompare(b.id));
+  const pageCount = Math.ceil(sorted.length / HISTORY_PAGE_SIZE);
+  const currentPage = Math.min(pageIndex, pageCount - 1);
+  const start = currentPage * HISTORY_PAGE_SIZE;
+  return <>
+    <ul className="execution-list">{sorted.slice(start, start + HISTORY_PAGE_SIZE).map(row => <li key={row.id}>
+      <button className="ghost history-record" onClick={() => onSelect(row.id)}>
+        <code>{row.id}</code><span>{label(row.item)}</span>
+        {row.time ? <time dateTime={row.time}>{displayTime(row.time)}</time> : <span>시간 기록 없음</span>}
+      </button>
+    </li>)}</ul>
+    {pageCount > 1 && <nav className="row" aria-label="실행 이력 페이지">
+      {Array.from({ length: pageCount }, (_, index) => <button
+        key={index}
+        className={index === currentPage ? undefined : "ghost"}
+        aria-current={index === currentPage ? "page" : undefined}
+        aria-label={`${index + 1} 페이지`}
+        onClick={() => setPageIndex(index)}
+      >{index + 1}</button>)}
+    </nav>}
+  </>;
 }
 
 export function HistoryPanel({ token, isAdmin, openAssessment }: { token: string; isAdmin: boolean; openAssessment: (id: string) => void }) {
@@ -222,15 +288,17 @@ export function HistoryPanel({ token, isAdmin, openAssessment }: { token: string
           <option value="deployments">배포</option>
         </select>
       </label>
-      {kind === "assessments" && <PagedList<HistoryPage<AssessmentSummary>> path="/assessments" token={token}>
-        {page => <HistoryRows page={page} id={item => item.assessment_id} label={item => `${item.repository_id} · ${item.policy_profile_id}${item.phase === "POST_DEPLOY_VERIFICATION" ? " · 배포 후 검증" : ""}`} onSelect={openAssessment} />}
-      </PagedList>}
-      {kind === "remediations" && <PagedList<HistoryPage<RemediationSummary>> path="/remediations" token={token}>
-        {page => <HistoryRows page={page} id={item => item.remediation_id} label={item => `${item.status} · ${item.finding_id}${item.decided_at ? ` · ${displayTime(item.decided_at)}` : ""}`} onSelect={id => setDetail({ kind: "remediation", id })} />}
-      </PagedList>}
-      {kind === "deployments" && <PagedList<HistoryPage<DeploymentSummary>> path="/deployments" token={token}>
-        {page => <HistoryRows page={page} id={item => item.deployment_id} label={item => `${item.repository_id}${item.created_at ? ` · ${displayTime(item.created_at)}` : ""}`} onSelect={id => setDetail({ kind: "deployment", id })} />}
-      </PagedList>}
+      {kind === "assessments" && <HistoryList<AssessmentSummary> path="/assessments" token={token}
+        id={item => item.assessment_id}
+        label={item => `${item.repository_id} · ${item.policy_profile_id}${item.phase === "POST_DEPLOY_VERIFICATION" ? " · 배포 후 검증" : ""}`}
+        timestamp={item => item.started_at ?? item.evaluated_at}
+        onSelect={openAssessment} />}
+      {kind === "remediations" && <HistoryList<RemediationSummary> path="/remediations" token={token}
+        id={item => item.remediation_id} label={item => `${item.status} · ${item.finding_id}`}
+        timestamp={item => item.decided_at} onSelect={id => setDetail({ kind: "remediation", id })} />}
+      {kind === "deployments" && <HistoryList<DeploymentSummary> path="/deployments" token={token}
+        id={item => item.deployment_id} label={item => item.repository_id}
+        timestamp={item => item.created_at} onSelect={id => setDetail({ kind: "deployment", id })} />}
     </div>
     {detail && <div className="card" key={detail.id}>
       <h2>{detail.kind === "deployment" ? "배포 상세" : "조치 상세"}</h2>

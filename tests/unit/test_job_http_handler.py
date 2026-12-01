@@ -180,6 +180,7 @@ class JobHttpHandlerTest(unittest.TestCase):
                             id_field: "historic-id",
                             "blob": "private",
                             "job_id": job.job_id,
+                            "started_at": "2026-12-01T01:02:03+00:00",
                         }
                     ],
                     "LastEvaluatedKey": key,
@@ -192,6 +193,9 @@ class JobHttpHandlerTest(unittest.TestCase):
                 self.assertNotIn("blob", body["items"][0])
                 self.assertNotIn("PK", body["items"][0])
                 self.assertNotIn("job_id", body["items"][0])
+                if entity == "ASSESSMENT":
+                    self.assertEqual(body["items"][0]["started_at"], "2026-12-01T01:02:03+00:00")
+                    self.assertNotIn("evaluated_at", body["items"][0])
                 response = self.handler.handle(
                     {
                         **event("GET", path),
@@ -231,9 +235,21 @@ class JobHttpHandlerTest(unittest.TestCase):
         body = json.loads(self.handler.handle(request)["body"])
         self.assertEqual(body["items"], [])
         self.assertIsNotNone(body["next_cursor"])
+        self.history_table.query.assert_called_once()
         request["requestContext"]["authorizer"]["jwt"]["claims"]["cognito:groups"] = ["Admin"]
+        evaluated_at = "2026-12-01T02:03:04+00:00"
+        self.history_table.query.side_effect = [
+            self.history_table.query.return_value,
+            {"Items": [{"evaluated_at": evaluated_at}]},
+        ]
         body = json.loads(self.handler.handle(request)["body"])
         self.assertEqual(body["items"][0]["assessment_id"], job.assessment_id)
+        self.assertIsNone(body["items"][0]["started_at"])
+        self.assertEqual(body["items"][0]["evaluated_at"], evaluated_at)
+        self.assertEqual(
+            self.history_table.query.call_args.kwargs["ExpressionAttributeValues"],
+            {":pk": "CUSTOMER#cust-001", ":prefix": "ASSESSMENT#other-assessment#RESULT#"},
+        )
 
     def test_history_rejects_foreign_or_wrong_record_kind_cursor_before_reading(self) -> None:
         for customer, kind in (("cust-002", "ASSESSMENT"), ("cust-001", "DEPLOYMENT")):
