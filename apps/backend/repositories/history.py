@@ -52,7 +52,6 @@ class DynamoDbHistoryRepository:
             },
             "ProjectionExpression": ", ".join(names),
             "ExpressionAttributeNames": names,
-            "Limit": limit,
             "ConsistentRead": True,
         }
         if (start := decode_cursor(cursor, customer_id, prefix)) is not None:
@@ -63,7 +62,7 @@ class DynamoDbHistoryRepository:
         ):
             raise StoredDataError("history page is invalid")
         summaries = []
-        for item in items:
+        for item in items[:limit]:
             record_id = item.get(fields[0]) if isinstance(item, Mapping) else None
             if (
                 not isinstance(record_id, str)
@@ -79,9 +78,13 @@ class DynamoDbHistoryRepository:
             summaries.append(
                 HistoryEntry(record_id, job_id, {field: item.get(field) for field in fields})
             )
-        return HistoryPage(
-            tuple(summaries), encode_cursor(response.get("LastEvaluatedKey"), customer_id, prefix)
-        )
+        # DynamoDB applies Limit before filtering, so one Assessment's child
+        # results can otherwise force many empty API pages. DynamoDB still caps
+        # the query at 1 MB. Resume after the last returned record if we trim it.
+        last_key = response.get("LastEvaluatedKey")
+        if len(items) > limit:
+            last_key = {"PK": partition, "SK": prefix + summaries[-1].record_id}
+        return HistoryPage(tuple(summaries), encode_cursor(last_key, customer_id, prefix))
 
     def get_assessment_evaluation_time(self, *, customer_id: str, assessment_id: str) -> str | None:
         response = self._table.query(
