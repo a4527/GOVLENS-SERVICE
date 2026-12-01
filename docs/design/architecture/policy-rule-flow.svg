@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="821" viewBox="0 0 980 821" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1297" viewBox="0 0 980 1297" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <defs>
 <marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0E7490"/></marker>
 <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7350A5"/></marker>
 <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
 </defs>
-<rect width="980" height="821" fill="#FFFFFF"/>
+<rect width="980" height="1297" fill="#FFFFFF"/>
 <g font-family="Malgun Gothic, Noto Sans CJK KR, Apple SD Gothic Neo, Inter, sans-serif">
 <text x="24" y="39" font-size="28" font-weight="800" fill="#1F2937" text-anchor="start">정책 문서에서 평가 Rule과 Evidence까지</text>
 <text x="24" y="78" font-size="19" font-weight="800" fill="#0E7490" text-anchor="start">고객 사내 정책</text>
@@ -19,10 +19,10 @@
 <text x="524" y="164" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">저장소에는 항목 메타데이터·Rule·해시를 등록</text>
 <rect x="24" y="205" width="448" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
 <text x="40" y="232" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">형식별 파싱 → 문서 단위 정규화</text>
-<text x="40" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown · DOCX 문단   heading/access-control/item/5</text>
-<text x="40" y="277" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">TXT   block/3     ·     CSV   row/12</text>
-<text x="40" y="298" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">XLSX   sheet/security/row/27     ·     DOCX 표   table/2/row/8</text>
-<text x="40" y="319" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">각 단위에 locator·원본 위치·정규화 텍스트 해시를 기록</text>
+<text x="40" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown·DOCX의 제목과 문단·표, TXT의 블록을 읽음</text>
+<text x="40" y="277" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">CSV·XLSX는 행 단위로 읽음</text>
+<text x="40" y="298" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">각 단위에 locator·원본 위치·정규화 텍스트 해시를 기록</text>
+<text x="40" y="319" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">형식별 locator 예시는 아래 표 참조</text>
 <rect x="508" y="205" width="448" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
 <text x="524" y="232" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">항목 번호로 파싱 → 기준선 생성</text>
 <text x="524" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">엑셀에서 항목 번호·항목명·상세 내용을 읽음</text>
@@ -57,5 +57,37 @@
 <text x="40" y="724" font-size="20" font-weight="700" fill="#7350A5" text-anchor="start">isms-p-2023@2023-10-31#control/2.11.2</text>
 <text x="40" y="751" font-size="15" font-weight="400" fill="#1F2937" text-anchor="start">문서와 판본을 찾은 뒤, 원문에서 2.11.2 항목을 확인</text>
 <text x="40" y="775" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AWS ARN·계정 ID는 같은 결과에서 관측한 리소스나 계정을 가리킴</text>
+<rect x="24" y="822" width="448" height="314" rx="10" fill="#F0F9FC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="849" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">Governance Control Catalog</text>
+<text x="40" y="873" font-size="15" font-weight="700" fill="#0E7490" text-anchor="start">자동 판정 24개 · 적용 대상과 필수 근거를 정의</text>
+<text x="40" y="894" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">S3 6개   공개 접근 차단 · 저장 암호화 · 버킷 정책 제한</text>
+<text x="40" y="915" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">              ACL 비활성화 · TLS 전용 · 액세스 로깅</text>
+<text x="40" y="936" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">EC2 3개   프라이빗 계층 공인 IPv4 제한</text>
+<text x="40" y="957" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">                 EBS 암호화 · 인바운드 제한</text>
+<text x="40" y="978" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">RDS 6개   비공개 · 접근 제한 · 저장 암호화</text>
+<text x="40" y="999" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">                 로그 내보내기 · 다중 AZ · 백업 보존</text>
+<text x="40" y="1020" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">ALB 2개   HTTPS 전용 · 액세스 로깅</text>
+<text x="40" y="1041" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AWS 계정 7개   루트 MFA · 루트 키 없음 · 비밀번호 정책</text>
+<text x="40" y="1062" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">                          CloudTrail · GuardDuty · Inspector · KMS 키 교체</text>
+<text x="40" y="1083" font-size="15" font-weight="700" fill="#0E7490" text-anchor="start">그 외</text>
+<text x="40" y="1104" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">사람 검토 2종   조직 통제 · 지원 예정 기술 통제</text>
+<text x="40" y="1125" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">자동화 미지원   EBS 스냅샷 공개 공유</text>
+<rect x="508" y="822" width="448" height="314" rx="10" fill="#F7F3FC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="524" y="849" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">문서 안 위치를 가리키는 locator</text>
+<text x="524" y="873" font-size="15" font-weight="700" fill="#7350A5" text-anchor="start">형식별 파서가 만든 위치</text>
+<text x="524" y="894" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown·DOCX 제목   heading/access-control</text>
+<text x="524" y="915" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown 항목·DOCX 문단   heading/access-control/item/5</text>
+<text x="524" y="936" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">TXT 블록   block/3</text>
+<text x="524" y="957" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">CSV 행   row/12</text>
+<text x="524" y="978" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">XLSX 시트와 행   sheet/security/row/27</text>
+<text x="524" y="999" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">DOCX 표와 행   table/2/row/8</text>
+<text x="524" y="1020" font-size="15" font-weight="700" fill="#7350A5" text-anchor="start">등록된 정책 원본에 쓰는 위치</text>
+<text x="524" y="1041" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">ISMS-P 공식 기준선 항목   control/2.11.2</text>
+<text x="524" y="1062" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">기존 사내 체크리스트 항목   part2/5.1-B</text>
+<rect x="24" y="1157" width="932" height="116" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+<text x="40" y="1184" font-size="18" font-weight="700" fill="#334155" text-anchor="start">EC2_NO_PUBLIC_IP의 적용 범위</text>
+<text x="40" y="1208" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">프라이빗 계층의 인스턴스에 공인 IPv4가 할당됐는지 평가하는 규칙</text>
+<text x="40" y="1229" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">현재 AWS 근거는 인스턴스 주소·ENI 연결 정보·서브넷 자동 할당 설정이며, 계층은 모델이 해석</text>
+<text x="40" y="1250" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">인터넷 경로를 확인하려면 서브넷 라우팅을, 공개가 의도됐는지 판단하려면 워크로드 용도를 확인</text>
 </g>
 </svg>

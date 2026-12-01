@@ -58,10 +58,10 @@ def generate(target: Path) -> None:
         140,
         "형식별 파싱 → 문서 단위 정규화",
         (
-            "Markdown · DOCX 문단   heading/access-control/item/5",
-            "TXT   block/3     ·     CSV   row/12",
-            "XLSX   sheet/security/row/27     ·     DOCX 표   table/2/row/8",
+            "Markdown·DOCX의 제목과 문단·표, TXT의 블록을 읽음",
+            "CSV·XLSX는 행 단위로 읽음",
             "각 단위에 locator·원본 위치·정규화 텍스트 해시를 기록",
+            "형식별 locator 예시는 아래 표 참조",
         ),
         CUSTOMER,
     )
@@ -157,8 +157,68 @@ def generate(target: Path) -> None:
         fill=MUTED,
         anchor="start",
     )
+
+    card(
+        left,
+        822,
+        width,
+        314,
+        "Governance Control Catalog",
+        (
+            ("자동 판정 24개 · 적용 대상과 필수 근거를 정의", 700, CUSTOMER),
+            "S3 6개   공개 접근 차단 · 저장 암호화 · 버킷 정책 제한",
+            "              ACL 비활성화 · TLS 전용 · 액세스 로깅",
+            "EC2 3개   프라이빗 계층 공인 IPv4 제한",
+            "                 EBS 암호화 · 인바운드 제한",
+            "RDS 6개   비공개 · 접근 제한 · 저장 암호화",
+            "                 로그 내보내기 · 다중 AZ · 백업 보존",
+            "ALB 2개   HTTPS 전용 · 액세스 로깅",
+            "AWS 계정 7개   루트 MFA · 루트 키 없음 · 비밀번호 정책",
+            "                          CloudTrail · GuardDuty · Inspector · KMS 키 교체",
+            ("그 외", 700, CUSTOMER),
+            "사람 검토 2종   조직 통제 · 지원 예정 기술 통제",
+            "자동화 미지원   EBS 스냅샷 공개 공유",
+        ),
+        CUSTOMER,
+        "#F0F9FC",
+    )
+    card(
+        right,
+        822,
+        width,
+        314,
+        "문서 안 위치를 가리키는 locator",
+        (
+            ("형식별 파서가 만든 위치", 700, BASELINE),
+            "Markdown·DOCX 제목   heading/access-control",
+            "Markdown 항목·DOCX 문단   heading/access-control/item/5",
+            "TXT 블록   block/3",
+            "CSV 행   row/12",
+            "XLSX 시트와 행   sheet/security/row/27",
+            "DOCX 표와 행   table/2/row/8",
+            ("등록된 정책 원본에 쓰는 위치", 700, BASELINE),
+            "ISMS-P 공식 기준선 항목   control/2.11.2",
+            "기존 사내 체크리스트 항목   part2/5.1-B",
+        ),
+        BASELINE,
+        "#F7F3FC",
+    )
+    card(
+        24,
+        1157,
+        932,
+        116,
+        "EC2_NO_PUBLIC_IP의 적용 범위",
+        (
+            "프라이빗 계층의 인스턴스에 공인 IPv4가 할당됐는지 평가하는 규칙",
+            "현재 AWS 근거는 인스턴스 주소·ENI 연결 정보·서브넷 자동 할당 설정이며, 계층은 모델이 해석",
+            "인터넷 경로를 확인하려면 서브넷 라우팅을, 공개가 의도됐는지 판단하려면 워크로드 용도를 확인",
+        ),
+        SHARED,
+        "#F8FAFC",
+    )
     add("</g>")
-    save(980, 821, target)
+    save(980, 1297, target)
 
 
 if __name__ == "__main__":

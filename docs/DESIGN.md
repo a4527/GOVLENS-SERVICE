@@ -75,7 +75,7 @@ Customer Workload (EC2 / RDS / ALB / S3)
 
 ## 정책 문서와 평가 Rule
 
-![고객 정책 및 ISMS-P 기준선의 파싱, locator, Rule 연결과 Evidence 표시](design/architecture/policy-rule-flow.svg)
+![정책 문서 파싱과 Rule 연결, Catalog의 AWS 제어 항목, 문서 형식별 locator와 Evidence 예시](design/architecture/policy-rule-flow.svg)
 
 지원 형식과 참조 계약은 [POLICY_INGESTION.md](design/POLICY_INGESTION.md), ISMS-P 기준선은 [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)과 [ADR-0030](adr/ADR-0030-account-level-technical-controls.md)에서 정의한다. 그림은 `scripts/generate_policy_rule_diagram.py`로 생성한다.
 
