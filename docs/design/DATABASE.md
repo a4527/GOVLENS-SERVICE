@@ -79,6 +79,7 @@ counter와 materialized score는 이후 storage migration 전에는 Assessment m
 | Base table | `CUSTOMER#{customer_id}` + `JOB#{job_id}` | Get a customer-scoped Job |
 | Base table | `CUSTOMER#{customer_id}` + `ASSESSMENT#{assessment_id}` prefix | Assessment with results/findings |
 | Base table | `CUSTOMER#{customer_id}` + `DEPLOYMENT#{deployment_id}` prefix | Deployment and approval records |
+| Base table | `CUSTOMER#{customer_id}` + `ASSESSMENT#`, `REMEDIATION#`, `DEPLOYMENT#` prefix | 실행 이력 조회. 각 prefix의 본 레코드만 entity 종류로 필터링하고 summary 필드를 투영한다. 기존 레코드도 읽으며 migration이 필요 없다 |
 | Base table | `CUSTOMER#{customer_id}` + `AUDIT#` prefix (descending) | Admin 감사 이력 페이지 조회. SK가 `occurred_at`으로 시작하므로 최신순이 key 순서 읽기이고 정렬이 필요 없다 |
 | Base table | `CUSTOMER#{customer_id}` + `REMEDIATION_EXCEPTION#RULE#{rule_id}#VERSION#{version}` prefix | 고객의 exact Rule version 예외 조회; resource scope는 조회 후 좁힌다 |
 | `GSI1` | `GSI1PK = JOB#{job_id}`, `GSI1SK = CUSTOMER#{customer_id}` | Resolve a Job ID, then verify customer scope before return |

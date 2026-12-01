@@ -1,11 +1,12 @@
 import { StrictMode, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { api, friendlyError } from "./api";
+import { AuditPanel, HistoryPanel } from "./history";
 import "./styles.css";
 
 /* =========================================================================
  * Config
  * =======================================================================*/
-const API = import.meta.env.VITE_API_BASE_URL ?? "";
 const COGNITO_DOMAIN = import.meta.env.VITE_COGNITO_DOMAIN as string;
 const COGNITO_CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID as string;
 const REDIRECT_URI = (import.meta.env.VITE_COGNITO_REDIRECT_URI as string) ?? window.location.origin;
@@ -76,8 +77,8 @@ type SegmentReadiness = { kind: string; score: Readiness | null };
 type Report = { assessment_id: string; results: ResultRow[]; findings: FindingRow[]; readiness_score: Readiness | null; segment_readiness?: SegmentReadiness[]; coverage: { percentage: number; completed_evaluations: number; planned_evaluations: number }; next_cursor?: string | null; findings_next_cursor?: string | null; suppressions?: Suppression[] };
 type RemediationDecision = { action: string; manual_review_code: string | null; exception_id: string | null };
 type RemediationStart = { decision: RemediationDecision; job: { job_id: string; remediation_id: string | null } | null };
-type RemediationView = { remediation_id: string; status: string; decision: RemediationDecision; job_id: string | null; result: { kind: string; patch?: { changed_paths: string[]; base_commit_sha: string; artifact: { content_sha256: string } }; sync_target?: { commit_sha: string } } | null; pull_request: { number: number; url: string; head_branch: string } | null; failure?: { code: string; reason: string; failed_at?: string } | null };
-type DeploymentView = { deployment_id: string; status: string; commit_sha: string; remediation_id: string; source_assessment_id: string; plan_hash: string | null; verification_assessment_id: string | null };
+export type RemediationView = { remediation_id: string; status: string; decision: RemediationDecision; job_id: string | null; result: { kind: string; patch?: { changed_paths: string[]; base_commit_sha: string; artifact: { content_sha256: string } }; sync_target?: { commit_sha: string } } | null; pull_request: { number: number; url: string; head_branch: string } | null; failure?: { code: string; reason: string; failed_at?: string } | null };
+export type DeploymentView = { deployment_id: string; status: string; commit_sha: string; remediation_id: string; source_assessment_id: string; plan_hash: string | null; verification_assessment_id: string | null };
 
 /* =========================================================================
  * Observability store — the whole point: show what's happening inside.
@@ -172,22 +173,6 @@ async function exchangeCallback(): Promise<Session | null> {
 /* =========================================================================
  * API helpers
  * =======================================================================*/
-async function api<T>(path: string, token: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, { ...init, headers: { ...(init?.body ? { "content-type": "application/json" } : {}), Authorization: `Bearer ${token}`, ...init?.headers } });
-  if (!res.ok) {
-    // 401은 대개 Cognito access token 만료다. API Gateway authorizer는 우리 오류 형식이 아니라
-    // {"message":"Unauthorized"}를 반환하므로 code를 찾지 못한다. 식별 가능한 문구로 던지고
-    // 전역 이벤트를 쏘아, 어디서 발생했든 App이 세션 만료 배너로 재로그인을 유도하게 한다.
-    if (res.status === 401) {
-      try { window.dispatchEvent(new Event("gov:session-expired")); } catch { /* 무시 */ }
-      throw new Error("SESSION_EXPIRED");
-    }
-    const d = await res.json().catch(() => null) as { code?: string; error?: { code?: string } } | null;
-    const code = d?.error?.code ?? d?.code;
-    throw new Error(code ? `${res.status} ${code}` : `요청 실패 (${res.status})`);
-  }
-  return res.json() as Promise<T>;
-}
 async function putPresigned(url: string, file: File, contentType: string) {
   const res = await fetch(url, { method: "PUT", headers: { "content-type": contentType }, body: file });
   if (!res.ok) throw new Error(`원본 업로드 실패 (${res.status})`);
@@ -196,10 +181,7 @@ async function putPresigned(url: string, file: File, contentType: string) {
 const AUTHORING_PENDING = new Set(["QUEUED", "PROCESSING"]);
 
 /** 에러 메시지를 사용자용 문구로 바꾼다. 401(SESSION_EXPIRED)은 재로그인을 안내한다. */
-function friendlyError(e: unknown): string {
-  const m = (e as Error)?.message ?? String(e);
-  return m === "SESSION_EXPIRED" ? "세션이 만료되었습니다. 상단의 '다시 로그인'을 눌러 주세요." : m;
-}
+
 
 /* FindingCard의 조치/배포 상태는 컴포넌트 로컬 state라 탭 이동으로 언마운트되면 사라진다.
  * 사용자별·finding별 sessionStorage에 저장·복원해, 탭을 다녀와도 조치 요청 결과(판정·PR·배포)가
@@ -359,21 +341,6 @@ const CHAT_GREETING: Turn = { role: "bot", text: "무엇을 도와드릴까요? 
  * 나눠 계정을 바꾸면 다른 사용자의 대화가 섞이지 않는다. sessionStorage를 쓰는 이유는 auth 흐름과
  * 동일하게 브라우저 세션 종료 시 함께 비워지도록 하기 위함이다. */
 const chatKey = (sub: string) => `gov.chat.${sub}`;
-/* 이번 로그인에서 실행한 평가의 기록. 사용자별 sessionStorage에 두어 탭 이동·새로고침에는
- * 남고, 로그아웃과 새 로그인에서는 비운다 — "이전 로그인에서 한 실행"은 새 로그인의 기록이 아니다.
- * 결과 자체는 백엔드에 있으므로 id와 시작 시각·대상만 적는다. */
-type AssessmentRecord = { id: string; at: string; repository?: string; profile?: string };
-const historyKey = (sub: string) => `gov.assessments.${sub}`;
-function loadHistory(sub: string): AssessmentRecord[] {
-  try {
-    const raw = sessionStorage.getItem(historyKey(sub));
-    const parsed = raw ? (JSON.parse(raw) as AssessmentRecord[]) : [];
-    return Array.isArray(parsed) ? parsed.filter(r => r && typeof r.id === "string") : [];
-  } catch { return []; }
-}
-function saveHistory(sub: string, records: AssessmentRecord[]): void {
-  try { sessionStorage.setItem(historyKey(sub), JSON.stringify(records)); } catch { /* 저장 실패는 무시 */ }
-}
 function clearAssessmentStorage(): void {
   // 새 로그인·로그아웃에서 부른다. 이전 판(localStorage 단일 id)도 함께 지운다.
   for (const store of [sessionStorage, localStorage]) {
@@ -1319,7 +1286,7 @@ function severityRank(severity: string): number {
 /* Assessment 결과 탭에서 버튼으로 평가를 시작한다. 챗봇의 startAssessment와 같은 API·같은
  * 관측 job 생명주기를 쓴다 — 두 경로가 다른 요청을 보내면 어느 쪽이 맞는지 말할 수 없다.
  * 리포지토리는 /scope의 연결 목록에서, Profile은 게시된 Profile 중에서 고른다(상단 선택과 같은 값). */
-function StartAssessmentCard({ session, obs, profileId, published, onProfileChange, onAssessment }: { session: Session; obs: ObserverApi; profileId: string | null; published: PublishedProfile[]; onProfileChange: (id: string) => void; onAssessment: (id: string, meta?: { repository: string; profile: string }) => void }) {
+function StartAssessmentCard({ session, obs, profileId, published, onProfileChange, onAssessment }: { session: Session; obs: ObserverApi; profileId: string | null; published: PublishedProfile[]; onProfileChange: (id: string) => void; onAssessment: (id: string) => void }) {
   const repos = obs.obs.repos;
   const [repositoryId, setRepositoryId] = useState<string>("");
   const [busy, setBusy] = useState(false);
@@ -1339,7 +1306,7 @@ function StartAssessmentCard({ session, obs, profileId, published, onProfileChan
       if (!r.assessment_id) throw new Error("assessment_id 없음");
       obs.lightNode("assessment", "done");
       obs.upsertJob({ id: jobId, label: "Assessment 시작", queue: "assessment", state: "done", meta: r.assessment_id.slice(0, 12) });
-      onAssessment(r.assessment_id, { repository: repositoryId, profile: effectiveProfile });
+      onAssessment(r.assessment_id);
     } catch (e) {
       obs.lightNode("assessment", "failed");
       obs.upsertJob({ id: jobId, label: "Assessment 시작", queue: "assessment", state: "failed", meta: "실패" });
@@ -1364,25 +1331,6 @@ function StartAssessmentCard({ session, obs, profileId, published, onProfileChan
       <button disabled={busy || !repositoryId || !effectiveProfile} onClick={() => void start()}>{busy ? "요청 중…" : "평가 실행"}</button>
     </div>
     {error && <p className="alert">{error}</p>}
-  </div>;
-}
-
-function AssessmentHistoryCard({ history, current, reports, onSelect }: { history: AssessmentRecord[]; current: string | null; reports: Record<string, Report>; onSelect: (id: string) => void }) {
-  if (history.length === 0) return null;
-  return <div className="card"><h2>이번 로그인의 평가 기록 ({history.length})</h2>
-    <p className="hint">로그아웃하면 비워집니다. 결과 자체는 백엔드에 남으므로 id로 다시 열 수 있습니다.</p>
-    <div className="history-list">
-      {history.map(h => {
-        const rep = reports[h.id];
-        const state = rep ? (isComplete(rep) ? "완료" : "진행 중") : "미조회";
-        const score = rep?.readiness_score ? rounded(rep.readiness_score.score) : null;
-        return <button key={h.id} className={h.id === current ? "active" : "ghost"} onClick={() => onSelect(h.id)} title={h.id}>
-          <span className="history-when">{new Date(h.at).toLocaleString("ko-KR", { hour12: false })}</span>
-          <code>{h.id.slice(0, 16)}</code>
-          <span className="history-meta">{h.repository ?? "-"}{h.profile ? ` · ${h.profile}` : ""} · {state}{score != null ? ` · ${score}점` : ""}</span>
-        </button>;
-      })}
-    </div>
   </div>;
 }
 
@@ -1691,7 +1639,7 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
             {deployment.status === "BLOCKED" && <p className="hint">Readiness가 BLOCKED입니다 — plan이 Finding을 해소하지 못하거나 매핑되지 않았습니다. 새 조치/재수정이 필요합니다.</p>}
             {deployment.status === "MANUAL_REVIEW" && <p className="hint">사람 검토 대상입니다(파괴적 변경 등). 자동 승인 경로로 진행하지 않습니다. plan이 실패했다면 배포 Worker 로그를 확인하세요.</p>}
             {deployment.status === "REJECTED" && <p className="hint">거절된 배포입니다. 같은 plan으로 재승인할 수 없으며 새 plan·새 배포가 필요합니다.</p>}
-            {(deployment.status === "APPLIED" || deployment.status === "VERIFIED") && <p className="status">apply 완료{deployment.verification_assessment_id ? <> · 재평가 Assessment <code>{deployment.verification_assessment_id.slice(0, 16)}</code> 생성됨 — 상단 'Assessment 결과' 탭의 이력에서 열어 변경 결과를 확인하세요.</> : " · 검증 진행 중"}.</p>}
+            {(deployment.status === "APPLIED" || deployment.status === "VERIFIED") && <p className="status">apply 완료{deployment.verification_assessment_id ? <> · 재평가 Assessment <code>{deployment.verification_assessment_id.slice(0, 16)}</code> 생성됨 — 상단 '실행 이력'에서 열어 변경 결과를 확인하세요.</> : " · 검증 진행 중"}.</p>}
             {deployment.status === "VERIFICATION_INDETERMINATE" && <p className="hint">apply는 됐으나 Post-Deploy 검증이 불명확합니다. 사람 확인이 필요합니다.</p>}
           </div>}
     </div>}
@@ -1702,7 +1650,7 @@ function FindingCard({ finding: f, assessmentId, suppression, session, obs, isAd
 /* =========================================================================
  * App
  * =======================================================================*/
-type View = "chat" | "documents" | "users" | "report";
+type View = "chat" | "documents" | "users" | "report" | "history" | "audit";
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1712,8 +1660,6 @@ function App() {
   // "평가가 끝났습니다" 알림을 한 번 띄운다 — Chat이 그때 언마운트 상태여도 완료 사실을 잃지 않도록
   // App 레벨에 보관한다.
   const [completedAssessmentId, setCompletedAssessmentId] = useState<string | null>(null);
-  // 이번 로그인에서 실행한 평가의 기록과, 이미 읽어 온 결과(완료본은 불변이라 다시 폴링하지 않는다).
-  const [history, setHistory] = useState<AssessmentRecord[]>([]);
   const [reports, setReports] = useState<Record<string, Report>>({});
   // API가 401을 만나면(주로 토큰 만료) 전역 이벤트로 알린다. 세션 만료 배너를 띄워 재로그인을 유도한다.
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -1727,21 +1673,11 @@ function App() {
   const observer = useObserver();
   // 토큰 교환은 새 로그인에서만 일어난다(code 파라미터). 그때 이전 로그인의 기록을 비운다.
   useEffect(() => { exchangeCallback().then(s => { if (s) { clearAssessmentStorage(); setSession(s); } }).catch(e => setError((e as Error).message)); }, []);
-  useEffect(() => {
-    if (!session) return;
-    const records = loadHistory(session.sub);
-    setHistory(records);
-    setAssessmentId(prev => prev ?? records[0]?.id ?? null);
-  }, [session]);
-  useEffect(() => { if (session) saveHistory(session.sub, history); }, [session, history]);
-  function recordAssessment(id: string, meta?: { repository: string; profile: string }) {
-    setHistory(prev => prev.some(r => r.id === id) ? prev : [{ id, at: new Date().toISOString(), ...meta }, ...prev]);
+  function recordAssessment(id: string) {
     setAssessmentId(id);
     setCompletedAssessmentId(null);
   }
-  // 존재하지 않는(404) 평가를 기록·현재선택·캐시에서 지운다. 다음 조회에서 유령 id를 다시 붙잡지 않는다.
   function forgetAssessment(id: string) {
-    setHistory(prev => prev.filter(r => r.id !== id));
     setReports(prev => { const n = { ...prev }; delete n[id]; return n; });
     setAssessmentId(prev => (prev === id ? null : prev));
   }
@@ -1770,8 +1706,10 @@ function App() {
   const nav: { id: View; label: string; admin?: boolean }[] = [
     { id: "chat", label: "챗봇" },
     { id: "report", label: "Assessment 결과" },
+    { id: "history", label: "실행 이력" },
     { id: "documents", label: "정책 문서", admin: true },
     { id: "users", label: "사용자 관리", admin: true },
+    { id: "audit", label: "감사 이력", admin: true },
   ];
   return <div className="shell">
     <ObserverPanel obs={observer.obs} />
@@ -1796,9 +1734,10 @@ function App() {
       {view === "chat" && <Chat session={session} obs={observer} profileId={myProfile} assessmentId={assessmentId} completedAssessmentId={completedAssessmentId} onAssessment={id => { recordAssessment(id); setView("report"); }} />}
       {view === "documents" && isAdmin && <DocumentsPanel session={session} obs={observer} />}
       {view === "users" && isAdmin && <UsersPanel session={session} />}
+      {view === "audit" && isAdmin && <AuditPanel token={session.accessToken} />}
+      {view === "history" && <HistoryPanel token={session.accessToken} isAdmin={isAdmin} openAssessment={id => { recordAssessment(id); setView("report"); }} />}
       {view === "report" && <div className="panel">
         <StartAssessmentCard session={session} obs={observer} profileId={myProfile} published={published} onProfileChange={id => setActiveProfile(id)} onAssessment={recordAssessment} />
-        <AssessmentHistoryCard history={history} current={assessmentId} reports={reports} onSelect={id => setAssessmentId(id)} />
         {assessmentId
           ? <ReportPanel key={assessmentId} session={session} assessmentId={assessmentId} obs={observer} onComplete={id => setCompletedAssessmentId(id)} onReport={(id, rep) => setReports(prev => ({ ...prev, [id]: rep }))} onNotFound={forgetAssessment} cached={reports[assessmentId]} isAdmin={isAdmin} />
           : <div className="card"><p className="obs-empty">아직 실행한 평가가 없습니다. 위에서 '평가 실행'을 누르거나 챗봇에서 "test 리포지토리를 우리 정책으로 평가해줘"처럼 요청하면 결과가 여기에 표시됩니다.</p></div>}

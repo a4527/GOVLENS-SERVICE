@@ -25,3 +25,14 @@ def marshal_value(value: object) -> dict[str, object]:
     if isinstance(value, (list, tuple)):
         return {"L": [marshal_value(entry) for entry in value]}
     raise TypeError(f"unsupported DynamoDB transaction attribute type: {type(value).__name__}")
+
+
+def plain_value(value: object) -> object:
+    """Convert DynamoDB resource values (Decimal, nested maps) into JSON-safe values."""
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    if isinstance(value, Mapping):
+        return {str(key): plain_value(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [plain_value(item) for item in value]
+    return value

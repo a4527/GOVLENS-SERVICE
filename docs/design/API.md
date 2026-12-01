@@ -21,6 +21,7 @@
 | `POST` | `/assessments` | Assessment Job 생성 |
 | `GET` | `/jobs/{jobId}` | Job 상태와 결과 조회 |
 | `GET` | `/assessments/{assessmentId}` | Assessment 및 Coverage 조회 |
+| `GET` | `/assessments`, `/remediations`, `/deployments` | 호출자 고객의 실행 이력 조회 |
 | `POST` | `/findings/{findingId}/remediations` | B policy 판정 후 Remediation 시작 또는 non-action decision 보고. `TERRAFORM_PATCH`면 Worker가 patch를 생성·저장한 뒤 승인 repository에 branch/commit/PR을 연다(`DEPLOYMENT_RUNTIME_JSON` 필요) |
 | `POST` | `/remediation-exceptions` | Admin이 만료 필수 고객 예외를 승인·등록 |
 | `POST` | `/deployments/{deploymentId}/approve` | 승인된 commit/plan으로 배포 승인 |
@@ -310,6 +311,22 @@ C의 readiness 판정을 함께 돌려준다. `GET /deployments/{id}`의 readine
 Assessment는 그 pin을 item에 저장하지 않으므로(pin은 검증 Assessment 전용 — ADR-0020 §3) 원본 쪽은
 파생 말고는 근거가 없고, 양쪽을 같은 방법으로 읽어야 비교 축이 한 종류가 된다. 한 Assessment의
 결과가 서로 다른 Profile/rubric을 섞고 있으면 비교 이전에 fail-closed한다.
+
+### 실행 이력 조회
+
+`GET /assessments`, `GET /remediations`, `GET /deployments`는 `READ_JOB`을 가진 User·Admin이
+호출한다. JWT 고객 기준으로만 조회하며 `limit`(1–100, 기본 25)와 해당 목록에서 받은 `cursor`를
+받는다. 평가와 Job이 있는 조치는 기존 상세 조회와 같은 Job 소유권 검사를 적용한다. 배포와
+Job이 없는 조치는 고객 범위로 열린다. 응답은 `{items: [...], next_cursor: string|null}`이다.
+목록은 레코드 키 순이며, 하위 결과나 권한 밖 레코드를 건너뛰는 페이지에 `next_cursor`만 있을 수 있다.
+
+| 목록 | 요약 필드 |
+| --- | --- |
+| Assessment | `assessment_id`, `repository_id`, `policy_profile_id`, `phase`, `source_assessment_id` |
+| Remediation | `remediation_id`, `finding_id`, `status`, `decided_at` |
+| Deployment | `deployment_id`, `repository_id`, `remediation_id`, `source_assessment_id`, `verification_assessment_id`, `created_at` |
+
+저장된 필드가 없으면 `null`로 반환한다. 상세 상태와 검증 비교는 개별 조회 경로에서 읽는다.
 
 ### Admin 감사 이력 조회 (`GET /audit-events`)
 

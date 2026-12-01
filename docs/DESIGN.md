@@ -267,6 +267,14 @@ Patch 또는 동기화 대상이 현재 Actual에 적용 가능한지 검증한�
 Actual을 변경하며, Post-Deploy Verification이 Actual Compliance와 Drift 해소를 확인한다.
 Terraform 관리 밖이거나 안전한 매핑이 없는 리소스는 `MANUAL_REVIEW`로 남긴다.
 
+INITIAL의 `InitialIaCEvaluator`는 고정 commit의 root HCL을 한 번 파싱한다. S3·RDS의 명시적
+식별자 또는 승인 설정의 `terraform_address`로 대상을 연결한다. ALB의 access logs는 승인된
+주소가 필요하다. S3 보조 리소스는 동일 버킷 이름이나 해당 버킷의 직접 참조로 연결한다.
+Catalog capability의 `plan_paths`와 술어를 재사용하며, 필요한 경로가 모두 명시적 값일 때
+`decided_by: CODE`와 `terraform:<file>#<address>`를 남긴다. 모듈·override·불완전한 스냅숏,
+동적 블록·식, 충돌하거나 누락된 근거, 별도 리소스 연결이 필요한 속성은 모델 경로로 보낸다.
+Terraform과 provider는 실행하지 않는다. [ADR-0031](adr/ADR-0031-initial-assessment-static-terraform.md)
+
 Remediation action의 정본은 B의 `RemediationDecision` 하나다. A는 customer-scoped target과
 만료되는 예외를 읽어 판정하고 context/decision/Job/Outbox/audit를 저장한다. C Remediation Worker는
 revision-bound authoritative work를 다시 읽어 `TERRAFORM_PATCH`에는 injected Patch port,
@@ -403,7 +411,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 
 CloudWatch Metrics/Logs, CloudTrail, X-Ray 또는 OpenTelemetry를 사용한다. 구조화 로그의 상관 키는 `request_id`, `job_id`, `assessment_id`, `rule_id`다. Assessment 성공률, 판정 분포, Lambda 오류/throttle, Bedrock 지연·토큰, Agent Workflow와 Tool 호출, Job 적체, Queue age/DLQ depth, checkpoint·재개 횟수, plan/apply 실패를 관측하고 민감한 Prompt·정책 원문·IaC 전체는 로그에서 마스킹하거나 제외한다. ArtifactBucket의 S3 object read/write는 별도 retained CloudTrail data-event trail과 audit bucket에 기록하며, selector는 artifact bucket만 포함하고 audit destination은 제외한다. Audit event에는 object-key metadata가 남을 수 있으므로 object key에 민감 원문을 넣지 않는다. 실제 고객 배포 전에는 승인된 sandbox에서 controlled artifact Get/Put과 delivered CloudTrail record/log-file validation을 확인한다. 평가마다 Evidence, Tool 호출, Model/Prompt/Rubric/Rule Version, Score, Coverage, Token/Latency/Retry/Validation 결과를 보존한다. M4 릴리스 게이트의 관측·비용 기록(ADR-0021 §3)은 A가 소유하며, 데모 폐루프 1회 실행의 일곱 항목을 durable 사실에서 조립하는 read-only 경계(`packages/contracts/observability.py`, `DemoRunObservabilityService`)로 제공한다. 이 경계는 값을 지어내지 않고 주입된 source가 돌려준 사실만 묶으며, 값이 비어 있으면 게이트를 미충족으로 판정한다(fail-closed). live CloudWatch/CloudTrail/Cost Explorer adapter는 배포 통합에서 주입한다.
 
-현재 구현은 Artifact 버킷 CloudTrail과 정책 추출 DLQ 알람뿐이다. 데모 관측 route `GET /deployments/{id}/observability`는 코드·계약·테스트가 있지만 live metric source가 주입되지 않아 배포된 API에서는 늘 404다. 연결은 O-05에서 한다([TASKS](TASKS.md#관측)).
+현재 구현은 Artifact 버킷 CloudTrail과 정책 추출 DLQ 알람뿐이다. 데모 관측 route `GET /deployments/{id}/observability`는 코드·계약·테스트가 있지만 live metric source가 주입되지 않아 배포된 API에서는 늘 404다. 콘솔의 배포 상세는 응답의 일곱 항목과 미수집 상태를 표시한다. live 연결은 O-05에서 한다([TASKS](TASKS.md#관측)).
 
 ## Evaluation quality gate
 

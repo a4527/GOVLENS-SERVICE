@@ -4,6 +4,9 @@
 
 ## 2026-12-01
 
+- 로그인한 고객은 콘솔에서 이전 평가·조치·배포를 다시 열고 배포 전후 결과를 비교할 수 있다. Admin은 이벤트 종류로 감사 이력을 조회할 수 있다.
+- 초기 평가에서 S3·RDS의 명시적 Terraform 값과 승인 주소로 연결된 ALB의 로그 설정을 코드로 판정한다. 결과에 판정 출처와 Terraform 근거를 남긴다. [ADR-0031](adr/ADR-0031-initial-assessment-static-terraform.md)
+
 - ISMS-P 기준선에서 "지원 예정"이던 기술 통제 15개 중 10개를 자동 판정한다.
   - RDS 다중 AZ와 백업 보존(7일 이상)을 판정한다. Aurora의 다중 AZ는 미판정이다.
   - 계정 단위로 root MFA, root 액세스 키, 비밀번호 정책(8자 이상, 대·소문자·숫자·특수문자), CloudTrail, GuardDuty, Inspector, KMS 키 자동 교체를 판정한다.

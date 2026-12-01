@@ -2,12 +2,11 @@
 
 from typing import Protocol
 
+from apps.backend.api.pagination import DEFAULT_PAGE_LIMIT as DEFAULT_PAGE_LIMIT
+from apps.backend.api.pagination import page_cursor, page_limit
 from apps.backend.auth import Action, Principal, authorize
 from apps.backend.jobs.errors import RequestValidationError
 from packages.contracts import AuditEventPage, AuditEventType
-
-DEFAULT_PAGE_LIMIT = 25
-MAX_PAGE_LIMIT = 100
 
 
 class AuditEventReader(Protocol):
@@ -47,33 +46,10 @@ class AuditEventApiService:
         authorize(principal, Action.READ_AUDIT_EVENTS)
         return self._events.list_events(
             customer_id=principal.customer_id,
-            limit=_limit(limit),
-            cursor=_cursor(cursor),
+            limit=page_limit(limit),
+            cursor=page_cursor(cursor),
             event_type=_event_type(event_type),
         )
-
-
-def _limit(value: object) -> int:
-    if value is None:
-        return DEFAULT_PAGE_LIMIT
-    if isinstance(value, bool):
-        raise RequestValidationError("limit must be an integer")
-    if isinstance(value, str):
-        try:
-            value = int(value)
-        except ValueError:
-            raise RequestValidationError("limit must be an integer") from None
-    if not isinstance(value, int) or not 1 <= value <= MAX_PAGE_LIMIT:
-        raise RequestValidationError(f"limit must be an integer from 1 through {MAX_PAGE_LIMIT}")
-    return value
-
-
-def _cursor(value: object) -> str | None:
-    if value is None:
-        return None
-    if not isinstance(value, str) or not value.strip():
-        raise RequestValidationError("cursor must be a non-empty string")
-    return value
 
 
 def _event_type(value: object) -> AuditEventType | None:

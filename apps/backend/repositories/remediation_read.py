@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import Decimal
 
 from apps.backend.repositories.dynamodb import DynamoTable
+from apps.backend.repositories.dynamodb_values import plain_value
 from apps.backend.repositories.ports import RepositoryError, StoredDataError
 
 
@@ -96,7 +96,7 @@ class DynamoDbRemediationReadRepository:
                 remediation_id=_string(item.get("remediation_id")),
                 finding_id=_string(item.get("finding_id")),
                 status=_string(item.get("status")),
-                decision=_plain(decision),
+                decision=plain_value(decision),
                 job_id=_optional_string(item.get("job_id")),
                 decided_at=_optional_string(item.get("decided_at")),
                 result=_optional_mapping(item.get("result")),
@@ -122,15 +122,4 @@ def _optional_mapping(value: object) -> dict[str, object] | None:
         return None
     if not isinstance(value, Mapping):
         raise TypeError("stored remediation field must be a mapping")
-    return _plain(value)
-
-
-def _plain(value: object) -> object:
-    """Convert DynamoDB resource values (Decimal, nested maps) into JSON-safe values."""
-    if isinstance(value, Decimal):
-        return int(value) if value == value.to_integral_value() else float(value)
-    if isinstance(value, Mapping):
-        return {str(key): _plain(item) for key, item in value.items()}
-    if isinstance(value, list | tuple):
-        return [_plain(item) for item in value]
-    return value
+    return plain_value(value)

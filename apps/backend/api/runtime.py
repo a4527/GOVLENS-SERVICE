@@ -13,6 +13,7 @@ from apps.backend.api.assessments import AssessmentReportApiService
 from apps.backend.api.audit_events import AuditEventApiService
 from apps.backend.api.deployments import DeploymentApiService
 from apps.backend.api.handler import JobHttpHandler
+from apps.backend.api.history import HistoryApiService
 from apps.backend.api.jobs import AssessmentScope, JobApiService
 from apps.backend.api.observability import DemoRunObservabilityService
 from apps.backend.api.policy_approval import PolicyApprovalApiService
@@ -62,6 +63,7 @@ from apps.backend.repositories.deployment_completion import (
 from apps.backend.repositories.deployment_facts import DynamoDbDeploymentFactsReader
 from apps.backend.repositories.deployment_plan import DynamoDbDeploymentPlanReader
 from apps.backend.repositories.deployment_source import DynamoDbDeploymentSourceReader
+from apps.backend.repositories.history import DynamoDbHistoryRepository
 from apps.backend.repositories.policy_ingestion import DynamoDbPolicySourceUploadRepository
 from apps.backend.repositories.remediation_read import DynamoDbRemediationReadRepository
 from packages.contracts import WorkflowCommand
@@ -243,6 +245,7 @@ def _http_handler() -> JobHttpHandler:
         # route만 노출하면 항상 실패하는 endpoint가 생기고, 그 실패가 "값이 없다"인지
         # "배선이 없다"인지 호출자가 구분할 수 없다.
         observability=_observability_components(),
+        history=HistoryApiService(DynamoDbHistoryRepository(metadata_table), jobs=repository),
         audit_events=AuditEventApiService(events=DynamoDbAuditEventRepository(_metadata_table())),
         policy_reader=policy_reader,
         remediation_exceptions=_remediation_exception_components(),
