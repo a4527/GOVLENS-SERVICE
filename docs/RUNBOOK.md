@@ -389,6 +389,7 @@ S3 대상 하나의 형식:
 ```
 
 - `resource_type`은 이 네 가지뿐이다. Actual 읽기 adapter가 없는 유형은 배포 전에 거부된다. Assessment API는 Repository와 Policy Profile만 받고, Worker가 이 목록 전체로 평가 계획을 펼친다. 목록 밖 리소스는 읽을 때 거부된다.
+- `resources`의 평가 대상에 선택 필드 `terraform_address`(예: `aws_s3_bucket.sandbox`)를 넣으면 운영자가 승인한 AWS 대상과 root Terraform 블록의 연결로 사용한다. 배포 설정의 주소는 고객이 지정한 Terraform 블록과 동일해야 하며 ALB 정적 판정에는 주소가 필요하다. [DESIGN](DESIGN.md#state-and-execution)
 - 평가 대상 revision은 둘 중 하나로 정한다([ADR-0027](adr/ADR-0027-assessment-revision-follows-branch-head.md)). `branch`는 평가를 시작할 때 그 브랜치 HEAD를 읽어 평가 전체를 그 commit에 고정한다. 바뀌는 저장소에 쓴다. `commit_sha`는 검토된 40자 SHA 하나로, 다음 배포까지 고정된다.
 - `github_repository`는 URL이 아니라 `<owner>/<repository>` 경로다. owner는 영숫자 1–39자(중간 하이픈 하나씩 허용), repository는 영문·숫자·`.`·`_`·`-` 1–100자이고 영숫자를 하나 이상 포함하며 `.`·`..`가 아니다. 공백·제어 문자·쿼리·escape·백슬래시·추가 경로는 자격 증명 설정 전과 Worker에서 다시 거부된다.
 

@@ -1,6 +1,10 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: M0 customer-scoped metadata, artifact, audit, and asynchronous workflow foundation.
 
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
 Parameters:
   ProjectName:
     Type: String
@@ -1340,6 +1344,42 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: "GET /deployments/{deploymentId}/observability"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizer
+      Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]
+  ListAssessmentsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Expose durable assessments history after sign-in.
+        must: [Require the API JWT authorizer and let the backend scope the query to the caller.]
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "GET /assessments"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizer
+      Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]
+  ListRemediationsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Expose durable remediations history after sign-in.
+        must: [Require the API JWT authorizer and let the backend scope the query to the caller.]
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "GET /remediations"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref HttpApiAuthorizer
+      Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]
+  ListDeploymentsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Expose durable deployments history after sign-in.
+        must: [Require the API JWT authorizer and let the backend scope the query to the caller.]
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "GET /deployments"
       AuthorizationType: JWT
       AuthorizerId: !Ref HttpApiAuthorizer
       Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]

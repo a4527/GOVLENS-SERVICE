@@ -115,6 +115,7 @@ class IaCDocument:
     repository_id: str
     commit_sha: str
     files: tuple[tuple[str, str], ...]
+    complete_hcl: bool = True
 
     def __post_init__(self) -> None:
         for name in ("customer_id", "repository_id", "commit_sha"):

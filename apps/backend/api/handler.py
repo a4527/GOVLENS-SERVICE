@@ -13,6 +13,7 @@ from apps.backend.api.deployments import (
     DeploymentApprovalRequest,
     DeploymentRejectRequest,
 )
+from apps.backend.api.history import HistoryApiService, HistoryKind
 from apps.backend.api.jobs import (
     AssessmentRequest,
     JobApiService,
@@ -33,6 +34,7 @@ from apps.backend.jobs import (
     RequestValidationError,
     sanitize_public_failure,
 )
+from apps.backend.repositories.cursors import InvalidPageCursor
 from packages.contracts import (
     ApiErrorResponse,
     DeploymentRejectionReason,
@@ -63,6 +65,7 @@ class JobHttpHandler:
         users: object | None = None,
         scope: object | None = None,
         remediation_reads: object | None = None,
+        history: HistoryApiService | None = None,
     ) -> None:
         if not isinstance(service, JobApiService):
             raise TypeError("service must be a JobApiService")
@@ -113,12 +116,19 @@ class JobHttpHandler:
         self._scope = scope
         # Duck-typed remediation read service: get_remediation(principal, remediation_id).
         self._remediation_reads = remediation_reads
+        self._history = history
 
     def handle(self, event: Mapping[str, object]) -> dict[str, object]:
         """Return an API Gateway proxy response without leaking exception details."""
         try:
             method, path, claims = _request_parts(event)
             principal = Principal.from_verified_claims(claims)
+            if method == "GET" and path == "/assessments":
+                return self._list_history(principal, HistoryKind.ASSESSMENT, event)
+            if method == "GET" and path == "/remediations":
+                return self._list_history(principal, HistoryKind.REMEDIATION, event)
+            if method == "GET" and path == "/deployments":
+                return self._list_history(principal, HistoryKind.DEPLOYMENT, event)
             if method == "POST" and path == "/assessments":
                 try:
                     request = _assessment_request(event.get("body"))
@@ -444,10 +454,21 @@ class JobHttpHandler:
                     raise RequestValidationError("assessment report query is invalid") from error
                 return _response(200, report.to_dict())
             raise JobNotFoundError("route not found")
+        except InvalidPageCursor:
+            return _public_error(RequestValidationError("cursor is invalid"))
         except InvalidIdentityClaims as error:
             return _public_error(error)
         except Exception as error:
             return _public_error(error)
+
+    def _list_history(
+        self, principal: Principal, kind: HistoryKind, event: Mapping[str, object]
+    ) -> dict[str, object]:
+        if self._history is None:
+            raise JobNotFoundError("history route not found")
+        return _response(
+            200, self._history.list_history(principal, kind, event.get("queryStringParameters"))
+        )
 
 
 def _audit_event_query(
@@ -460,7 +481,7 @@ def _audit_event_query(
     """
     if parameters is None:
         return None, None, None
-    if not isinstance(parameters, Mapping):
+    if not isinstance(parameters, Mapping) or set(parameters) - {"limit", "cursor", "event_type"}:
         raise RequestValidationError("audit event query is invalid")
     return parameters.get("limit"), parameters.get("cursor"), parameters.get("event_type")
 

@@ -30,14 +30,15 @@
 | `DEC-0020` | Post-Deploy Verification과 before/after 비교 경계 | Accepted | [ADR-0020](adr/ADR-0020-post-deploy-verification-and-comparison.md) | — |
 | `DEC-0021` | Demo와 Release readiness gate | Accepted | [ADR-0021](adr/ADR-0021-demo-and-release-readiness-gate.md) | — |
 | `DEC-0022` | M4 Golden customer-runtime observation handoff | Accepted | [ADR-0022](adr/ADR-0022-m4-golden-customer-runtime-observations.md) | — |
-| `DEC-0023` | 정책 문서에서 승인된 Rule까지의 Authoring 경계 | Accepted | [ADR-0023](adr/ADR-0023-policy-to-rule-authoring.md) | — |
-| `DEC-0024` | 사실·해석·모름 — 평가 경계를 의미로 긋는다 | Accepted | [ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md) | — |
+| `DEC-0023` | 정책 문서에서 승인된 Rule까지의 Authoring 경계 | Partially Superseded | [ADR-0023](adr/ADR-0023-policy-to-rule-authoring.md) | §2–3 INITIAL 리터럴 판정 → DEC-0037 |
+| `DEC-0024` | 사실·해석·모름 — 평가 경계를 의미로 긋는다 | Partially Superseded | [ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md) | §E INITIAL 리터럴 판정 → DEC-0037 |
 | `DEC-0025` | 추출하지 못한 단위는 보이는 미완료로 남는다 | Rejected (철회 2026-09-05) | [ADR-0025](adr/ADR-0025-visible-incompleteness-in-authoring.md) | — |
 | `DEC-0026` | ISMS-P는 고객이 올리지 않는다 — 운영자 기준선으로 게시한다 | Accepted | [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md) | 자동 판정 범위·`NOT_YET_SUPPORTED` 목록 → DEC-0036 보완 |
 | `DEC-0027` | 평가 대상 revision은 배포 시점의 고정 commit이 아니라 branch HEAD를 따른다 | Accepted | [ADR-0027](adr/ADR-0027-assessment-revision-follows-branch-head.md) | — |
 | `DEC-0032` | GitHub App 권한·용도별 token 발급과 External ID는 플랫폼이 소유 | Partially Superseded | [ADR-0028](adr/ADR-0028-github-app-scope-and-external-id-ownership.md) | DEC-0019 §6의 App 권한 목록 대체. External ID 소유(결정 4) → DEC-0034 |
 | `DEC-0034` | 고객 계정 배포형에서는 read Role에 External ID를 두지 않는다 | Accepted | [ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md) | DEC-0032 결정 4 대체 |
 | `DEC-0036` | ISMS-P의 기술 통제 MANUAL 항목은 Catalog 확장(RDS·계정 단위 통제)으로 자동 판정한다 | Accepted | [ADR-0030](adr/ADR-0030-account-level-technical-controls.md) | DEC-0026 §6·§7 보완 |
+| `DEC-0037` | INITIAL Terraform 리터럴은 Catalog 술어로 판정 | Accepted | [ADR-0031](adr/ADR-0031-initial-assessment-static-terraform.md) | DEC-0023 §2–3·DEC-0024 §E의 INITIAL 정적 리터럴 범위 대체 |
 
 상태 값: `Proposed`, `Accepted`, `Partially Superseded`, `Superseded`, `Rejected`.
 
@@ -79,7 +80,7 @@
 ### DEC-0035 · Parent Orchestrator도 LangGraph 없이 일반 Python으로 두고 LangGraph Layer를 없앤다
 
 - 결정일: 2026-12-01 · 상태: Accepted · 대체: DEC-0029의 "LangGraph는 Parent에만 쓴다", DEC-0012(ADR-0012)의 LangGraph 실행 엔진 표현
-- 결정·이유: `POST /orchestrate`는 `ParentOrchestrator`를 직접 호출하고, LangGraph `StateGraph` 래퍼(`agent/graphs/parent_graph.py`)는 테스트만 import했다. 그런데도 LangGraph Layer가 Lambda 4개에 붙어 배포마다 빌드·업로드·승인 대상이 됐다. 노드 둘짜리 분기라 그래프 엔진의 이득이 없어 래퍼·Layer·빌드 스크립트·Foundation 파라미터를 지운다. 자연어 진입점이 Job을 만들지 않고 제안만 한다는 ADR-0012의 경계와 역할별 Model Profile은 그대로다. 런타임 의존성은 표준 라이브러리와 Lambda가 제공하는 boto3뿐이다.
+- 결정·이유: `POST /orchestrate`는 `ParentOrchestrator`를 직접 호출하고, LangGraph `StateGraph` 래퍼(`agent/graphs/parent_graph.py`)는 테스트만 import했다. 그런데도 LangGraph Layer가 Lambda 4개에 붙어 배포마다 빌드·업로드·승인 대상이 됐다. 노드 둘짜리 분기라 그래프 엔진의 이득이 없어 래퍼·Layer·빌드 스크립트·Foundation 파라미터를 지운다. 자연어 진입점이 Job을 만들지 않고 제안만 한다는 ADR-0012의 경계와 역할별 Model Profile은 그대로다. 당시 런타임 의존성은 표준 라이브러리와 Lambda가 제공하는 boto3였다. INITIAL HCL 파서 추가는 DEC-0037을 따른다.
 
 ## 기록·변경 규칙
 

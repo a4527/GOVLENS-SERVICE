@@ -5,11 +5,11 @@
 partition의 `AUDIT#` prefix를 최신순으로 훑는 단일 query다. scan은 쓰지 않는다.
 """
 
-import base64
-import json
 from collections.abc import Mapping
 
+from apps.backend.repositories.cursors import decode_cursor, encode_cursor
 from apps.backend.repositories.dynamodb import DynamoTable
+from apps.backend.repositories.dynamodb_values import plain_value
 from apps.backend.repositories.ports import RepositoryError, StoredDataError
 from packages.contracts import AuditEvent, AuditEventPage, AuditEventType, audit_event_details
 
@@ -46,7 +46,7 @@ class DynamoDbAuditEventRepository:
             raise ValueError("limit must be an integer from 1 through 100")
         if event_type is not None and not isinstance(event_type, AuditEventType):
             raise TypeError("event_type must be an AuditEventType or None")
-        start_key = _decode_cursor(cursor, customer_id)
+        start_key = decode_cursor(cursor, customer_id, _SK_PREFIX)
         arguments: dict[str, object] = {
             "KeyConditionExpression": "PK = :pk AND begins_with(SK, :prefix)",
             "ExpressionAttributeValues": {
@@ -77,7 +77,7 @@ class DynamoDbAuditEventRepository:
         events = tuple(_event_from_item(item, customer_id) for item in items)
         return AuditEventPage(
             events=events,
-            next_cursor=_encode_cursor(response.get("LastEvaluatedKey"), customer_id),
+            next_cursor=encode_cursor(response.get("LastEvaluatedKey"), customer_id, _SK_PREFIX),
         )
 
 
@@ -95,7 +95,7 @@ def _event_from_item(item: object, customer_id: str) -> AuditEvent:
             event_type=AuditEventType(item.get("event_type")),
             occurred_at=_string(item.get("occurred_at"), "occurred_at"),
             customer_id=customer_id,
-            details=audit_event_details(item),
+            details={key: plain_value(value) for key, value in audit_event_details(item).items()},
         )
     except StoredDataError:
         raise
@@ -107,35 +107,3 @@ def _string(value: object, name: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise StoredDataError(f"audit event {name} is invalid")
     return value
-
-
-def _encode_cursor(value: object, customer_id: str) -> str | None:
-    if value is None:
-        return None
-    if not isinstance(value, Mapping):
-        raise StoredDataError("audit event page cursor is invalid")
-    pk, sk = value.get("PK"), value.get("SK")
-    if pk != f"CUSTOMER#{customer_id}" or not isinstance(sk, str) or not sk.startswith(_SK_PREFIX):
-        raise StoredDataError("audit event page cursor is outside scope")
-    raw = json.dumps({"PK": pk, "SK": sk}, separators=(",", ":")).encode()
-    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
-
-
-def _decode_cursor(cursor: str | None, customer_id: str) -> dict[str, str] | None:
-    if cursor is None:
-        return None
-    if not isinstance(cursor, str) or not cursor.strip():
-        raise ValueError("cursor must be a non-empty string or None")
-    try:
-        padding = "=" * (-len(cursor) % 4)
-        value = json.loads(base64.urlsafe_b64decode(cursor + padding))
-    except (UnicodeDecodeError, ValueError):
-        raise ValueError("cursor is invalid") from None
-    if not isinstance(value, dict) or set(value) != {"PK", "SK"}:
-        raise ValueError("cursor is invalid")
-    pk, sk = value.get("PK"), value.get("SK")
-    # A cursor is client-supplied. Without this check a caller could hand back another
-    # customer's key and page through their trail under their own token.
-    if pk != f"CUSTOMER#{customer_id}" or not isinstance(sk, str) or not sk.startswith(_SK_PREFIX):
-        raise ValueError("cursor is outside the customer scope")
-    return {"PK": pk, "SK": sk}

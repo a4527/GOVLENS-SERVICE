@@ -53,6 +53,9 @@ Resource Scope를 수집한 뒤 적절한 Workflow를 제안한다. Assessment, 
 Deployment처럼 비용·상태·변경을 유발할 수 있는 실행은 Backend의 scope 검증과 사용자
 확인 뒤에만 시작한다.
 
+다시 로그인한 사용자도 자기 고객 범위에서 조회 권한이 있는 평가·조치·배포 이력을 열어 보고, 검증 평가가 있는 배포의
+전후 점수·Coverage·Finding 비교를 확인할 수 있다. 감사 이력은 같은 고객의 Admin에게 표시한다.
+
 ## Evaluation model
 
 - 평가 단위: `Resource × Rule`
@@ -65,7 +68,9 @@ Deployment처럼 비용·상태·변경을 유발할 수 있는 실행은 Backen
 
 - **Initial Assessment**: 같은 Terraform 관리 대상에 대해 IaC Compliance, AWS Actual
   Compliance, IaC–Actual Drift를 구분해 평가한다. 각 결과는 같은 `Resource × Rule`의
-  `IAC`, `AWS_ACTUAL`, `DRIFT` 관점과 Evidence를 가진다.
+  `IAC`, `AWS_ACTUAL`, `DRIFT` 관점과 Evidence를 가진다. 승인된 Terraform에서 대상과 명시적
+  속성 값이 확정되는 기술 통제는 코드로 판정하고, 코드가 값을 확정할 수 없는 좌표는 기존
+  평가 경로로 보낸다. [ADR-0031](adr/ADR-0031-initial-assessment-static-terraform.md)
 - **Remediation**: IaC가 수정돼야 하는 정책 위반 또는 Drift에는 원하는 안전한 상태를
   확정하는 Terraform Patch와 PR을 만든다. IaC가 이미 안전하고 Actual만 drift된 경우에는
   Patch 없이 현재 IaC commit을 배포 대상으로 삼아 Actual을 동기화한다. IaC에 매핑되지

@@ -187,6 +187,7 @@ npm run build    # 프로덕션 빌드
 | --- | --- | --- |
 | `POST` | `/assessments` | Assessment Job 생성 (승인된 `repository_id`, `policy_profile_id` 지정) |
 | `GET` | `/jobs/{jobId}` | Job 상태·결과 조회 |
+| `GET` | `/assessments` | 고객의 평가 이력 조회 |
 | `GET` | `/assessments/{assessmentId}` | 결과, Findings, Coverage, Readiness Score 조회 |
 | `POST` | `/orchestrate` | 자연어 메시지를 Policy Q&A 답변 또는 워크플로 제안으로 라우팅 |
 
@@ -195,6 +196,7 @@ npm run build    # 프로덕션 빌드
 | Method | Path | 용도 |
 | --- | --- | --- |
 | `POST` | `/findings/{findingId}/remediations` | 정책 판정 후 Remediation 시작 또는 non-action 보고 |
+| `GET` | `/remediations` | 고객의 조치 이력 조회 |
 | `GET` | `/remediations/{remediationId}` | 조치 상태·결과·PR 조회 |
 | `POST` | `/remediation-exceptions` | Admin이 만료 필수 예외 승인·등록 |
 
@@ -203,6 +205,7 @@ npm run build    # 프로덕션 빌드
 | Method | Path | 용도 |
 | --- | --- | --- |
 | `POST` | `/remediations/{remediationId}/deployments` | 승인된 IaC commit으로 Deployment 생성 |
+| `GET` | `/deployments` | 고객의 배포 이력 조회 |
 | `GET` | `/deployments/{deploymentId}` | plan 요약, readiness, 승인·진행 상태 조회 |
 | `POST` | `/deployments/{deploymentId}/approve` | `commit_sha`·`plan_hash` 재검증 후 승인 |
 | `POST` | `/deployments/{deploymentId}/reject` | 배포 거절 (Admin) |

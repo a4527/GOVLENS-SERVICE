@@ -49,12 +49,19 @@ class M1AssessmentResource:
 
     resource_type: str
     resource_id: str
+    terraform_address: str | None = None
 
     def __post_init__(self) -> None:
         for name in ("resource_type", "resource_id"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
+        if self.terraform_address is not None and (
+            not isinstance(self.terraform_address, str)
+            or re.fullmatch(r"aws_[a-z0-9_]+\.[A-Za-z_][A-Za-z0-9_-]*", self.terraform_address)
+            is None
+        ):
+            raise ValueError("terraform_address must be a root-module managed AWS resource address")
         if self.resource_type not in SUPPORTED_ACTUAL_RESOURCE_TYPES:
             # Configuring a type with no read adapter would produce an Assessment that
             # cannot read its own subject, which is not the same as a compliant resource.
@@ -107,6 +114,13 @@ class M1AssessmentTarget:
         }
         if len(coordinates) != len(self.resources):
             raise ValueError("approved resources must be unique")
+        addresses = [
+            resource.terraform_address
+            for resource in self.resources
+            if resource.terraform_address is not None
+        ]
+        if len(addresses) != len(set(addresses)):
+            raise ValueError("approved Terraform addresses must be unique")
         if any(resource.resource_type == ACCOUNT_RESOURCE_TYPE for resource in self.resources):
             # 계정 좌표는 `aws_account_id`에서 만든다. 설정에도 적을 수 있으면 "어느 계정을
             # 읽는가"에 답이 둘이 되고, 다른 계정 ID를 적으면 Role 밖의 계정을 가리킨다.
@@ -156,9 +170,13 @@ class M1AssessmentTarget:
             return self.resources[0]
         if not isinstance(selector, M1AssessmentResource):
             raise TypeError("selector must be an M1AssessmentResource or None")
-        if selector not in self.resources:
-            raise M1RuntimeConfigurationError("assessment resource is outside M1 runtime scope")
-        return selector
+        for resource in self.resources:
+            if (selector.resource_type, selector.resource_id) == (
+                resource.resource_type,
+                resource.resource_id,
+            ):
+                return resource
+        raise M1RuntimeConfigurationError("assessment resource is outside M1 runtime scope")
 
 
 class M1RuntimeConfiguration:
@@ -227,7 +245,10 @@ def _target(value: object) -> M1AssessmentTarget:
             ),
         )
     elif rest == _COMMON_FIELDS | {"resources"}:
-        resources = tuple(_resource(entry) for entry in _resource_entries(value["resources"]))
+        resources = tuple(
+            assessment_resource_from_mapping(entry)
+            for entry in _resource_entries(value["resources"])
+        )
     else:
         raise ValueError("M1 assessment target fields are invalid")
     common = {name: value[name] for name in _COMMON_FIELDS | revision}
@@ -240,7 +261,11 @@ def _resource_entries(value: object) -> list[object]:
     return value
 
 
-def _resource(value: object) -> M1AssessmentResource:
-    if not isinstance(value, Mapping) or set(value) != {"resource_type", "resource_id"}:
+def assessment_resource_from_mapping(value: object) -> M1AssessmentResource:
+    if (
+        not isinstance(value, Mapping)
+        or set(value) - {"resource_type", "resource_id", "terraform_address"}
+        or not {"resource_type", "resource_id"} <= set(value)
+    ):
         raise ValueError("M1 assessment resource fields are invalid")
     return M1AssessmentResource(**dict(value))

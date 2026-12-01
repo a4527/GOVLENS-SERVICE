@@ -199,10 +199,6 @@ button.linklike { background: none; border: 0; padding: 0; color: var(--accent);
 .panel > .panel { margin: 0; }
 
 /* 이번 로그인의 평가 기록: 시각·id·대상·상태를 한 줄로, 현재 보는 것만 채운다 */
-.history-list { display: flex; flex-direction: column; gap: 6px; }
-.history-list button { display: flex; gap: 12px; align-items: center; justify-content: flex-start; width: 100%; text-align: left; padding: 8px 12px; font-weight: 500; }
-.history-list .history-when { font-variant-numeric: tabular-nums; min-width: 150px; }
-.history-list .history-meta { color: inherit; opacity: .75; font-size: 12px; }
 
 /* topbar Profile 선택 */
 .profile-pick { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: var(--muted); }
@@ -211,3 +207,9 @@ button.linklike { background: none; border: 0; padding: 0; color: var(--accent);
 
 /* DRIFT 일치: 준수가 아니라 불일치 없음. PASS의 초록을 쓰지 않는다 */
 .badge.status-drift_match { color: var(--muted); border-color: var(--line); }
+
+.execution-list { list-style: none; padding: 0; }
+.execution-list li { padding: 8px 0; overflow-wrap: anywhere; }
+.history-details { white-space: pre-wrap; }
+.history-record { width: 100%; text-align: left; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.history-facts dd { margin: 0 0 8px; overflow-wrap: anywhere; }

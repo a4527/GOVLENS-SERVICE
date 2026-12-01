@@ -29,6 +29,7 @@ from apps.backend.api.scope import (
     SCOPE_CONNECTION_RULES,
     SCOPE_SELECTOR_FIELDS,
 )
+from apps.backend.assessment.runtime_config import assessment_resource_from_mapping
 
 MODEL_PROFILE_PATH = Path(__file__).parents[1] / "fixtures" / "m1" / "assessment_model_profile.json"
 #: 평가 대상 revision. `commit_sha`(고정) 또는 `branch`(시작 시 HEAD) 중 정확히 하나(ADR-0027).
@@ -48,7 +49,6 @@ COMMON_TARGET_FIELDS = frozenset(
 #: would leave two answers to "what may this deployment evaluate?".
 LEGACY_RESOURCE_FIELD = "s3_bucket_id"
 RESOURCE_LIST_FIELD = "resources"
-RESOURCE_FIELDS = frozenset({"resource_type", "resource_id"})
 #: Resource types the Worker has an Actual read adapter for. Imported, not restated: a
 #: hand-copied list would let this gate accept a type the Worker cannot read.
 SUPPORTED_RESOURCE_TYPES = frozenset(ACTUAL_READ_RESOURCE_TYPES)
@@ -278,19 +278,18 @@ def _validate_resources(value: Mapping[str, object]) -> None:
     resources = value[RESOURCE_LIST_FIELD]
     if not isinstance(resources, list) or not resources:
         raise DeploymentConfigurationError("M1 runtime target resources must be a non-empty array")
-    coordinates: set[tuple[str, str]] = set()
-    for resource in resources:
-        if not isinstance(resource, dict) or set(resource) != RESOURCE_FIELDS:
-            raise DeploymentConfigurationError("M1 runtime resource fields are invalid")
-        resource_type = _required(resource.get("resource_type"), "resource_type")
-        resource_id = _required(resource.get("resource_id"), "resource_id")
-        if resource_type not in SUPPORTED_RESOURCE_TYPES:
-            raise DeploymentConfigurationError(
-                "M1 runtime resource_type has no Actual read adapter"
-            )
-        coordinates.add((resource_type, resource_id))
+    try:
+        parsed = [assessment_resource_from_mapping(resource) for resource in resources]
+    except (TypeError, ValueError) as error:
+        raise DeploymentConfigurationError(str(error)) from error
+    coordinates = {(resource.resource_type, resource.resource_id) for resource in parsed}
     if len(coordinates) != len(resources):
         raise DeploymentConfigurationError("M1 runtime resources must be unique")
+    addresses = [
+        resource.terraform_address for resource in parsed if resource.terraform_address is not None
+    ]
+    if len(addresses) != len(set(addresses)):
+        raise DeploymentConfigurationError("approved Terraform addresses must be unique")
 
 
 def _json(raw: object, field_name: str) -> object:

@@ -2,14 +2,23 @@
 
 import json
 import unittest
+from dataclasses import replace
+from decimal import Decimal
+from unittest.mock import Mock
 
 from apps.backend.api.assessments import AssessmentReportApiService
+from apps.backend.api.audit_events import AuditEventApiService
 from apps.backend.api.handler import JobHttpHandler
+from apps.backend.api.history import HistoryApiService
 from apps.backend.api.jobs import JobApiService
 from apps.backend.api.policy_sources import PolicySourceApiService, PolicySourceUploadSession
 from apps.backend.assessment import AssessmentReport
 from apps.backend.jobs import OutboxDispatcher
-from packages.contracts import AssessmentCoverage
+from apps.backend.jobs.lifecycle import create_job
+from apps.backend.repositories.audit import DynamoDbAuditEventRepository
+from apps.backend.repositories.cursors import encode_cursor
+from apps.backend.repositories.history import DynamoDbHistoryRepository
+from packages.contracts import AssessmentCoverage, JobCurrentStep
 
 
 class InMemoryJobRepository:
@@ -133,10 +142,133 @@ class JobHttpHandlerTest(unittest.TestCase):
             job_id_factory=lambda: "job-001",
             assessment_id_factory=lambda: "asm-001",
         )
+        self.history_table = Mock()
         self.handler = JobHttpHandler(
             service,
+            history=HistoryApiService(
+                DynamoDbHistoryRepository(self.history_table), jobs=self.repository
+            ),
+            audit_events=AuditEventApiService(
+                events=DynamoDbAuditEventRepository(self.history_table)
+            ),
             assessment_reports=AssessmentReportApiService(jobs=self.repository, reports=Reports()),
         )
+
+    def test_execution_history_lists_existing_records_without_storage_fields(self) -> None:
+        for entity in ("ASSESSMENT", "REMEDIATION", "DEPLOYMENT"):
+            with self.subTest(entity=entity):
+                key = {"PK": "CUSTOMER#cust-001", "SK": f"{entity}#historic-id"}
+                id_field = f"{entity.lower()}_id"
+                job = replace(
+                    create_job(
+                        job_id="historic-job",
+                        customer_id="cust-001",
+                        job_type=entity,
+                        initial_step=JobCurrentStep.TERRAFORM_PLAN
+                        if entity == "DEPLOYMENT"
+                        else JobCurrentStep.ASSESS,
+                        requested_by="subject-001",
+                    ),
+                    **{id_field: "historic-id"},
+                )
+                self.repository.create_job(job)
+                self.history_table.query.return_value = {
+                    "Items": [
+                        {
+                            **key,
+                            "customer_id": "cust-001",
+                            id_field: "historic-id",
+                            "blob": "private",
+                            "job_id": job.job_id,
+                        }
+                    ],
+                    "LastEvaluatedKey": key,
+                }
+                path = f"/{entity.lower()}s"
+                response = self.handler.handle(event("GET", path))
+                self.assertEqual(response["statusCode"], 200)
+                body = json.loads(response["body"])
+                self.assertEqual(body["items"][0][id_field], "historic-id")
+                self.assertNotIn("blob", body["items"][0])
+                self.assertNotIn("PK", body["items"][0])
+                self.assertNotIn("job_id", body["items"][0])
+                response = self.handler.handle(
+                    {
+                        **event("GET", path),
+                        "queryStringParameters": {"cursor": body["next_cursor"]},
+                    }
+                )
+                self.assertEqual(response["statusCode"], 200)
+                self.assertEqual(
+                    self.history_table.query.call_args.kwargs["ExclusiveStartKey"], key
+                )
+
+    def test_history_filters_assessments_owned_by_another_user(self) -> None:
+        job = replace(
+            create_job(
+                job_id="other-job",
+                customer_id="cust-001",
+                job_type="ASSESSMENT",
+                initial_step=JobCurrentStep.ASSESS,
+                requested_by="another-user",
+            ),
+            assessment_id="other-assessment",
+        )
+        self.repository.create_job(job)
+        key = {"PK": "CUSTOMER#cust-001", "SK": "ASSESSMENT#other-assessment"}
+        self.history_table.query.return_value = {
+            "Items": [
+                {
+                    **key,
+                    "customer_id": "cust-001",
+                    "assessment_id": job.assessment_id,
+                    "job_id": job.job_id,
+                }
+            ],
+            "LastEvaluatedKey": key,
+        }
+        request = event("GET", "/assessments")
+        body = json.loads(self.handler.handle(request)["body"])
+        self.assertEqual(body["items"], [])
+        self.assertIsNotNone(body["next_cursor"])
+        request["requestContext"]["authorizer"]["jwt"]["claims"]["cognito:groups"] = ["Admin"]
+        body = json.loads(self.handler.handle(request)["body"])
+        self.assertEqual(body["items"][0]["assessment_id"], job.assessment_id)
+
+    def test_history_rejects_foreign_or_wrong_record_kind_cursor_before_reading(self) -> None:
+        for customer, kind in (("cust-002", "ASSESSMENT"), ("cust-001", "DEPLOYMENT")):
+            cursor = encode_cursor(
+                {"PK": f"CUSTOMER#{customer}", "SK": f"{kind}#historic-id"}, customer, f"{kind}#"
+            )
+            response = self.handler.handle(
+                {
+                    **event("GET", "/assessments"),
+                    "queryStringParameters": {"cursor": cursor},
+                }
+            )
+            self.assertEqual(response["statusCode"], 400)
+        self.history_table.query.assert_not_called()
+
+    def test_audit_endpoint_checks_role_and_serializes_dynamodb_numbers(self) -> None:
+        request = event("GET", "/audit-events")
+        self.assertEqual(self.handler.handle(request)["statusCode"], 403)
+        self.history_table.query.assert_not_called()
+        request["requestContext"]["authorizer"]["jwt"]["claims"]["cognito:groups"] = ["Admin"]
+        self.history_table.query.return_value = {
+            "Items": [
+                {
+                    "customer_id": "cust-001",
+                    "entity_type": "AUDIT_EVENT",
+                    "event_id": "a-1",
+                    "occurred_at": "2026-12-01T05:00:00Z",
+                    "event_type": "APPLY_COMPLETED",
+                    "run_id": Decimal("57"),
+                }
+            ]
+        }
+        response = self.handler.handle(request)
+        self.assertEqual(response["statusCode"], 200)
+        self.assertEqual(json.loads(response["body"])["events"][0]["details"], {"run_id": 57})
 
     def test_post_assessment_returns_accepted_public_job_projection(self) -> None:
         response = self.handler.handle(

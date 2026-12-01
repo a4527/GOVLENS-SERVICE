@@ -289,8 +289,9 @@ def result_from_verdict(
     rule: PolicyRule,
     evidence_references: tuple[str, ...],
     model_profile: ModelProfile,
+    perspective: EvaluationPerspective = EvaluationPerspective.AWS_ACTUAL,
 ) -> EvaluationResult:
-    """Build the Assessment result, shaped exactly like any other Actual result.
+    """Build the Assessment result for a deterministic coordinate.
 
     `model_profile_id`와 `rubric_version`은 그대로 싣는다 — 모델을 부르지 않았더라도 이 결과가
     어떤 승인된 평가 구성에서 나왔는지는 같은 방식으로 복원돼야 하고, 배포 전후 비교가 그 두 값의
@@ -299,12 +300,12 @@ def result_from_verdict(
     return EvaluationResult(
         resource_id=resource_id,
         rule_id=rule.rule_id,
-        perspective=EvaluationPerspective.AWS_ACTUAL,
+        perspective=perspective,
         status=verdict.status,
         severity=rule.severity.value,
         score=verdict.score,
         rationale=verdict.rationale,
-        # 관찰한 것은 AWS read 하나이고, 그 판정의 근거는 Rule이 인용한 정책 판본이다.
+        # 관측 위치와 해당 Rule이 인용한 정책 판본을 함께 남긴다.
         evidence_references=tuple(
             dict.fromkeys(
                 (
