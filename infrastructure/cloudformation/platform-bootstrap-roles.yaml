@@ -100,6 +100,22 @@ Resources:
                   - cloudwatch:TagResource
                   - cloudwatch:UntagResource
                 Resource: "*"
+              # 운영 알람 SNS 토픽(O-02). 이 프로젝트·환경 이름 prefix의 토픽만 만들고 지울 수 있다.
+              - Sid: ProvisionFoundationAlarmTopic
+                Effect: Allow
+                Action:
+                  - sns:CreateTopic
+                  - sns:DeleteTopic
+                  - sns:GetSubscriptionAttributes
+                  - sns:GetTopicAttributes
+                  - sns:ListSubscriptionsByTopic
+                  - sns:ListTagsForResource
+                  - sns:SetTopicAttributes
+                  - sns:Subscribe
+                  - sns:TagResource
+                  - sns:Unsubscribe
+                  - sns:UntagResource
+                Resource: !Sub "arn:${AWS::Partition}:sns:*:${AWS::AccountId}:${ProjectName}-${PlatformEnvironment}-*"
               - Sid: ProvisionFoundationStorageAndAudit
                 Effect: Allow
                 Action:

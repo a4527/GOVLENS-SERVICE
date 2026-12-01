@@ -26,6 +26,11 @@ from apps.backend.policy.authoring.bedrock_extractor import BedrockPolicyCandida
 from apps.backend.policy.authoring.extractor import PolicyCandidateExtractor
 from apps.backend.policy.authoring.pipeline import extract_policy_candidates
 from apps.backend.policy.control_catalog import MVP_CONTROL_CATALOG
+from packages.common.structured_logging import (
+    configure_logging,
+    lambda_request_id,
+    log_context,
+)
 from packages.contracts import (
     AuthoringManifest,
     GovernanceControlCatalog,
@@ -43,15 +48,17 @@ class PolicyAuthoringRuntimeError(RuntimeError):
 
 def lambda_handler(event: Mapping[str, object], context: object) -> None:
     """SQS event source entrypoint."""
-    documents, repository, extractor = _live_components()
-    run_requests(
-        event,
-        documents=documents,
-        repository=repository,
-        extractor=extractor,
-        artifact_reader=_live_artifact_reader(),
-        catalog=MVP_CONTROL_CATALOG,
-    )
+    configure_logging()
+    with log_context(request_id=lambda_request_id(context)):
+        documents, repository, extractor = _live_components()
+        run_requests(
+            event,
+            documents=documents,
+            repository=repository,
+            extractor=extractor,
+            artifact_reader=_live_artifact_reader(),
+            catalog=MVP_CONTROL_CATALOG,
+        )
 
 
 def run_requests(

@@ -376,6 +376,55 @@ class CloudFormationSecurityTest(unittest.TestCase):
         self.assertEqual(statements[0]["Resource"], [",", "DeploymentGitHubSecretArns"])
         self.assertEqual(conditional[2], "AWS::NoValue")
 
+    def test_every_lambda_writes_to_a_log_group_with_explicit_retention(self) -> None:
+        """LogGroup을 Lambda가 자동 생성하면 보관 기간이 무기한이라, 스택이 만들고 기간을 정한다."""
+        functions = {
+            name: _properties(resource)
+            for name, resource in self.resources.items()
+            if resource["Type"] == "AWS::Lambda::Function"
+        }
+        self.assertGreaterEqual(len(functions), 8)
+        for name, properties in functions.items():
+            with self.subTest(function=name):
+                group_name = properties["LoggingConfig"]["LogGroup"]
+                group = self.resources[group_name]
+                self.assertEqual(group["Type"], "AWS::Logs::LogGroup")
+                self.assertEqual(_properties(group)["RetentionInDays"], "LogRetentionDays")
+        log_groups = [r for r in self.resources.values() if r["Type"] == "AWS::Logs::LogGroup"]
+        self.assertEqual(len(log_groups), len(functions))
+
+    def test_core_operational_alarms_cover_every_queue_and_worker(self) -> None:
+        """DLQ·대기 시간·Worker 오류·throttle이 한 곳도 빠지지 않고 같은 토픽으로 알린다 (O-02)."""
+        alarms = {
+            name: _properties(resource)
+            for name, resource in self.resources.items()
+            if resource["Type"] == "AWS::CloudWatch::Alarm"
+        }
+        for name, properties in alarms.items():
+            with self.subTest(alarm=name):
+                self.assertEqual(properties["AlarmActions"], ["OperationsAlarmTopic"])
+                self.assertEqual(properties["TreatMissingData"], "notBreaching")
+
+        def watched(metric: str, namespace: str) -> set[str]:
+            return {
+                str(next(d for d in p["Dimensions"])["Value"])
+                for p in alarms.values()
+                if p["MetricName"] == metric and p["Namespace"] == namespace
+            }
+
+        queues = ("Assessment", "Remediation", "Deployment", "PolicyAuthoring")
+        self.assertEqual(
+            watched("ApproximateNumberOfMessagesVisible", "AWS/SQS"),
+            {f"{q}Dlq.QueueName" for q in queues},
+        )
+        self.assertEqual(
+            watched("ApproximateAgeOfOldestMessage", "AWS/SQS"),
+            {f"{q}Queue.QueueName" for q in queues},
+        )
+        workers = {f"{q}WorkerFunction" for q in queues}
+        self.assertEqual(watched("Errors", "AWS/Lambda"), workers)
+        self.assertEqual(watched("Throttles", "AWS/Lambda"), workers)
+
     def test_every_workflow_queue_has_a_consumer(self) -> None:
         """큐만 있고 소비자가 없으면 task는 재시도만 반복하다 DLQ로 간다."""
         mappings = {

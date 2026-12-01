@@ -6,6 +6,17 @@ Metadata:
     AWSAgentToolkit: aws-cloudformation@3
 
 Parameters:
+  AlarmNotificationEmail:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^[^@\\s]+@[^@\\s]+$"
+    ConstraintDescription: Leave empty or enter one email address.
+    Description: Email that receives operational alarms. Empty creates the topic without a subscription.
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+    Description: Retention in days for every Lambda log group this stack creates. CloudWatch accepts only these values.
   ProjectName:
     Type: String
     MinLength: 2
@@ -149,6 +160,7 @@ Rules:
         AssertDescription: Frontend SPA bucket and CloudFront distribution ID must be both empty or both non-empty.
 
 Conditions:
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmNotificationEmail, ""]]
   # The Vite dev server origin is a development convenience; a deployed non-sandbox API must not
   # accept a browser origin nobody operates. It is also skipped when the SPA callback already *is*
   # that origin — API Gateway rejects a duplicated allow-origin outright ("Duplicated values are
@@ -500,6 +512,337 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  # 운영 알람의 수신 지점. 구독 주소는 운영자 입력이라 비어 있으면 토픽만 만든다.
+  OperationsAlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${ProjectName}-${Environment}-operations-alarms"
+  OperationsAlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      TopicArn: !Ref OperationsAlarmTopic
+      Protocol: email
+      Endpoint: !Ref AlarmNotificationEmail
+  OperationsAlarmTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref OperationsAlarmTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudWatchAlarmsFromThisAccount
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref OperationsAlarmTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Sid: DenyNonTlsPublish
+            Effect: Deny
+            Principal: "*"
+            Action: sns:Publish
+            Resource: !Ref OperationsAlarmTopic
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # 다음 알람은 모두 같은 토픽으로 알린다. 데이터가 없으면(트래픽 없음) 위반이 아니다.
+  # DLQ에 메시지가 하나라도 있으면 그 작업은 결과 없이 멈춘 것이다.
+
+  AssessmentDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-assessment-dlq"
+      AlarmDescription: A assessment task exhausted its retries and is waiting in the dead-letter queue.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt AssessmentDlq.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  RemediationDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-remediation-dlq"
+      AlarmDescription: A remediation task exhausted its retries and is waiting in the dead-letter queue.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt RemediationDlq.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  DeploymentDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-deployment-dlq"
+      AlarmDescription: A deployment task exhausted its retries and is waiting in the dead-letter queue.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt DeploymentDlq.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  # 가장 오래된 메시지가 30분을 넘기면 Worker가 따라가지 못하거나 멈춘 것이다(처리 한도 15분 + 재시도).
+
+  AssessmentQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-assessment-queue-age"
+      AlarmDescription: The oldest assessment task has waited more than 30 minutes.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt AssessmentQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1800
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  RemediationQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-remediation-queue-age"
+      AlarmDescription: The oldest remediation task has waited more than 30 minutes.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt RemediationQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1800
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  DeploymentQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-deployment-queue-age"
+      AlarmDescription: The oldest deployment task has waited more than 30 minutes.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt DeploymentQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1800
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  PolicyAuthoringQueueAgeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-policy-authoring-queue-age"
+      AlarmDescription: The oldest policy-authoring task has waited more than 30 minutes.
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt PolicyAuthoringQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 1800
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  # Worker Lambda 오류와 throttle. 오류는 SQS가 재시도하므로 한 번도 알림 없이 DLQ까지 가지 않게 먼저 알린다.
+
+  AssessmentWorkerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-assessment-worker-errors"
+      AlarmDescription: The assessment worker Lambda failed.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AssessmentWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  AssessmentWorkerThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-assessment-worker-throttles"
+      AlarmDescription: The assessment worker Lambda was throttled.
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref AssessmentWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  RemediationWorkerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-remediation-worker-errors"
+      AlarmDescription: The remediation worker Lambda failed.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref RemediationWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  RemediationWorkerThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-remediation-worker-throttles"
+      AlarmDescription: The remediation worker Lambda was throttled.
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref RemediationWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  DeploymentWorkerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-deployment-worker-errors"
+      AlarmDescription: The deployment worker Lambda failed.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref DeploymentWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  DeploymentWorkerThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-deployment-worker-throttles"
+      AlarmDescription: The deployment worker Lambda was throttled.
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref DeploymentWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  PolicyAuthoringWorkerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-policy-authoring-worker-errors"
+      AlarmDescription: The policy-authoring worker Lambda failed.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref PolicyAuthoringWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
+
+  PolicyAuthoringWorkerThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Environment}-policy-authoring-worker-throttles"
+      AlarmDescription: The policy-authoring worker Lambda was throttled.
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref PolicyAuthoringWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref OperationsAlarmTopic
 
   ApiRuntimeRole:
     Type: AWS::IAM::Role
@@ -818,12 +1161,19 @@ Resources:
                 Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: "*"
 
+  PreTokenGenerationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   PreTokenGenerationFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-pretoken"
       Runtime: python3.12
       Handler: apps.backend.auth.pre_token_generation.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref PreTokenGenerationLogGroup
       Role: !GetAtt PreTokenGenerationRole.Arn
       Timeout: 5
       Code:
@@ -839,12 +1189,19 @@ Resources:
       Principal: cognito-idp.amazonaws.com
       SourceArn: !GetAtt UserPool.Arn
 
+  ApiRuntimeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   ApiRuntimeFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-api"
       Runtime: python3.12
       Handler: apps.backend.api.runtime.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref ApiRuntimeLogGroup
       Role: !GetAtt ApiRuntimeRole.Arn
       Timeout: 30
       Code:
@@ -867,12 +1224,19 @@ Resources:
           # ACTUAL_SYNC 배포는 GitHub read 없이 그대로 동작한다.
           DEPLOYMENT_RUNTIME_JSON: !Ref DeploymentRuntimeJson
 
+  OutboxSweeperLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   OutboxSweeperFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-outbox-sweeper"
       Runtime: python3.12
       Handler: apps.backend.api.runtime.outbox_sweeper_handler
+      LoggingConfig:
+        LogGroup: !Ref OutboxSweeperLogGroup
       Role: !GetAtt ApiRuntimeRole.Arn
       Timeout: 30
       Code:
@@ -888,12 +1252,19 @@ Resources:
           REMEDIATION_QUEUE_URL: !Ref RemediationQueue
           DEPLOYMENT_QUEUE_URL: !Ref DeploymentQueue
 
+  ApplyCompletionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   ApplyCompletionFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-apply-completion"
       Runtime: python3.12
       Handler: apps.backend.api.runtime.apply_completion_handler
+      LoggingConfig:
+        LogGroup: !Ref ApplyCompletionLogGroup
       Role: !GetAtt ApiRuntimeRole.Arn
       Timeout: 30
       Code:
@@ -906,12 +1277,19 @@ Resources:
           # 완료 Event 처리는 `APPLY_COMPLETED` task를 이 큐에 넣어 D Worker를 깨운다.
           DEPLOYMENT_QUEUE_URL: !Ref DeploymentQueue
 
+  AssessmentWorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   AssessmentWorkerFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-assessment-worker"
       Runtime: python3.12
       Handler: apps.backend.assessment.runtime.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref AssessmentWorkerLogGroup
       Role: !GetAtt WorkflowRuntimeRole.Arn
       Timeout: 900
       Code:
@@ -933,12 +1311,19 @@ Resources:
 
   # Policy Authoring Worker. 고객 정책 원문에서 Rule 후보를 만드는 유일한 실행체이며, 별도의
   # Role과 별도의 큐를 쓴다.
+  PolicyAuthoringWorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   PolicyAuthoringWorkerFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-policy-authoring-worker"
       Runtime: python3.12
       Handler: apps.backend.policy.authoring.runtime.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref PolicyAuthoringWorkerLogGroup
       Role: !GetAtt PolicyAuthoringRuntimeRole.Arn
       Timeout: 900
       Code:
@@ -960,12 +1345,19 @@ Resources:
 
   # Remediation/Deployment Worker는 코드만 있고 이 스택에 실행체가 없었다. 큐에 task가 쌓여도
   # 소비자가 없으면 재시도만 반복하다 DLQ로 간다.
+  RemediationWorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   RemediationWorkerFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-remediation-worker"
       Runtime: python3.12
       Handler: apps.backend.remediation.runtime.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref RemediationWorkerLogGroup
       Role: !GetAtt WorkflowRuntimeRole.Arn
       Timeout: 900
       Code:
@@ -986,12 +1378,19 @@ Resources:
       BatchSize: 1
       FunctionResponseTypes: [ReportBatchItemFailures]
 
+  DeploymentWorkerLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
   DeploymentWorkerFunction:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "${ProjectName}-${Environment}-deployment-worker"
       Runtime: python3.12
       Handler: apps.backend.deployment.runtime.lambda_handler
+      LoggingConfig:
+        LogGroup: !Ref DeploymentWorkerLogGroup
       Role: !GetAtt WorkflowRuntimeRole.Arn
       Timeout: 900
       Code:

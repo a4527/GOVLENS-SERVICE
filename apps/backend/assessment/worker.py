@@ -16,6 +16,7 @@ from apps.backend.assessment.model_profiles import ModelProfileRegistry
 from apps.backend.assessment.reporting import AssessmentEvaluationPlan
 from apps.backend.assessment.runner import AssessmentRunner
 from apps.backend.policy import PolicyContext, PolicyContextResolver
+from packages.common.structured_logging import bind_log_context, log_context
 from packages.contracts import (
     AssessmentPhase,
     EvaluationPerspective,
@@ -212,6 +213,11 @@ class AssessmentWorker:
 
     def handle(self, task: WorkflowTask) -> tuple[EvaluationResult, ...]:
         """Process one `ASSESS_RESOURCE` task; no queue payload is trusted as state."""
+        # 빈 `log_context`는 이 task가 붙인 상관 키(`assessment_id`)를 끝나면 되돌리는 범위다.
+        with log_context():
+            return self._handle(task)
+
+    def _handle(self, task: WorkflowTask) -> tuple[EvaluationResult, ...]:
         if not isinstance(task, WorkflowTask):
             raise TypeError("task must be a WorkflowTask")
         if task.command is not WorkflowCommand.ASSESS_RESOURCE:
@@ -223,6 +229,7 @@ class AssessmentWorker:
             raise AssessmentWorkNotFoundError("assessment work is missing or stale")
         if work.job_id != task.job_id or work.revision != task.expected_revision:
             raise AssessmentWorkNotFoundError("assessment work does not match task revision")
+        bind_log_context(assessment_id=work.assessment_id)
         context = self._context_resolver.resolve(
             policy_profile_id=work.policy_profile_id,
             phase=work.phase,

@@ -58,8 +58,8 @@
 
 | ID | 우선순위 | 상태 | 작업 / 완료 기준 |
 | --- | --- | --- | --- |
-| O-01 | P1 | TODO | 구조화 로그와 상관 키. API·Worker Lambda 로그가 JSON이고 `request_id`·`job_id`·`assessment_id`·`rule_id`를 담는다. Prompt·정책 원문·IaC 전체는 로그에 남지 않는다(테스트로 고정). Lambda LogGroup을 CloudFormation으로 만들고 보관 기간을 명시한다 |
-| O-02 | P1 | TODO | 핵심 알람. Assessment·Remediation·Deployment DLQ depth, Queue 최고 대기 시간, Worker Lambda 오류·throttle 알람이 있고 SNS로 알린다([ADR-0013](adr/ADR-0013-sqs-resumable-worker-execution.md) Consequences). `cfn-lint`·보안 테스트 통과 |
+| O-01 | P1 | IN PROGRESS | 구조화 로그와 상관 키. API·Worker Lambda 로그가 JSON이고 `request_id`·`job_id`·`assessment_id`·`rule_id`를 담는다. Prompt·정책 원문·IaC 전체는 로그에 남지 않는다(테스트로 고정). Lambda LogGroup을 CloudFormation으로 만들고 보관 기간을 명시한다 | 2026-12-01 구현: `packages/common/structured_logging.py`(JSON·상관 키·`extra=` 필드 미출력·메시지 길이 제한), 핸들러 7개와 Assessment Runner·Worker 연결, Lambda 8개의 LogGroup(`LogRetentionDays`, 기본 30일)·`LoggingConfig`. 단위·보안 테스트 통과. 남은 것: Foundation 재배포 뒤 Logs Insights에서 `request_id` 하나로 API → Worker 로그를 따라가는지 라이브 확인
+| O-02 | P1 | IN PROGRESS | 핵심 알람. Assessment·Remediation·Deployment DLQ depth, Queue 최고 대기 시간, Worker Lambda 오류·throttle 알람이 있고 SNS로 알린다([ADR-0013](adr/ADR-0013-sqs-resumable-worker-execution.md) Consequences). `cfn-lint`·보안 테스트 통과 | 2026-12-01 구현: SNS 토픽(`OperationsAlarmTopic`, 이메일 구독은 선택), DLQ 깊이 4·큐 최고 대기 시간(30분) 4·Worker 오류 4·throttle 4 알람(정책 추출 포함)과 기존 정책 추출 DLQ 알람의 SNS 연결, 실행 Role의 SNS 권한. cfn-lint·보안 테스트 통과. 남은 것: bootstrap-roles → Foundation 재배포 뒤 이메일 구독 확인과 실제 알람 발송 확인
 | O-03 | P2 | TODO | 평가·모델 지표. 역할별 Bedrock 호출 수·입출력 토큰·지연, 판정 분포(`decided_by`별), `EXECUTION_ERROR`, checkpoint 재개 횟수가 CloudWatch 메트릭(EMF)으로 남는다 |
 | O-04 | P2 | TODO | 분산 추적. API Gateway·Lambda에 X-Ray를 켜고 Bedrock·GitHub·AWS Resource Tool 호출이 하위 구간으로 보인다. 요청 하나를 API → Queue → Worker까지 따라갈 수 있다 |
 | O-05 | P2 | TODO | 데모 관측 live source. `DemoRunMetricsSource`에 CloudWatch·CloudTrail·Cost Explorer 어댑터를 주입해 `GET /deployments/{id}/observability`가 404가 아니라 일곱 항목을 반환한다(값이 없으면 게이트 미충족, fail-closed) ([ADR-0021](adr/ADR-0021-demo-and-release-readiness-gate.md) §3). O-03 이후 |

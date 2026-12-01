@@ -49,6 +49,11 @@ from apps.backend.repositories import (
     DynamoDbRemediationResultStore,
     DynamoDbRemediationWorkRepository,
 )
+from packages.common.structured_logging import (
+    configure_logging,
+    lambda_request_id,
+    log_context,
+)
 from packages.contracts import WorkflowCommand, WorkflowTask
 
 _REMEDIATION_COMMANDS = frozenset(
@@ -62,8 +67,10 @@ class RemediationRuntimeError(RuntimeError):
 
 def lambda_handler(event: Mapping[str, object], context: object) -> None:
     """SQS event source entrypoint. Worker를 조립해 구동한다."""
-    worker = _live_worker()
-    run_tasks(event, worker, _live_failure_recorder())
+    configure_logging()
+    with log_context(request_id=lambda_request_id(context)):
+        worker = _live_worker()
+        run_tasks(event, worker, _live_failure_recorder())
 
 
 def run_tasks(
@@ -81,12 +88,13 @@ def run_tasks(
     if not isinstance(worker, RemediationWorker):
         raise TypeError("worker must be a RemediationWorker")
     for task in parse_tasks(event):
-        try:
-            worker.handle(task)
-        except Exception as error:
-            if failure_recorder is None or not is_terminal(error):
-                raise
-            failure_recorder.record(task, error)
+        with log_context(job_id=task.job_id):
+            try:
+                worker.handle(task)
+            except Exception as error:
+                if failure_recorder is None or not is_terminal(error):
+                    raise
+                failure_recorder.record(task, error)
 
 
 def parse_tasks(event: Mapping[str, object]) -> tuple[WorkflowTask, ...]:
