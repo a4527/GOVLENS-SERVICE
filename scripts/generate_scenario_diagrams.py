@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -327,6 +327,10 @@ class Scenario:
     focus: tuple[tuple[int, int, int, int], ...]
     flow: Callable[[Flow], None]
     note: str = ""
+    #: DynamoDB rows for the empty lower-left area: (step, kind, key, what). `kind` is one of
+    #: DB_KINDS. Every key was checked against `docs/design/DATABASE.md` and the repositories.
+    db: tuple[tuple[int, str, str, str], ...] = ()
+    db_note: str = ""
 
 
 SCENARIOS = (
@@ -527,6 +531,170 @@ SCENARIOS = (
 )
 
 
+# ---- DynamoDB data per scenario ---------------------------------------------------------------
+# (step, kind, key, what). Keys are the SK of `docs/design/DATABASE.md`; {…} is an id.
+DB_DATA: dict[str, tuple[tuple[tuple[int, str, str, str], ...], str]] = {
+    "scenario-1-orchestrate.svg": (
+        (
+            (
+                3,
+                "읽기",
+                "RULE#… · POLICY_PROFILE#…",
+                "Policy Context Tool이 승인된 Rule·Profile만 읽음",
+            ),
+        ),
+        "저장하는 데이터 없음: Job·Outbox를 만들지 않고 제안만 돌려줘요.",
+    ),
+    "scenario-2-assessment.svg": (
+        (
+            (
+                2,
+                "생성",
+                "ASSESSMENT#{id} · JOB#{id} · OUTBOX#JOB#{id}",
+                "한 트랜잭션 · phase=INITIAL · Profile 판본 고정 · 전송 대기",
+            ),
+            (
+                3,
+                "변경",
+                "OUTBOX#JOB#{id}",
+                "큐로 보낸 뒤 DISPATCHED로 표시 (실패하면 Sweeper가 재전송)",
+            ),
+            (
+                4,
+                "읽기",
+                "RULE#… · POLICY_PROFILE#…#VERSION#…",
+                "고정된 판본에서 그 Profile의 Rule만",
+            ),
+            (8, "생성", "ASSESSMENT#{id}#PLAN", "평가할 Resource × Rule × 관점 목록 (불변)"),
+            (8, "생성", "ASSESSMENT#{id}#RESULT#…", "IAC · AWS_ACTUAL · DRIFT 판정과 근거 (불변)"),
+            (8, "생성", "ASSESSMENT#{id}#FINDING#…", "위반 항목 · 조치 요청의 입력"),
+        ),
+        "",
+    ),
+    "scenario-3-remediation.svg": (
+        (
+            (
+                2,
+                "생성",
+                "REMEDIATION#{id} · JOB# · OUTBOX# · AUDIT#",
+                "한 트랜잭션 · 조치 결정·context · 전송 대기",
+            ),
+            (3, "변경", "OUTBOX#JOB#{id}", "큐로 보낸 뒤 DISPATCHED로 표시"),
+            (7, "읽기", "REMEDIATION#{id}", "Worker가 저장된 context(원 Finding)를 읽음"),
+            (7, "변경", "REMEDIATION#{id} · result", "patch 결과를 한 번만 기록 (조건부 update)"),
+            (
+                7,
+                "변경",
+                "REMEDIATION#{id} · pull_request",
+                "PR 번호 · URL · branch · head commit (한 번만)",
+            ),
+            (7, "생성", "REMEDIATION_PATCH#{sha256}", "patch 본문 (내용 해시가 key라 불변)"),
+        ),
+        "patch의 S3 저장은 planned예요.",
+    ),
+    "scenario-4a-deployment-plan.svg": (
+        (
+            (
+                2,
+                "생성",
+                "DEPLOYMENT#{id} · JOB# · OUTBOX# · AUDIT#",
+                "한 트랜잭션 · 이때는 plan 사실이 아직 없음",
+            ),
+            (3, "변경", "OUTBOX#JOB#{id}", "큐로 보낸 뒤 DISPATCHED로 표시"),
+            (
+                3,
+                "읽기",
+                "JOB#{id} · DEPLOYMENT#{id}",
+                "revision과 대상 commit 확인 (오래된 task는 무시)",
+            ),
+            (
+                6,
+                "변경",
+                "DEPLOYMENT#{id}",
+                "commit_sha · plan_hash · plan 요약 · state lineage/serial · plan_run",
+            ),
+        ),
+        "plan 사실은 한 번만 채워지고 다른 plan으로 덮어쓰지 못해요 (조건부 update).",
+    ),
+    "scenario-4b-deployment-apply.svg": (
+        (
+            (
+                2,
+                "생성",
+                "DEPLOYMENT#{id}#APPROVAL#approval-{id}",
+                "승인자 · commit_sha · plan_hash (결정적 key)",
+            ),
+            (2, "생성", "OUTBOX#JOB#{id} · AUDIT#…", "PLAN_COMPLETED 전송 대기 · 승인 감사 기록"),
+            (2, "변경", "JOB#{id}", "revision 증가 (승인으로 재개)"),
+            (3, "변경", "OUTBOX#JOB#{id}", "큐로 보낸 뒤 DISPATCHED로 표시"),
+            (
+                4,
+                "읽기",
+                "DEPLOYMENT#{id} · …#APPROVAL#…",
+                "승인된 commit_sha·plan_hash와 저장된 plan 사실을 대조",
+            ),
+            (
+                5,
+                "생성",
+                "DEPLOYMENT#{id}#DISPATCH",
+                "apply dispatch 확인 (중복 dispatch가 두 번째 기록을 못 만듦)",
+            ),
+        ),
+        "",
+    ),
+    "scenario-5-verification.svg": (
+        (
+            (
+                3,
+                "생성",
+                "DEPLOYMENT#{id}#EVENT#{run_id}",
+                "PENDING_VERIFICATION · run_id만 기록 · JOB revision 증가",
+            ),
+            (
+                5,
+                "읽기",
+                "DEPLOYMENT#{id}#EVENT#{run_id}",
+                "Worker가 run_id를 읽어 GitHub 실행 기록을 재조회",
+            ),
+            (
+                6,
+                "변경",
+                "DEPLOYMENT#{id}#EVENT#{run_id}",
+                "VERIFIED로 확정 · 검증한 실행 사실(WorkflowRunFacts)",
+            ),
+            (
+                7,
+                "생성",
+                "ASSESSMENT#{검증id}",
+                "POST_DEPLOY_VERIFICATION · source_assessment_id · deployment_id",
+            ),
+            (
+                7,
+                "변경",
+                "JOB#{id} · DEPLOYMENT#{id}",
+                "revision 증가 · verification_assessment_id 기록 (위와 한 트랜잭션)",
+            ),
+            (
+                10,
+                "생성",
+                "ASSESSMENT#{검증id}#PLAN · #RESULT# · #FINDING#",
+                "새 평가 결과 · 원 Assessment는 덮어쓰지 않음",
+            ),
+            (
+                11,
+                "읽기",
+                "ASSESSMENT#{원본id} · ASSESSMENT#{검증id}",
+                "전후 비교는 읽을 때 계산 · 비교 결과는 저장 안 함",
+            ),
+        ),
+        "",
+    ),
+}
+SCENARIOS = tuple(
+    replace(sc, db=DB_DATA[sc.file][0], db_note=DB_DATA[sc.file][1]) for sc in SCENARIOS
+)
+
+
 # ---- rendering -------------------------------------------------------------------------------
 def base_svg() -> str:
     with TemporaryDirectory() as directory:
@@ -577,6 +745,71 @@ def panel(sc: Scenario, colors: list[str], out_h: int) -> None:
         text(44, out_h - 36, sc.note, size=12, fill=MUTED, anchor="start")
 
 
+# ---- DynamoDB panel (lower-left, under the STATE box) ----------------------------------------
+DB_X, DB_Y, DB_W, DB_H = 20, 925, 1010, 180
+DB_KINDS = {"생성": "#15803D", "변경": "#B45309", "읽기": "#475569"}
+DB_KEY_X, DB_NOTE_X = 110, 500
+DB_ROW0, DB_ROW_H = 52, 19
+
+
+def est_width(value: str, size: float, bold: bool = False) -> float:
+    """Rough rendered width: full-width Hangul ≈ 1 em, Latin ≈ 0.6 em (0.66 bold)."""
+    latin = 0.66 if bold else 0.6
+    return sum(size * (1.0 if ord(ch) >= 0x1100 else latin) for ch in value)
+
+
+def db_panel(sc: Scenario, colors: list[str]) -> None:
+    if not sc.db:
+        return
+    box(DB_X, DB_Y, DB_W, DB_H, "#93C5FD", fill="#F8FAFF", r=14, sw=1.6)
+    text(
+        DB_X + 20,
+        DB_Y + 26,
+        "DynamoDB에 저장 · 변경되는 데이터",
+        size=15,
+        weight=800,
+        fill="#1D4ED8",
+        anchor="start",
+    )
+    text(
+        DB_X + DB_W - 20,
+        DB_Y + 26,
+        "번호 = 위 단계 · 생성 / 변경 / 읽기 · PK = CUSTOMER#{고객}",
+        size=11.5,
+        weight=600,
+        fill=MUTED,
+        anchor="end",
+    )
+    if len(sc.db) > 7:
+        raise SystemExit(f"{sc.file}: at most 7 DynamoDB rows fit the panel")
+    for i, (step, kind, key, what) in enumerate(sc.db):
+        if kind not in DB_KINDS:
+            raise SystemExit(f"{sc.file}: unknown DynamoDB kind {kind!r}")
+        if DB_KEY_X + est_width(key, 11.5, bold=True) > DB_NOTE_X - 12:
+            raise SystemExit(f"{sc.file}: DynamoDB key too wide: {key}")
+        if DB_NOTE_X + est_width(what, 11.5) > DB_X + DB_W - 14:
+            raise SystemExit(f"{sc.file}: DynamoDB note too wide: {what}")
+        y = DB_Y + DB_ROW0 + i * DB_ROW_H
+        add(
+            f'<text x="{DB_X + 24}" y="{y}" text-anchor="middle" font-size="13" '
+            f'font-weight="800" fill="{darker(colors[step - 1])}">{step}</text>'
+        )
+        box(DB_X + 42, y - 12, 38, 16, DB_KINDS[kind], fill=DB_KINDS[kind], r=4, sw=0)
+        text(DB_X + 61, y, kind, size=11, weight=700, fill="#FFFFFF")
+        text(DB_KEY_X, y, key, size=11.5, weight=700, fill="#1E293B", anchor="start")
+        text(DB_NOTE_X, y, what, size=11.5, fill=MUTED, anchor="start")
+    if sc.db_note:
+        text(
+            DB_X + 20,
+            DB_Y + DB_H - 12,
+            sc.db_note,
+            size=11.5,
+            weight=600,
+            fill="#1D4ED8",
+            anchor="start",
+        )
+
+
 def rows_for(sc: Scenario) -> int:
     return (len(sc.steps) + 1) // 2
 
@@ -594,6 +827,7 @@ def render(sc: Scenario) -> str:
     flow.finish()
     out_h = out_height(sc)
     panel(sc, colors, out_h)
+    db_panel(sc, colors)
     overlay = re.sub(r"url\(#m(\d+)\)", r"url(#v\1)", "".join(kit.out))
     markers = "".join(
         f'<marker id="v{n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" '
