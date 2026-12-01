@@ -1,10 +1,9 @@
 """Judge the same declared predicates against a `terraform show -json` plan's `after` values.
 
-**왜 plan인가.** IaC 원문(HCL)은 파일 단위 근거이고 값의 위치가 authoritative하지 않다 — 그래서
-IAC 관점은 모델이 판단하고(ADR-0023 §2), 코드 AWS FAIL과 모델 IaC PASS의 조합은 drift가 아니라
-`MANUAL_REVIEW`다(ADR-0024 §4). 그런데 plan의 `resource_changes[].change.after`는 provider가
-해석을 끝낸 구조화된 값이고, 이 저장소는 그것을 이미 결정적으로 투영해 `plan_hash`를 만든다
-(ADR-0019 §1). 그 위에서는 AWS 문서에 선언한 **같은 술어**를 같은 경로 문법으로 판정할 수 있다.
+**왜 plan인가.** `terraform show -json`의 `resource_changes[].change.after`는 provider가
+해석을 끝낸 값이고, 이 저장소는 그것을 이미 투영해 `plan_hash`를 만든다(ADR-0019 §1).
+Deployment Readiness는 이 값에서 AWS 문서에 선언한 술어를 재사용한다. INITIAL은 일부 명시적
+Terraform 리터럴에도 같은 술어를 적용한다(ADR-0031).
 
 **어디에 쓰는가.** 배포 readiness다. patch → PR → plan → 승인 → apply 흐름에서 "이 patch가
 Finding을 실제로 해소하는가"를 apply 전에 코드가 답한다. 답이 FAIL이면 승인을 막는다

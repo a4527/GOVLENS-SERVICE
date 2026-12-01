@@ -1,5 +1,4 @@
-# Exact third-party pins for the Backend Lambda runtime belong in this file.
-#
-# The runtime currently needs nothing beyond the Python standard library and the boto3 that the
-# Lambda runtime provides, so the function ZIP (scripts/package-lambda.sh) carries source only and
-# no Lambda Layer is attached (DEC-0035).
+# Terraform HCL parser and its transitive runtime dependencies, packaged into the Lambda ZIP.
+python-hcl2==8.2.0
+lark==1.3.1
+regex==2026.11.19

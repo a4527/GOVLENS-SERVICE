@@ -34,6 +34,7 @@ class GitHubRepositoryRevision:
 
     commit_sha: str
     terraform_blobs: tuple[tuple[str, str], ...]
+    complete_hcl: bool
 
 
 class GitHubRestSnapshotTool(GitHubTool):
@@ -108,6 +109,7 @@ class GitHubRestSnapshotTool(GitHubTool):
             repository_id=request.repository_id,
             commit_sha=revision.commit_sha,
             files=tuple(files),
+            complete_hcl=revision.complete_hcl,
         )
 
     def resolve_commit(self, ref: str) -> str:
@@ -173,6 +175,7 @@ class GitHubRestSnapshotTool(GitHubTool):
         entries = tree.get("tree")
         if not isinstance(entries, list):
             raise GitHubToolError("GitHub repository tree is invalid")
+        complete_hcl = not tree.get("truncated", False)
         blobs: list[tuple[str, str]] = []
         for entry in entries:
             if not isinstance(entry, Mapping):
@@ -180,13 +183,17 @@ class GitHubRestSnapshotTool(GitHubTool):
             path, sha, kind = entry.get("path"), entry.get("sha"), entry.get("type")
             if not isinstance(path, str) or not isinstance(sha, str) or not isinstance(kind, str):
                 raise GitHubToolError("GitHub repository tree is invalid")
+            if kind == "blob" and "/" not in path and path.endswith(".tf.json"):
+                complete_hcl = False
             if kind == "blob" and path.endswith(".tf"):
                 blobs.append((path, sha))
         if not blobs:
             raise GitHubSnapshotNotFoundError(
                 "Terraform files were not found at the requested commit"
             )
-        return GitHubRepositoryRevision(commit_sha=resolved_sha, terraform_blobs=tuple(blobs))
+        return GitHubRepositoryRevision(
+            commit_sha=resolved_sha, terraform_blobs=tuple(blobs), complete_hcl=complete_hcl
+        )
 
 
 def _github_get(url: str, headers: Mapping[str, str]) -> Mapping[str, object]:

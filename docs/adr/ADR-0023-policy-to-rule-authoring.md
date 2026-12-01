@@ -1,5 +1,7 @@
 # ADR-0023: 정책 문서에서 승인된 Rule까지의 Authoring 경계
 
+> 2026-12-01 일부 대체. INITIAL에서 확인할 수 있는 Terraform 리터럴의 코드 판정은 [ADR-0031](ADR-0031-initial-assessment-static-terraform.md)을 따른다.
+
 > **상태: Accepted (2026-09-03)** — 고객 정책 업로드부터 Assessment 실행까지의 경로를 이 결정으로
 > 잇는다.
 >

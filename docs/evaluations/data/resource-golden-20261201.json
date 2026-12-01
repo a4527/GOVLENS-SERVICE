@@ -1,0 +1,575 @@
+{
+  "model_profile_id": "assessment-claude-haiku-5-5-v1",
+  "prompt_version": "assessment-three-perspective-rubric-v3",
+  "rubric_version": "m1-three-perspective-v1",
+  "repetitions": 5,
+  "cases": [
+    {
+      "case_id": "golden-initial-ec2-ebs-encrypt-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "MODEL"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-ebs-encrypt-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-ebs-encrypt-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-public-ip-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "MODEL"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-public-ip-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "MODEL"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-public-ip-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-sg-ingress-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "MODEL"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-sg-ingress-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-ec2-sg-ingress-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-public-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-public-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-public-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-access-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "MODEL"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-access-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-access-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-encrypt-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-encrypt-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-encrypt-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-logging-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-logging-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-rds-logging-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-alb-https-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "MODEL"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-alb-https-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-alb-https-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "MANUAL_REVIEW",
+      "statuses": [
+        "MANUAL_REVIEW",
+        "MANUAL_REVIEW",
+        "MANUAL_REVIEW",
+        "MANUAL_REVIEW",
+        "MANUAL_REVIEW"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-alb-logging-001-iac",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "PASS",
+      "statuses": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-alb-logging-001-aws_actual",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    },
+    {
+      "case_id": "golden-initial-alb-logging-001-drift",
+      "runs": 5,
+      "status_accuracy": 1.0,
+      "score_accuracy": 1.0,
+      "evidence_accuracy": 1.0,
+      "same_case_agreement": 1.0,
+      "score_spread": 0.0,
+      "expected_status": "FAIL",
+      "statuses": [
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL",
+        "FAIL"
+      ],
+      "decided_by": [
+        "CODE"
+      ],
+      "passes": true
+    }
+  ]
+}

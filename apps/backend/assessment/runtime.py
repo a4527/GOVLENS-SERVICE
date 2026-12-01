@@ -42,6 +42,7 @@ from apps.backend.assessment import (
     M1RuntimeConfigurationError,
 )
 from apps.backend.assessment.execution_plan import EvaluationExecutionPlanner
+from apps.backend.assessment.initial_iac import InitialIaCEvaluator, InitialTerraformFacts
 from apps.backend.assessment.manual_review import ManualReviewEvaluator, governance_resource_id
 from apps.backend.assessment.runtime_config import M1AssessmentResource, M1AssessmentTarget
 from apps.backend.policy import (
@@ -492,6 +493,11 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
         result_store = DynamoDbEvaluationResultStore(
             table, table_name=table_name, transaction_client=boto3.client("dynamodb")
         )
+        terraform_facts = None
+        terraform_addresses = {
+            (resource.resource_type, resource.resource_id): resource.terraform_address
+            for resource in target.resources
+        }
         for work in works:
             if work.resource_type == GOVERNANCE_ASSESSMENT_RESOURCE_TYPE:
                 # MANUAL Rule은 아무 도구도 부르지 않는다 — Bedrock도 AWS도 GitHub도. 좌표만
@@ -528,16 +534,28 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
             )
             if bundle.iac_document is None:  # pragma: no cover - request demands the body.
                 raise RuntimeError("approved IaC body is required for the IAC perspective")
+            if terraform_facts is None:
+                terraform_facts = (
+                    InitialTerraformFacts.from_document(bundle.iac_document)
+                    if work.phase is AssessmentPhase.INITIAL
+                    else InitialTerraformFacts()
+                )
             worker = AssessmentWorker(
                 work_repository=_ResolvedM1WorkRepository(work),
                 context_resolver=context_resolver,
                 perspective_runners={
                     EvaluationPerspective.IAC: AssessmentRunner(
-                        BedrockStructuredEvaluator(
-                            client=bedrock,
-                            perspective=EvaluationPerspective.IAC,
-                            resource_document=bundle.iac_document.to_dict(),
-                            evidence_references=bundle.iac_document.evidence_references,
+                        InitialIaCEvaluator(
+                            BedrockStructuredEvaluator(
+                                client=bedrock,
+                                perspective=EvaluationPerspective.IAC,
+                                resource_document=bundle.iac_document.to_dict(),
+                                evidence_references=bundle.iac_document.evidence_references,
+                            ),
+                            terraform_facts,
+                            terraform_address=terraform_addresses.get(
+                                (work.resource_type, work.resource_id)
+                            ),
                         )
                     ),
                     EvaluationPerspective.AWS_ACTUAL: AssessmentRunner(

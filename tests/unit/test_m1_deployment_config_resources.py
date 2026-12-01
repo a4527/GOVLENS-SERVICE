@@ -48,7 +48,11 @@ class M1DeploymentResourceConfigTest(unittest.TestCase):
         target = {
             **COMMON,
             "resources": [
-                {"resource_type": "AWS::S3::Bucket", "resource_id": "demo-bucket"},
+                {
+                    "resource_type": "AWS::S3::Bucket",
+                    "resource_id": "demo-bucket",
+                    "terraform_address": "aws_s3_bucket.demo",
+                },
                 {"resource_type": "AWS::EC2::Instance", "resource_id": "i-0123456789abcdef0"},
                 {"resource_type": "AWS::RDS::DBInstance", "resource_id": "demo-db-001"},
                 {
