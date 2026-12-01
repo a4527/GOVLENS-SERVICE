@@ -105,8 +105,7 @@ class JobHttpHandler:
         self._policy_candidates = policy_candidates
         self._audit_events = audit_events
         self._policy_reader = policy_reader
-        # Duck-typed to avoid importing the LangGraph-backed service (and its Layer-only
-        # dependency) into the handler module; only .orchestrate(principal, request) is used.
+        # Duck-typed orchestration service; only .orchestrate(principal, request) is used.
         self._orchestrations = orchestrations
         # Duck-typed user-management service: create_user/list_users/delete_user.
         self._users = users

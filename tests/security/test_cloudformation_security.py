@@ -574,10 +574,7 @@ class DeploymentArtifactSecurityTest(unittest.TestCase):
         cls.deploy_job = workflow["jobs"]["deploy"]
         cls.prepare_steps = {step["name"]: step for step in cls.prepare_job["steps"]}
         cls.deploy_steps = {step["name"]: step for step in cls.deploy_job["steps"]}
-        runbook_path = (
-            Path(__file__).parents[2]
-            / "infrastructure/parameters/platform-foundation-sandbox-deployment-runbook.md"
-        )
+        runbook_path = Path(__file__).parents[2] / "docs/RUNBOOK.md"
         cls.runbook = runbook_path.read_text(encoding="utf-8")
         package_script_path = Path(__file__).parents[2] / "scripts/package-lambda.sh"
         cls.package_script = package_script_path.read_text(encoding="utf-8")

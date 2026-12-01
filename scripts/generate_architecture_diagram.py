@@ -196,7 +196,7 @@ group(345, 70, 610, G2_BOTTOM - 70, "#7C3AED", "API & ASYNC WORKFLOW", "#FBFAFF"
 box(378, 88, 222, 418, "#A78BFA", fill="#FFFFFF", r=12, sw=1.6, dash="6 4")
 text(489, 110, "API Lambda (one function)", size=13, weight=700, fill="#6D28D9")
 icon("lambda", 430, R0 + 10, 56)
-label(430, R0 + 58, ["Parent Router", "LangGraph", "Q&A · proposal"], size=13.5)
+label(430, R0 + 58, ["Parent Router", "plain Python", "Q&A · proposal"], size=13.5)
 icon("lambda", 430, 400, 56)
 label(430, 448, ["Domain API", "scope check", "Job + Outbox"], size=13.5)
 route([(262, 400), (400, 400)])

@@ -299,7 +299,7 @@ const GRAPH: { id: GraphNodeId; name: string; sub?: boolean; note?: string }[] =
 ];
 function ObserverPanel({ obs }: { obs: Observer }) {
   return <aside className="observer">
-    <div className="obs-title">LangGraph</div>
+    <div className="obs-title">Workflow</div>
     <div className="graph">
       {GRAPH.map(n => {
         const st = obs.nodeStates[n.id] ?? "";

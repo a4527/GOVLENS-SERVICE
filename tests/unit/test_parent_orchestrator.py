@@ -4,7 +4,6 @@ import json
 import unittest
 
 from agent.agents.parent_orchestrator import OrchestrationError, ParentOrchestrator
-from agent.graphs.parent_graph import build_parent_graph
 from packages.contracts import (
     ModelProfile,
     ModelProfileRole,
@@ -228,42 +227,6 @@ class ParentOrchestratorTest(unittest.TestCase):
         client = Client({"intent": "START_JOB", "rationale": "x", "answer": None, "selector": None})
         with self.assertRaisesRegex(OrchestrationError, "intent is invalid"):
             ParentOrchestrator(client=client).route(request(), model_profile=PARENT_PROFILE)
-
-
-class ParentGraphTest(unittest.TestCase):
-    def test_graph_routes_policy_qa_to_a_direct_answer(self) -> None:
-        client = Client(
-            {
-                "intent": "POLICY_QA",
-                "rationale": "Question about policy.",
-                "answer": "Buckets must block public access.",
-                "selector": None,
-            }
-        )
-        graph = build_parent_graph(ParentOrchestrator(client=client))
-
-        state = graph.invoke(
-            {"request": request("what is required?"), "model_profile": PARENT_PROFILE}
-        )
-
-        self.assertIs(state["decision"].intent, OrchestrationIntent.POLICY_QA)
-        self.assertIn("public access", state["decision"].answer)
-
-    def test_graph_routes_workflow_intent_to_a_confirmation_proposal(self) -> None:
-        client = Client(
-            {
-                "intent": "ASSESSMENT",
-                "rationale": "Wants an assessment.",
-                "answer": None,
-                "selector": {"repository_id": "repo-1"},
-            }
-        )
-        graph = build_parent_graph(ParentOrchestrator(client=client))
-
-        state = graph.invoke({"request": request(), "model_profile": PARENT_PROFILE})
-
-        self.assertIs(state["decision"].intent, OrchestrationIntent.ASSESSMENT)
-        self.assertTrue(state["decision"].requires_confirmation)
 
 
 if __name__ == "__main__":

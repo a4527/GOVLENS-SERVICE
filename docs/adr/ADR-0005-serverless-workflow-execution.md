@@ -1,6 +1,6 @@
 # ADR-0005: Serverless workflow execution
 
-> **2026-11-23 일부 대체:** Worker를 LangGraph subgraph로 둔다는 부분은 [DEC-0029](../DECISIONS.md#dec-0029)로 대체됐다. LangGraph는 Parent Orchestrator에만 쓰고 Worker는 일반 Python이다. 기능별 Lambda·`job_id` 상태 관리·30초 동기 예산 결정은 유효하다.
+> **2026-11-23 일부 대체:** Worker를 LangGraph subgraph로 둔다는 부분은 [DEC-0029](../DECISIONS.md#dec-0029)로 대체됐다. Worker는 일반 Python이다(2026-12-01 [DEC-0035](../DECISIONS.md#dec-0035)로 Parent Orchestrator도 LangGraph를 쓰지 않는다). 기능별 Lambda·`job_id` 상태 관리·30초 동기 예산 결정은 유효하다.
 
 ## Context
 

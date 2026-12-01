@@ -72,7 +72,7 @@ Policy / ISMS-P + Customer IaC + AWS Actual
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite |
 | Backend | Python 3.12+, AWS Lambda |
-| AI / Orchestration | Amazon Bedrock, LangGraph |
+| AI / Orchestration | Amazon Bedrock (Converse API), 일반 Python Worker |
 | Storage | DynamoDB, Amazon S3 |
 | Auth / Edge | Cognito, API Gateway, CloudFront |
 | Async | SQS (+ DLQ), EventBridge |
@@ -99,7 +99,7 @@ GOVLENS-SERVICE/
 ├── apps/
 │   ├── backend/        # 기능별 Lambda (auth, jobs, assessment, policy, remediation, deployment)
 │   └── frontend/       # React SPA 콘솔
-├── agent/              # LangGraph Parent Orchestrator, Resource/GitHub Tool
+├── agent/              # Parent Orchestrator, 역할별 Agent, Resource/GitHub Tool·런타임 어댑터
 ├── packages/           # 공용 Contract, 도메인 스키마
 ├── infrastructure/     # CloudFormation, IAM, 파라미터
 ├── ci/                 # Terraform plan/apply template

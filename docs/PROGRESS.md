@@ -1,6 +1,6 @@
 # Govlens 진행 현황
 
-마지막 갱신: 2026-11-30 · GitHub App 등록, foundation `live` 재배포(V-03), V-04·V-11 완료
+마지막 갱신: 2026-12-01 · 안 쓰는 파일 정리와 LangGraph Layer 제거(D-06, DEC-0035)
 
 현재 단계: MVP 폐루프(평가 → Finding → 조치 PR → plan → 사람 승인 → apply → 재평가)의 코드는 모두 들어가 있고 fixture·단위·통합 테스트로 검증된다. 실제 sandbox에서는 Initial Assessment와 조치 patch 생성까지 완주했고(2026-09-03), 승인 뒤 apply dispatch의 422 원인을 고친 상태(2026-09-07)에서 팀 작업이 멈췄다. 라이브 apply·Post-Deploy Verification은 아직 확인되지 않았다.
 
@@ -16,7 +16,7 @@
 | 품질 근거 확장 (F-01, V-06, V-07) | TODO | EC2/RDS/ALB Golden Case, 점수 경계 라이브 측정, M4 release gate 실측 |
 | 관측 구현 (O-01–O-05) | TODO | 현재는 Artifact CloudTrail과 정책 추출 DLQ 알람 1개뿐. 구조화 로그·핵심 알람부터 |
 
-다음 작업(사용자 지정 순서): 파일 정리(D-06) → 모델 재선정(F-08) → MANUAL 항목 검증 방법(F-09) → 평가 규칙·기준 점검(F-10).
+다음 작업(사용자 지정 순서): ~~파일 정리(D-06)~~ 완료 → 모델 재선정(F-08) → MANUAL 항목 검증 방법(F-09) → 평가 규칙·기준 점검(F-10).
 
 작업 상태의 기준은 [TASKS](TASKS.md)다.
 
@@ -24,7 +24,7 @@
 
 - 브랜치·진행 관리 방식: [DEC-0028](DECISIONS.md#dec-0028).
 - sandbox 운영: 단일 개인 AWS 계정, 공통 태그 `Owner`·`Project`·`Layer`([DEC-0030](DECISIONS.md#dec-0030)).
-- Worker 실행 방식: LangGraph는 Parent에만, Worker는 일반 Python([DEC-0029](DECISIONS.md#dec-0029)).
+- 실행 방식: Parent Orchestrator와 Worker 모두 그래프 엔진 없는 일반 Python([DEC-0029](DECISIONS.md#dec-0029), [DEC-0035](DECISIONS.md#dec-0035)).
 - 제품 범위·평가 의미는 [PRD](PRD.md), 구조는 [DESIGN](DESIGN.md), 결정은 [DECISIONS](DECISIONS.md)를 따른다.
 - IaC 관점 INITIAL 판정은 HCL parser 계층이 생길 때까지 모델이 판단한다(F-02).
 

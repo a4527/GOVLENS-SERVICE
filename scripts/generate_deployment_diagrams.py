@@ -186,13 +186,18 @@ def deployment_path(target: Path) -> None:
     lines(
         530,
         388,
-        ["API · Workers · Cognito", "DynamoDB · S3 · Bedrock", "(detail: DESIGN Security)"],
+        ["API · Workers · Cognito", "S3 · Bedrock", "(detail: DESIGN Security)"],
         size=11.5,
         anchor="start",
     )
     route([(FX, ROW + 64), (FX, 345)])
     tag(FX + 8, 330, "creates", size=11, anchor="start")
     WX, KX, RT = 828, 1040, 410
+    # The platform's own table (results, findings, deployments, jobs) — not the workload's
+    # Terraform lock table in account B, which is the only other DynamoDB table here.
+    MX = 720
+    icon("dynamodb", MX, RT, 40)
+    lines(MX, RT + 40, [("metadata table", 700, INK), "DynamoDB"], size=11.5)
     icon("iam", WX, RT, 44)
     lines(WX, RT + 40, [("Worker Role", 700, INK), "*-workflow-runtime"], size=11.5)
     icon("secrets", KX, RT, 40)
@@ -213,7 +218,7 @@ def deployment_path(target: Path) -> None:
     icon("s3", SB + 45, 832, 36)
     icon("dynamodb", SB + 130, 832, 36)
     text(SB + 45, 870, "state bucket", size=11, fill=MUTED)
-    text(SB + 130, 870, "lock table", size=11, fill=MUTED)
+    text(SB + 130, 870, "TF lock table", size=11, fill=MUTED)
     route([(RX + 26, PLAN), (SB, PLAN)])
     route([(RX + 26, APPLY - 30), (SB, APPLY - 30)])
 
@@ -314,7 +319,8 @@ def runtime_security(target: Path) -> None:
     S1, CR, ST = R1, 410, 630
     route([(LX + 28, R1), (BUS, R1)], end=False)
     route([(BUS, R1), (BUS, ST)], end=False)
-    for y in (CR, ST):
+    MT = 272
+    for y in (MT, CR, ST):
         dot(BUS, y)
 
     group(700, 95, 380, 115, COL["cognito"], "SECRETS MANAGER", "#FFF7F7")
@@ -327,6 +333,17 @@ def runtime_security(target: Path) -> None:
     )
     route([(BUS, S1), (NX - 24, S1)])
     tag(BUS + 6, S1 - 8, "mint token", size=10.5, anchor="start")
+
+    # the platform's own state: everything a Worker or the API reads and writes
+    icon("dynamodb", NX, MT, 44)
+    lines(
+        NX + 34,
+        MT - 6,
+        [("DynamoDB metadata", 700, INK), "results · findings · deployments · jobs"],
+        anchor="start",
+    )
+    route([(BUS, MT), (NX - 24, MT)])
+    tag(BUS + 6, MT - 8, "read · write", size=10.5, anchor="start")
 
     group(700, 340, 380, 190, "#0F766E", "AWS ACCOUNT B · workload", "#F7FDFC")
     icon("iam", NX, CR, 46)

@@ -137,6 +137,51 @@ bootstrap은 첫 신뢰 경계를 만드는 단계라서 GitHub Actions가 아�
 
 `platform-artifact` 승인 → 패키지 증거 검토 → `platform-deploy` 승인 순서로 진행한다. 성공하면 foundation 출력에서 `UserPoolId`, `UserPoolClientId`, `CognitoHostedUiDomain`, `HttpApiEndpoint`, `MetadataTableName`을 기록하고, Worker Role `<project>-<environment>-workflow-runtime`이 생겼는지 확인한다.
 
+### 4.3 Artifact 감사 확인 (선택)
+
+foundation은 Artifact 버킷의 S3 data event만 기록하는 CloudTrail trail과 감사 버킷을 만든다. 운영 전에 감사가 실제로 남는지 확인하려면 아래를 한 번 실행한다. 운영 데이터·고객 이름·정책 원문을 쓰지 않고, 결과(raw 로그, object key)는 저장소에 남기지 않는다.
+
+- 실행 주체는 둘로 나눈다. 테스트 주체는 Artifact 버킷에 `PutObject`·`GetObject`만, 증거 확인 주체는 감사 버킷의 해당 날짜 prefix에 `ListBucket`과 `validate-logs`용 `GetObject`만 갖는다.
+- 값은 foundation 출력 `ArtifactBucketName`·`ArtifactAuditLogBucketName`·`ArtifactAccessTrailArn`에서 가져온다. key는 새 무작위 값이다.
+
+```bash
+set -euo pipefail
+export AWS_REGION="<region>"
+export ARTIFACT_BUCKET="<ArtifactBucketName>"
+export AUDIT_BUCKET="<ArtifactAuditLogBucketName>"
+export TRAIL_ARN="<ArtifactAccessTrailArn>"
+export ACCOUNT_ID="<platform-account-id>"
+export VERIFY_KEY="verification/<new-random-id>"
+export WINDOW_START_UTC="<YYYY-MM-DDTHH:MM:SSZ>" WINDOW_END_UTC="<YYYY-MM-DDTHH:MM:SSZ>"
+export WINDOW_DATE_UTC="<YYYY/MM/DD>"
+TEST_BODY="$(mktemp)"; READBACK_BODY="$(mktemp)"
+printf 'cloudtrail-verification\n' > "${TEST_BODY}"
+
+# 테스트 주체: 같은 key에 쓰기 한 번, 읽기 한 번. 목록 조회·두 번째 key·정책 변경은 하지 않는다.
+aws s3api put-object --bucket "${ARTIFACT_BUCKET}" --expected-bucket-owner "${ACCOUNT_ID}" \
+  --key "${VERIFY_KEY}" --body "${TEST_BODY}" --output json
+aws s3api get-object --bucket "${ARTIFACT_BUCKET}" --expected-bucket-owner "${ACCOUNT_ID}" \
+  --key "${VERIFY_KEY}" "${READBACK_BODY}" --output json
+cmp -- "${TEST_BODY}" "${READBACK_BODY}" && rm -- "${TEST_BODY}" "${READBACK_BODY}"
+
+# 증거 확인 주체: 해당 계정·리전·날짜 prefix만, 자동 페이지 넘김 없이 20개까지.
+# 확인 구간이 UTC 자정을 넘으면 날짜마다 두 목록 조회를 반복한다.
+LOG_PREFIX="AWSLogs/${ACCOUNT_ID}/CloudTrail/${AWS_REGION}/${WINDOW_DATE_UTC}/"
+DIGEST_PREFIX="AWSLogs/${ACCOUNT_ID}/CloudTrail-Digest/${AWS_REGION}/${WINDOW_DATE_UTC}/"
+aws s3api list-objects-v2 --bucket "${AUDIT_BUCKET}" --expected-bucket-owner "${ACCOUNT_ID}" \
+  --prefix "${LOG_PREFIX}" --max-keys 20 --no-paginate \
+  --query 'Contents[].{Key:Key,LastModified:LastModified,Size:Size}' --output table
+aws s3api list-objects-v2 --bucket "${AUDIT_BUCKET}" --expected-bucket-owner "${ACCOUNT_ID}" \
+  --prefix "${DIGEST_PREFIX}" --max-keys 20 --no-paginate \
+  --query 'Contents[].{Key:Key,LastModified:LastModified,Size:Size}' --output table
+aws cloudtrail validate-logs --trail-arn "${TRAIL_ARN}" \
+  --start-time "${WINDOW_START_UTC}" --end-time "${WINDOW_END_UTC}" --verbose
+```
+
+- 통과 조건: 전달된 로그에 Artifact 버킷의 `PutObject`·`GetObject` data event가 테스트 주체·구간 안 시각·같은 key로 있고, `validate-logs`가 성공한다. 기록은 workflow run, trail ARN, UTC 구간, event ID, 검증 결과만 남긴다.
+- 전달이 늦어도 trail selector에 감사 버킷을 넣거나 감사 버킷 정책을 넓혀 통과시키지 않는다. 그래야 통과하면 실패로 기록하고 원인을 별도 변경으로 고친다.
+- 검증 object는 감사 증거이므로 이 절차에서 지우지 않는다. 감사 버킷과 trail은 정리 대상이 아니다.
+
 ## 5. GitHub App
 
 플랫폼 관리자가 플랫폼 계정에서 한다.

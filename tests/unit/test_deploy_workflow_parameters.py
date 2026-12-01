@@ -26,8 +26,6 @@ _DERIVED_PARAMETERS = {
     "LambdaCodeS3Bucket",  # workflow_dispatch input
     "LambdaCodeS3Key",  # prepare-artifact job output
     "LambdaCodeS3ObjectVersion",  # prepare-artifact job output
-    "LangGraphLayerS3Key",  # prepare-artifact job output
-    "LangGraphLayerS3ObjectVersion",  # prepare-artifact job output
     "AssessmentScopeJson",  # workflow_dispatch input
     "FrontendSpaBucketName",  # protected Environment variable
     "FrontendDistributionId",  # protected Environment variable
