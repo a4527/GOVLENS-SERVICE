@@ -84,6 +84,26 @@ def actual_evidence_reference(resource_type: str, resource_id: str) -> str:
     return f"{scope.evidence_prefix}{identifier}#read-resource"
 
 
+#: 승인된 리소스를 read했지만 AWS에 없었다는 사실의 locator 접미사. `#read-resource`와 다르므로
+#: remediation은 이 결과로 대상 유형을 추측하지 않는다(`resource_type_for_evidence_reference`).
+RESOURCE_NOT_FOUND_SUFFIX = "#resource-not-found"
+
+
+def resource_not_found_reference(resource_type: str, resource_id: str) -> str:
+    """Return the locator that records "this approved resource is absent from the account"."""
+    read_reference = actual_evidence_reference(resource_type, resource_id)
+    return read_reference.removesuffix("#read-resource") + RESOURCE_NOT_FOUND_SUFFIX
+
+
+def is_resource_not_found(result: object) -> bool:
+    """Whether an Actual result states that its approved resource was not found in AWS."""
+    references = getattr(result, "evidence_references", ())
+    return any(
+        isinstance(reference, str) and reference.endswith(RESOURCE_NOT_FOUND_SUFFIX)
+        for reference in references
+    )
+
+
 def resource_type_for_evidence_reference(reference: object) -> str | None:
     """Return the resource type whose Actual read produced this `aws:` locator, if any.
 

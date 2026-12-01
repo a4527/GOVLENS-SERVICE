@@ -1,6 +1,7 @@
 """read-only D tool을 결합하는 Assessment 입력 collector에 대한 unit 테스트."""
 
 import unittest
+from dataclasses import replace
 
 from agent.context import (
     AssessmentInputBundle,
@@ -168,6 +169,20 @@ class AssessmentInputCollectorTest(unittest.TestCase):
 
         with self.assertRaises(AwsResourceNotFoundError):
             build_collector().collect(request)
+
+    def test_collect_records_missing_aws_resource_when_allowed(self) -> None:
+        missing = AwsResourceSelector(
+            operation=AwsResourceOperation.READ_RESOURCE,
+            resource_type="AWS::S3::Bucket",
+            resource_id="missing",
+        )
+        request = replace(read_request(selectors=(missing,)), allow_missing_aws=True)
+
+        bundle = build_collector().collect(request)
+
+        self.assertEqual(bundle.aws_resources, ())
+        self.assertEqual(bundle.missing_aws_selectors, (missing,))
+        self.assertEqual(bundle.iac_snapshot.commit_sha, COMMIT_A)
 
     def test_collect_rejects_other_customer_at_first_scoped_read(self) -> None:
         # 두 tool 모두 CUSTOMER_ID로 scope가 제한된다. collector는 IaC를 먼저 read하므로,

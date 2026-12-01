@@ -24,7 +24,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from apps.backend.assessment.actual import ActualEvidence, ActualEvidenceLoader
+from agent.runtime import AwsResourceNotFoundError
+from apps.backend.assessment.actual import (
+    ActualEvidence,
+    ActualEvidenceLoader,
+    resource_not_found_reference,
+)
 from apps.backend.assessment.bedrock import BedrockConverseClient, BedrockStructuredEvaluator
 from apps.backend.assessment.deterministic import (
     DeterministicAbstention,
@@ -106,7 +111,18 @@ class ActualBedrockEvaluator:
             raise TypeError("rule must be a PolicyRule")
         if not isinstance(model_profile, ModelProfile):
             raise TypeError("model_profile must be a ModelProfile")
-        evidence = self._evidence_loader.load(resource_id)
+        try:
+            evidence = self._evidence_loader.load(resource_id)
+        except AwsResourceNotFoundError:
+            # 승인된 리소스가 계정에 없다. 오류로 올리면 Lambda가 실패해 SQS 재시도·DLQ로 가므로,
+            # 근거가 없는 것이므로 판정하지 않고(ADR-0024 "모름") 부재 사실만 남긴다. IaC 대비
+            # 부재는 drift 파생이 FAIL로 보고한다.
+            return _resource_not_found(
+                resource_id=resource_id,
+                resource_type=self.resource_type,
+                rule=rule,
+                model_profile=model_profile,
+            )
         gap = self.evidence_gap(rule, evidence.resource_document)
         if gap is not None and gap.blocks_judgment:
             return _insufficient_evidence(
@@ -246,6 +262,37 @@ def _insufficient_evidence(
         ),
         evidence_references=(
             *evidence.evidence_references,
+            *(reference.evidence_reference for reference in rule.source_references),
+        ),
+        rule_version=rule.version,
+        rubric_version=model_profile.rubric_version,
+        model_profile_id=model_profile.model_profile_id,
+        scoring_mode=ScoringMode.CONTINUOUS,
+        decided_by=DecisionSource.CODE,
+    )
+
+
+def _resource_not_found(
+    *,
+    resource_id: str,
+    resource_type: str,
+    rule: PolicyRule,
+    model_profile: ModelProfile,
+) -> EvaluationResult:
+    """Record that the approved resource is absent, without calling the model."""
+    return EvaluationResult(
+        resource_id=resource_id,
+        rule_id=rule.rule_id,
+        perspective=EvaluationPerspective.AWS_ACTUAL,
+        status=EvaluationStatus.INSUFFICIENT_EVIDENCE,
+        severity=rule.severity.value,
+        score=INSUFFICIENT_EVIDENCE_SCORE,
+        rationale=(
+            "The approved resource was not found by the read-only Actual read, so there is "
+            "no AWS state to judge. The model was not asked to judge it."
+        ),
+        evidence_references=(
+            resource_not_found_reference(resource_type, resource_id),
             *(reference.evidence_reference for reference in rule.source_references),
         ),
         rule_version=rule.version,

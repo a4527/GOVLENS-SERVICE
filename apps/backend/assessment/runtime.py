@@ -530,6 +530,8 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
                         ),
                     ),
                     include_iac_document=True,
+                    # 리소스가 계정에 없어도 IaC 평가는 계속하고, AWS 쪽은 부재로 남긴다(V-15).
+                    allow_missing_aws=True,
                 )
             )
             if bundle.iac_document is None:  # pragma: no cover - request demands the body.

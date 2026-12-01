@@ -12,6 +12,7 @@ keeps `DRIFT` reproducible for the same pair of immutable results.
 
 from __future__ import annotations
 
+from apps.backend.assessment.actual import is_resource_not_found
 from packages.contracts import (
     DecisionSource,
     EvaluationPerspective,
@@ -145,6 +146,13 @@ def _decision(
             EvaluationStatus.OUT_OF_SCOPE,
             _ALIGNED_SCORE,
             "The rule is out of scope for both the IaC and the AWS Actual perspective.",
+        )
+    if is_resource_not_found(actual) and iac.status is not EvaluationStatus.OUT_OF_SCOPE:
+        # 코드(IaC)는 이 리소스를 선언했는데 계정에는 없다. 판정이 아니라 사실의 불일치다.
+        return (
+            EvaluationStatus.FAIL,
+            _DRIFTED_SCORE,
+            "The approved IaC declares this resource but it was not found in the AWS account.",
         )
     iac_decisive = _decisive(iac.status)
     actual_decisive = _decisive(actual.status)
