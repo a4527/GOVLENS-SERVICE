@@ -11,7 +11,8 @@
 | 개인 프로젝트 전환 (D-01, V-01) | DONE | `main` + 작업 브랜치 PR로 CI 규칙 변경, 문서 구조 재편, 기준선 테스트 통과. [worklog](worklogs/2026-11-23.md) |
 | 배포 이름 정리 (D-03) | IN PROGRESS | 1단계(운영 이름) 반영, 2단계(내부 코드·fixture·테스트 이름) 남음([DEC-0031](DECISIONS.md#dec-0031)). [worklog](worklogs/2026-11-27.md) |
 | 운영 계정 결정 (V-02) | DONE | 팀 sandbox 계정은 접근 불가, 개인 계정 하나에 플랫폼·고객을 함께 두고 Foundation은 유지·workload는 매일 삭제([DEC-0030](DECISIONS.md#dec-0030)) |
-| 개인 계정 sandbox 구성 (V-03) | DONE | 최신 Foundation live 배포, F-09 읽기 Role 갱신, Cognito Admin 확인, ISMS-P v4 게시·재실행 완료. 다음은 V-12 workload teardown·기준선 복원과 V-10 태그 검증. [worklog](worklogs/2026-12-01.md#v-03-sandbox-갱신) |
+| 개인 계정 sandbox 구성 (V-03, V-10) | DONE | 최신 Foundation live 배포, F-09 읽기 Role 갱신, Cognito Admin 확인, ISMS-P v4 게시·재실행 완료. sandbox 4개 스택과 workload 태그 확인. [worklog](worklogs/2026-12-01.md#v-03-sandbox-갱신) |
+| Sandbox workload teardown (V-12) | IN PROGRESS | 저장된 삭제 plan workflow와 고정 기준선 태그 적용. live 삭제·복원 검증 대기. [worklog](worklogs/2026-12-01.md#v-12-workload-teardown과-기준선-복원) |
 | 폐루프 라이브 E2E (V-04, V-05) | IN PROGRESS | V-04 read Role과 V-03 live 구성 확인. V-12 기준선 복원과 V-14 완료 신호 자동화 뒤 V-05에서 전체 비교 완료를 확인한다. |
 | EC2/RDS/ALB Golden 및 초기 IaC 코드 판정 (F-01, F-02) | DONE | 승인 모델·rubric으로 27개 좌표를 5회씩 검증했다. [worklog](worklogs/2026-12-01.md#f-01-ec2rdsalb-golden-반복-평가) |
 | 감사·실행 이력 (F-03, F-11) | DONE | 재로그인 후 이력·비교 조회와 권한 경계를 확인했다. [worklog](worklogs/2026-12-01.md#f-03f-04f-11-감사실행-이력과-관측비용-화면) |
