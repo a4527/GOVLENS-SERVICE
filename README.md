@@ -44,7 +44,7 @@ Policy / ISMS-P + Customer IaC + AWS Actual
   <img src="docs/design/architecture/architecture.svg" alt="Govlens 구조: Edge·Identity, API와 비동기 워크플로, AI와 Policy Context Tool, 상태 저장소, 배포 연동과 Customer Workload" width="100%">
 </p>
 
-아키텍처 그림은 관점별로 세 장입니다.
+아키텍처 SVG 네 장과 폐루프 시퀀스 다이어그램을 제공합니다.
 
 | 그림 | 답하는 질문 |
 | --- | --- |
@@ -52,6 +52,7 @@ Policy / ISMS-P + Customer IaC + AWS Actual
 | **흐름** ([DESIGN Closed-loop flow](docs/DESIGN.md#closed-loop-flow)) | 폐루프 단계 1~5(구조 그림의 번호 배지)가 어떤 순서로 돌고, 단계마다 DynamoDB·S3에 무엇을 읽고 쓰나. 단계마다 시퀀스 다이어그램 한 장 |
 | **배포 경로** ([RUNBOOK](docs/RUNBOOK.md#0-전체-순서)) | 누가 어떤 승인·OIDC·Role로 플랫폼과 workload를 바꾸나, 구성 순서 1–4 |
 | **런타임 보안** ([DESIGN Security](docs/DESIGN.md#security)) | 인증·비밀값·고객 접근·감사·관측이 어디에 연결되나 |
+| **정책 문서와 Rule** ([DESIGN 정책 문서와 평가 Rule](docs/DESIGN.md#정책-문서와-평가-rule)) | 사내 정책과 ISMS-P 기준선을 파싱하고 locator·Rule·Evidence로 연결하는 과정 |
 
 > 구조 그림은 [DESIGN](docs/DESIGN.md)이 정의한 **최종 목표 구조**이며 `scripts/generate_architecture_diagram.py`로 생성합니다. 현재 배포에 아직 없는 연결(GitHub Actions의 apply 완료 Event 발행, Worker의 S3 Artifact 저장)은 ◇ planned로 표시합니다. 배포의 사람 승인 두 곳(apply dispatch 전 Govlens 승인, apply job 전 GitHub Environment reviewers)은 승인 표식으로 표시합니다. 역할별 모델명은 승인된 Model Profile에서 읽으며, 그림이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패합니다.
 
