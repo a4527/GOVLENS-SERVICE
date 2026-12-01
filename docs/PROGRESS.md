@@ -13,11 +13,11 @@
 | 운영 계정 결정 (V-02) | DONE | 팀 sandbox 계정은 접근 불가, 개인 계정 하나에 플랫폼·고객을 함께 두고 Foundation은 유지·workload는 매일 삭제([DEC-0030](DECISIONS.md#dec-0030)) |
 | 개인 계정 sandbox 구성 (V-03, V-10) | DONE | 최신 Foundation live 배포, F-09 읽기 Role 갱신, Cognito Admin 확인, ISMS-P v4 게시·재실행 완료. sandbox 4개 스택과 workload 태그 확인. [worklog](worklogs/2026-12-01.md#v-03-sandbox-갱신) |
 | Sandbox workload teardown (V-12) | DONE | S3 리소스 5개 삭제·복원, state lineage·잠금 테이블·Foundation·onboarding 유지 확인. [worklog](worklogs/2026-12-01.md#v-12-workload-teardown과-기준선-복원) |
-| 폐루프 라이브 E2E (V-04, V-05) | IN PROGRESS | V-04 read Role과 V-03 live 구성, V-12 기준선 복원을 확인했다. V-14 완료 신호 자동화 뒤 V-05에서 전체 비교 완료를 확인한다. |
+| 폐루프 라이브 E2E (V-05, V-14) | DONE | Sandbox에서 조치 PR부터 실제 apply와 자동 재평가 126/126까지 확인했다. 사용자가 E2E 완료를 확인했다. [검증 기록](worklogs/2026-12-01.md#v-05v-14-sandbox-e2e) |
 | EC2/RDS/ALB Golden 및 초기 IaC 코드 판정 (F-01, F-02) | DONE | 승인 모델·rubric으로 27개 좌표를 5회씩 검증했다. [worklog](worklogs/2026-12-01.md#f-01-ec2rdsalb-golden-반복-평가) |
 | 감사·실행 이력 (F-03, F-11) | DONE | 재로그인 후 이력·비교 조회와 권한 경계를 확인했다. [worklog](worklogs/2026-12-01.md#f-03f-04f-11-감사실행-이력과-관측비용-화면) |
 | 관측·비용 화면 (F-04) | IN PROGRESS | UI 구현과 fixture 검증 완료, O-05 live source 대기 |
-| IAM 리소스 평가 (F-05) | BLOCKED | V-05 폐루프 라이브 검증 대기 |
+| IAM 리소스 평가 (F-05) | TODO | 선행 작업 F-01·V-05 완료 |
 | 품질 실측 (V-06, V-07) | TODO | 점수 경계 라이브 측정과 M4 release gate 실측 |
 | 관측 구현 (O-01–O-05) | TODO | 현재는 Artifact CloudTrail과 정책 추출 DLQ 알람 1개뿐. 구조화 로그·핵심 알람부터 |
 
@@ -43,6 +43,6 @@ onboarding 읽기 action 10개, 기준선 v4, 새 Foundation과 Policy Authoring
 ## 검증 상태
 
 - 2026-11-23 로컬 기준선: ruff lint/format 통과, unittest unit 1595(skip 1)·contract 248·integration 23·security 119 모두 통과, frontend build 통과, gitleaks 전체 기록 오탐 4건(`.gitleaksignore`로 등록).
-- 2026-11-30 sandbox에서 apply와 검증 Assessment 실행을 확인했다. 완료 신호와 비교 마무리는 V-05에 남아 있다. 2026-12-01 Bedrock 합성 Golden 27개 통과는 F-01 근거다.
+- 2026-12-01 sandbox에서 apply 완료 신호, GitHub 실행 검증, 자동 재평가를 확인했고 사용자가 라이브 E2E를 마쳤다. 2026-12-01 Bedrock 합성 Golden 27개 통과는 F-01 근거다.
 
 상세 검증 결과는 날짜별 [worklog](worklogs/)를 연결한다.
