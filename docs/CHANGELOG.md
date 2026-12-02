@@ -4,6 +4,7 @@
 
 ## 2026-12-02
 
+- 요청 하나가 API Lambda에서 큐를 거쳐 Worker까지 어떻게 처리됐는지 X-Ray에서 따라갈 수 있다. Bedrock·GitHub·AWS API 호출이 각각 걸린 시간과 성공·실패로 보인다. 추적에는 요청 내용·저장소 경로·문서 본문이 들어가지 않는다. 로그에 `trace_id`가 붙는다. (O-04)
 - 정책 등록 흐름 그림(`scenario-0-policy-authoring.svg`)을 추가했다. 관리자 업로드 → S3 직접 업로드 → 검증·파싱 → 추출 큐 → Bedrock 후보 → 사람 승인·Profile 게시 8단계와 DynamoDB item을 표시한다.
 - AI 호출 수·응답 시간·토큰을 역할(평가·대화·조치·정책 추출)별로, 평가 결과를 관점·판정·판정 주체(코드/AI)별로, 작업이 다시 배달된 횟수를 Worker별로 CloudWatch 지표에 남긴다. 지표에는 고객·리소스·Rule 식별자나 문서 내용이 들어가지 않는다. (O-03)
 - 내부 코드·fixture·테스트 이름에서 팀 기간 마일스톤 번호(`m0`·`m1`·`m4`)를 뺐다. fixture 폴더는 `fixtures/synthetic/`(합성 단일 Rule 경로), `fixtures/model-profiles/`(역할별 Model Profile), `fixtures/golden/`(Golden Case), `fixtures/demo/`(데모 Coverage)로 나눴다. 평가 기록과 연결된 버전 ID는 그대로다. Golden release 보고서 출력 기본 경로가 `build/golden-release/golden-release-report.{json,md}`로 바뀌었다. (D-03, [DEC-0031](DECISIONS.md#dec-0031))

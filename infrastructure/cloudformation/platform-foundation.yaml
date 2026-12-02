@@ -928,6 +928,10 @@ Resources:
               - Effect: Allow
                 Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: "*"
+              # X-Ray 추적 기록(O-04). 두 API는 리소스 수준 권한을 받지 않는다.
+              - Effect: Allow
+                Action: ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+                Resource: "*"
         # 빈 IAM policy는 만들지 않는다(IAM이 거부한다). 미설정 배포에서는 API가 GitHub를
         # 전혀 읽지 않으므로 이 정책 자체가 없어야 한다.
         - !If
@@ -968,6 +972,10 @@ Resources:
                   - !GetAtt DeploymentQueue.Arn
               - Effect: Allow
                 Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+                Resource: "*"
+              # X-Ray 추적 기록(O-04). 두 API는 리소스 수준 권한을 받지 않는다.
+              - Effect: Allow
+                Action: ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
                 Resource: "*"
         # Do not create an empty IAM policy in fixture mode: IAM rejects an empty
         # Statement array before the foundation can be deployed.
@@ -1044,6 +1052,10 @@ Resources:
                 Resource: !GetAtt PolicyAuthoringQueue.Arn
               - Effect: Allow
                 Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+                Resource: "*"
+              # X-Ray 추적 기록(O-04). 두 API는 리소스 수준 권한을 받지 않는다.
+              - Effect: Allow
+                Action: ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
                 Resource: "*"
         # 승인된 authoring 모델이 설정되지 않은 배포에서는 Bedrock 권한 자체를 만들지 않는다.
         - !If
@@ -1160,6 +1172,10 @@ Resources:
               - Effect: Allow
                 Action: ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: "*"
+              # X-Ray 추적 기록(O-04). 두 API는 리소스 수준 권한을 받지 않는다.
+              - Effect: Allow
+                Action: ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+                Resource: "*"
 
   PreTokenGenerationLogGroup:
     Type: AWS::Logs::LogGroup
@@ -1174,6 +1190,8 @@ Resources:
       Handler: apps.backend.auth.pre_token_generation.lambda_handler
       LoggingConfig:
         LogGroup: !Ref PreTokenGenerationLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt PreTokenGenerationRole.Arn
       Timeout: 5
       Code:
@@ -1202,6 +1220,8 @@ Resources:
       Handler: apps.backend.api.runtime.lambda_handler
       LoggingConfig:
         LogGroup: !Ref ApiRuntimeLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt ApiRuntimeRole.Arn
       Timeout: 30
       Code:
@@ -1237,6 +1257,8 @@ Resources:
       Handler: apps.backend.api.runtime.outbox_sweeper_handler
       LoggingConfig:
         LogGroup: !Ref OutboxSweeperLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt ApiRuntimeRole.Arn
       Timeout: 30
       Code:
@@ -1265,6 +1287,8 @@ Resources:
       Handler: apps.backend.api.runtime.apply_completion_handler
       LoggingConfig:
         LogGroup: !Ref ApplyCompletionLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt ApiRuntimeRole.Arn
       Timeout: 30
       Code:
@@ -1290,6 +1314,8 @@ Resources:
       Handler: apps.backend.assessment.runtime.lambda_handler
       LoggingConfig:
         LogGroup: !Ref AssessmentWorkerLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt WorkflowRuntimeRole.Arn
       Timeout: 900
       Code:
@@ -1324,6 +1350,8 @@ Resources:
       Handler: apps.backend.policy.authoring.runtime.lambda_handler
       LoggingConfig:
         LogGroup: !Ref PolicyAuthoringWorkerLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt PolicyAuthoringRuntimeRole.Arn
       Timeout: 900
       Code:
@@ -1358,6 +1386,8 @@ Resources:
       Handler: apps.backend.remediation.runtime.lambda_handler
       LoggingConfig:
         LogGroup: !Ref RemediationWorkerLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt WorkflowRuntimeRole.Arn
       Timeout: 900
       Code:
@@ -1391,6 +1421,8 @@ Resources:
       Handler: apps.backend.deployment.runtime.lambda_handler
       LoggingConfig:
         LogGroup: !Ref DeploymentWorkerLogGroup
+      TracingConfig:
+        Mode: Active
       Role: !GetAtt WorkflowRuntimeRole.Arn
       Timeout: 900
       Code:
