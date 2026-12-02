@@ -7,7 +7,8 @@ finding에 PR 20개). 실패에는 두 종류가 있다.
 
 - **다시 보내도 같은 실패**: 모델 출력 형식(`BedrockPatchError`), GitHub의 4xx 거부, 저장된
   work·decision과 어긋나는 task. 재시도는 비용만 쓴다. 기록하고 message를 소비한다.
-- **다음에 다를 수 있는 실패**: 저장소·네트워크·5xx. 예외를 올려 SQS가 재시도하게 둔다.
+- **다음에 다를 수 있는 실패**: 저장소·네트워크·5xx. 예외를 올려 SQS가 재시도하게 둔다. 마지막
+  시도에서도 실패하거나 시도 횟수를 넘겨 배달되면 기록하고 끝낸다(`apps/backend/jobs/attempts.py`).
 
 기록은 두 곳에 남는다: remediation record(`status=FAILED`, `failure`)와 Job(`FAILED`, `error`).
 """
@@ -19,6 +20,7 @@ from collections.abc import Mapping
 from typing import Protocol
 
 from agent.runtime.github_write_tool import GitHubWriteToolError
+from apps.backend.jobs.attempts import RETRIES_EXHAUSTED, AttemptsExhausted
 from apps.backend.jobs.lifecycle import transition_job
 from apps.backend.jobs.models import Job
 from apps.backend.remediation.bedrock import BedrockPatchError
@@ -89,7 +91,10 @@ class RemediationFailureRecorder:
         """Record the failure on the remediation and its Job. Returns False when nothing was found."""
         if not isinstance(task, WorkflowTask):
             raise TypeError("task must be a WorkflowTask")
-        code = failure_code(error) or "REMEDIATION_FAILED"
+        if isinstance(error, AttemptsExhausted):
+            code = RETRIES_EXHAUSTED
+        else:
+            code = failure_code(error) or "REMEDIATION_FAILED"
         reason = failure_reason(error)
         if isinstance(error, RemediationWorkNotFoundError):
             # 저장된 work가 없거나 revision이 지났다. 적을 record가 없고, 재시도해도 생기지 않는다.

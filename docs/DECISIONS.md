@@ -87,6 +87,11 @@
 - 결정일: 2026-12-01 · 상태: Accepted · 보완: DEC-0024(ADR-0024 "모름") · 관련: V-15
 - 결정·이유: Actual read가 `AwsResourceNotFoundError`를 내면 평가를 실패시키지 않는다. AWS_ACTUAL은 모델 호출 없이 `INSUFFICIENT_EVIDENCE`(`decided_by=CODE`, 근거 `#resource-not-found`)로 남기고, IaC가 선언한 리소스가 AWS에 없다는 사실은 DRIFT가 `FAIL`로 보고한다. 오류로 올리면 SQS 재시도 후 DLQ로 가 결과가 없고, 평가에서 조용히 빼면 미배포 사실이 사라진다.
 
+<a id="dec-0039"></a>
+### DEC-0039 · Worker는 배달 횟수로 실패를 끝맺고, DLQ는 기록조차 못 한 message만 받는다
+- 결정일: 2026-12-02 · 상태: Accepted · 보완: ADR-0013(세 번 시도 뒤 `FAILED` Job) · 관련: V-17
+- 결정·이유: Worker가 SQS `ApproximateReceiveCount`를 보고 세 번째 시도의 실패를 `FAILED`로 기록하고, 네 번째 배달(세 번째 시도 중 Lambda가 죽은 경우)은 일하지 않고 `RETRIES_EXHAUSTED`만 기록한다. 그래서 `maxReceiveCount`는 4다. DLQ 소비 Lambda는 Lambda가 늘고 DLQ가 비어 보관·알람 역할을 잃어서, 알람 트리거 방식은 알람에 작업 번호가 없고 상태 변화 때 한 번만 울려서 택하지 않았다. Lambda timeout 15분·SQS 가시성 16분은 그대로 둔다(정책 추출이 50KB 문서에 5분 걸린다).
+
 ## 기록·변경 규칙
 
 - 사용자와의 핵심 약속, 되돌리기 큰 비용이 드는 선택, 보안·데이터 경계, 결론만으로는 오해하기 쉬운 중요한 절충은 ADR로 남긴다. 여러 구성 요소에 영향을 주거나 논의가 길었다는 사실만으로 ADR을 만들지 않는다.

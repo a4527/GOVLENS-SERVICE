@@ -45,6 +45,7 @@ from apps.backend.assessment.execution_plan import EvaluationExecutionPlanner
 from apps.backend.assessment.initial_iac import InitialIaCEvaluator, InitialTerraformFacts
 from apps.backend.assessment.manual_review import ManualReviewEvaluator, governance_resource_id
 from apps.backend.assessment.runtime_config import AssessmentResource, AssessmentTarget
+from apps.backend.jobs.attempts import fail_job, run_tasks_with_attempts
 from apps.backend.policy import (
     DynamoDbPolicyCatalog,
     NoApplicablePolicyRulesError,
@@ -53,9 +54,9 @@ from apps.backend.policy import (
     load_rule_registry,
 )
 from apps.backend.policy.control_catalog import GOVERNANCE_ASSESSMENT_RESOURCE_TYPE
+from apps.backend.repositories.job_failure import DynamoDbJobFailureRecorder
 from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
-    bind_log_context,
     configure_logging,
     lambda_request_id,
     log_context,
@@ -446,9 +447,12 @@ def _run(event: Mapping[str, object]) -> None:
         ),
         plan_store=report_store,
     )
-    for task in _tasks(event):
-        bind_log_context(job_id=task.job_id)
-        worker.handle(task)
+    run_tasks_with_attempts(
+        event,
+        _tasks(event),
+        worker.handle,
+        record_failure=fail_job(DynamoDbJobFailureRecorder(table)),
+    )
 
 
 def live_context_resolver(table: object, *, target: AssessmentTarget) -> PolicyContextResolver:
@@ -475,123 +479,149 @@ def _live_handler(event: Mapping[str, object], raw_configuration: str) -> None:
     profile = _model_profile()
     report_store = DynamoDbAssessmentReportStore(table)
     secrets = boto3.client("secretsmanager")
-    for task in _tasks(event):
-        bind_log_context(job_id=task.job_id)
-        work_repository = DynamoLiveWorkRepository(
-            table,
-            configuration,
-            model_profile=profile,
-            plan_reader=report_store,
-            # branch target은 여기서 HEAD를 한 번 읽어 Assessment 전체에 고정한다(ADR-0027).
-            commit_resolver=lambda target, secrets=secrets: _branch_head(secrets, target),
-        )
-        target = work_repository.target_for(
-            job_id=task.job_id, expected_revision=task.expected_revision
-        )
-        context_resolver = live_context_resolver(table, target=target)
-        works = work_repository.get_resource_works(
-            job_id=task.job_id, expected_revision=task.expected_revision
-        )
-        if not works:  # pragma: no cover - target_for already refused a stale Job.
-            raise RuntimeError("assessment work is missing or stale")
-        works = _with_governance_work(works, context_resolver, repository_id=target.repository_id)
-        works = _with_complete_evaluation_plan(works, context_resolver)
-        _ensure_evaluation_plan(report_store, works[0])
-        # 계획에 좌표가 하나도 없는 resource work는 여기서 빠진다. 남겨 두면 아래 루프가 그
-        # 리소스의 AWS/GitHub read를 하고 `AssessmentWorker.handle`이 같은 resource type을 다시
-        # resolve해 `NoApplicablePolicyRulesError`로 죽는다 — #89가 계획 단계에서만 막았던
-        # 바로 그 재시도·DLQ 경로다.
-        works = _evaluable_works(works)
-        github = _snapshot_tool(secrets, target)
-        aws = _actual_resource_tool(boto3, target=target)
-        bedrock = BedrockConverseClientFactory(boto3).for_assessment(profile)
-        result_store = DynamoDbEvaluationResultStore(
-            table, table_name=table_name, transaction_client=boto3.client("dynamodb")
-        )
-        terraform_facts = None
-        terraform_addresses = {
-            (resource.resource_type, resource.resource_id): resource.terraform_address
-            for resource in target.resources
-        }
-        for work in works:
-            if work.resource_type == GOVERNANCE_ASSESSMENT_RESOURCE_TYPE:
-                # MANUAL Rule은 아무 도구도 부르지 않는다 — Bedrock도 AWS도 GitHub도. 좌표만
-                # 남겨 Coverage와 검증 비교가 그 통제를 알게 한다 (ADR-0023 §7).
-                AssessmentWorker(
-                    work_repository=_ResolvedLiveWorkRepository(work),
-                    context_resolver=context_resolver,
-                    perspective_runners={
-                        EvaluationPerspective.MANUAL: AssessmentRunner(ManualReviewEvaluator())
-                    },
-                    model_profiles=InMemoryModelProfileRegistry((profile,)),
-                    result_store=result_store,
-                ).handle(task)
-                continue
-            # Read both approved inputs before evaluation. The collector exposes no
-            # mutation path. A single queue task may cover several protected resources,
-            # all bound to the complete plan stored before evaluation begins.
-            bundle = AssessmentInputCollector(github_tool=github, aws_tool=aws).collect(
-                SnapshotReadRequest(
-                    customer_id=target.customer_id,
-                    repository_id=target.repository_id,
-                    # work가 가진 commit이다 — target의 고정 commit이거나 시작 시 읽은 HEAD.
-                    commit_sha=_string(work.assessed_commit_sha),
-                    aws_account_id=target.aws_account_id,
-                    aws_selectors=(
-                        AwsResourceSelector(
-                            operation=AwsResourceOperation.READ_RESOURCE,
-                            resource_type=work.resource_type,
-                            resource_id=work.resource_id,
-                        ),
-                    ),
-                    include_iac_document=True,
-                    # 리소스가 계정에 없어도 IaC 평가는 계속하고, AWS 쪽은 부재로 남긴다(V-15).
-                    allow_missing_aws=True,
-                )
-            )
-            if bundle.iac_document is None:  # pragma: no cover - request demands the body.
-                raise RuntimeError("approved IaC body is required for the IAC perspective")
-            if terraform_facts is None:
-                terraform_facts = (
-                    InitialTerraformFacts.from_document(bundle.iac_document)
-                    if work.phase is AssessmentPhase.INITIAL
-                    else InitialTerraformFacts()
-                )
-            worker = AssessmentWorker(
+    run_tasks_with_attempts(
+        event,
+        _tasks(event),
+        lambda task: _handle_live_task(
+            task,
+            boto3=boto3,
+            table=table,
+            table_name=table_name,
+            configuration=configuration,
+            profile=profile,
+            report_store=report_store,
+            secrets=secrets,
+        ),
+        record_failure=fail_job(DynamoDbJobFailureRecorder(table)),
+    )
+
+
+def _handle_live_task(
+    task: WorkflowTask,
+    *,
+    boto3: object,
+    table: object,
+    table_name: str,
+    configuration: AssessmentRuntimeConfiguration,
+    profile: ModelProfile,
+    report_store: DynamoDbAssessmentReportStore,
+    secrets: object,
+) -> None:
+    work_repository = DynamoLiveWorkRepository(
+        table,
+        configuration,
+        model_profile=profile,
+        plan_reader=report_store,
+        # branch target은 여기서 HEAD를 한 번 읽어 Assessment 전체에 고정한다(ADR-0027).
+        commit_resolver=lambda target, secrets=secrets: _branch_head(secrets, target),
+    )
+    target = work_repository.target_for(
+        job_id=task.job_id, expected_revision=task.expected_revision
+    )
+    context_resolver = live_context_resolver(table, target=target)
+    works = work_repository.get_resource_works(
+        job_id=task.job_id, expected_revision=task.expected_revision
+    )
+    if not works:  # pragma: no cover - target_for already refused a stale Job.
+        raise RuntimeError("assessment work is missing or stale")
+    works = _with_governance_work(works, context_resolver, repository_id=target.repository_id)
+    works = _with_complete_evaluation_plan(works, context_resolver)
+    _ensure_evaluation_plan(report_store, works[0])
+    # 계획에 좌표가 하나도 없는 resource work는 여기서 빠진다. 남겨 두면 아래 루프가 그
+    # 리소스의 AWS/GitHub read를 하고 `AssessmentWorker.handle`이 같은 resource type을 다시
+    # resolve해 `NoApplicablePolicyRulesError`로 죽는다 — #89가 계획 단계에서만 막았던
+    # 바로 그 재시도·DLQ 경로다.
+    works = _evaluable_works(works)
+    github = _snapshot_tool(secrets, target)
+    aws = _actual_resource_tool(boto3, target=target)
+    bedrock = BedrockConverseClientFactory(boto3).for_assessment(profile)
+    result_store = DynamoDbEvaluationResultStore(
+        table, table_name=table_name, transaction_client=boto3.client("dynamodb")
+    )
+    terraform_facts = None
+    terraform_addresses = {
+        (resource.resource_type, resource.resource_id): resource.terraform_address
+        for resource in target.resources
+    }
+    for work in works:
+        if work.resource_type == GOVERNANCE_ASSESSMENT_RESOURCE_TYPE:
+            # MANUAL Rule은 아무 도구도 부르지 않는다 — Bedrock도 AWS도 GitHub도. 좌표만
+            # 남겨 Coverage와 검증 비교가 그 통제를 알게 한다 (ADR-0023 §7).
+            AssessmentWorker(
                 work_repository=_ResolvedLiveWorkRepository(work),
                 context_resolver=context_resolver,
                 perspective_runners={
-                    EvaluationPerspective.IAC: AssessmentRunner(
-                        InitialIaCEvaluator(
-                            BedrockStructuredEvaluator(
-                                client=bedrock,
-                                perspective=EvaluationPerspective.IAC,
-                                resource_document=bundle.iac_document.to_dict(),
-                                evidence_references=bundle.iac_document.evidence_references,
-                            ),
-                            terraform_facts,
-                            terraform_address=terraform_addresses.get(
-                                (work.resource_type, work.resource_id)
-                            ),
-                        )
-                    ),
-                    EvaluationPerspective.AWS_ACTUAL: AssessmentRunner(
-                        ActualBedrockEvaluator(
-                            evidence_loader=ActualEvidenceLoader(
-                                tool=aws,
-                                customer_id=target.customer_id,
-                                aws_account_id=target.aws_account_id,
-                                resource_type=work.resource_type,
-                            ),
-                            client=bedrock,
-                        )
-                    ),
+                    EvaluationPerspective.MANUAL: AssessmentRunner(ManualReviewEvaluator())
                 },
-                derive_drift=True,
                 model_profiles=InMemoryModelProfileRegistry((profile,)),
                 result_store=result_store,
+            ).handle(task)
+            continue
+        # Read both approved inputs before evaluation. The collector exposes no
+        # mutation path. A single queue task may cover several protected resources,
+        # all bound to the complete plan stored before evaluation begins.
+        bundle = AssessmentInputCollector(github_tool=github, aws_tool=aws).collect(
+            SnapshotReadRequest(
+                customer_id=target.customer_id,
+                repository_id=target.repository_id,
+                # work가 가진 commit이다 — target의 고정 commit이거나 시작 시 읽은 HEAD.
+                commit_sha=_string(work.assessed_commit_sha),
+                aws_account_id=target.aws_account_id,
+                aws_selectors=(
+                    AwsResourceSelector(
+                        operation=AwsResourceOperation.READ_RESOURCE,
+                        resource_type=work.resource_type,
+                        resource_id=work.resource_id,
+                    ),
+                ),
+                include_iac_document=True,
+                # 리소스가 계정에 없어도 IaC 평가는 계속하고, AWS 쪽은 부재로 남긴다(V-15).
+                allow_missing_aws=True,
             )
-            worker.handle(task)
+        )
+        if bundle.iac_document is None:  # pragma: no cover - request demands the body.
+            raise RuntimeError("approved IaC body is required for the IAC perspective")
+        if terraform_facts is None:
+            terraform_facts = (
+                InitialTerraformFacts.from_document(bundle.iac_document)
+                if work.phase is AssessmentPhase.INITIAL
+                else InitialTerraformFacts()
+            )
+        worker = AssessmentWorker(
+            work_repository=_ResolvedLiveWorkRepository(work),
+            context_resolver=context_resolver,
+            perspective_runners={
+                EvaluationPerspective.IAC: AssessmentRunner(
+                    InitialIaCEvaluator(
+                        BedrockStructuredEvaluator(
+                            client=bedrock,
+                            perspective=EvaluationPerspective.IAC,
+                            resource_document=bundle.iac_document.to_dict(),
+                            evidence_references=bundle.iac_document.evidence_references,
+                        ),
+                        terraform_facts,
+                        terraform_address=terraform_addresses.get(
+                            (work.resource_type, work.resource_id)
+                        ),
+                    )
+                ),
+                EvaluationPerspective.AWS_ACTUAL: AssessmentRunner(
+                    ActualBedrockEvaluator(
+                        evidence_loader=ActualEvidenceLoader(
+                            tool=aws,
+                            customer_id=target.customer_id,
+                            aws_account_id=target.aws_account_id,
+                            resource_type=work.resource_type,
+                        ),
+                        client=bedrock,
+                    )
+                ),
+            },
+            derive_drift=True,
+            model_profiles=InMemoryModelProfileRegistry((profile,)),
+            result_store=result_store,
+        )
+        worker.handle(task)
 
 
 def _snapshot_tool(secrets: object, target: AssessmentTarget) -> GitHubRestSnapshotTool:

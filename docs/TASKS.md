@@ -51,6 +51,9 @@
 | V-14 | P1 | DONE | 보호된 고객 apply workflow의 완료 Event와 Worker의 GitHub 종료 검증을 확인했다. Sandbox에서 운영자 개입 없이 `APPLY → POST_DEPLOY_VERIFICATION`으로 넘어갔다. [검증 기록](worklogs/2026-12-01.md#v-05v-14-sandbox-e2e) |
 | V-15 | P1 | DONE | 승인 대상 리소스가 없을 때 평가가 죽지 않는다. 수정 전에는 Actual read의 `AwsResourceNotFoundError`가 `AssessmentInputCollector`에서 그대로 올라가 Lambda가 실패하고 SQS 재시도·DLQ로 간다. 리소스 없음을 관점별로 어떻게 판정할지(실제 리소스 근거 부족, DRIFT는 IaC 선언 대비 부재) 정하고([ADR-0024](adr/ADR-0024-scoring-boundary-by-meaning.md)) 구현한다 | 2026-12-01 [DEC-0038](DECISIONS.md#dec-0038): AWS_ACTUAL은 미판정, DRIFT는 IaC 대비 FAIL로 구현하고 단위 테스트를 통과했다. 사용자가 sandbox 라이브 확인 성공을 알렸다.
 | V-16 | P1 | DONE | 평가 근거 참조 오류. 2026-12-01 F-10에서 처리했다. Terraform 주소를 근거로 적으면 파일 locator로 바꾸고, 버킷 정책 제한·TLS 전용은 코드 술어로 판정하며, Assessment 모델을 Haiku 5.5로 바꿨다(측정 계약 위반 0). 라이브 확인은 V-05 |
+| V-17 | P1 | IN PROGRESS | DLQ로 가던 작업이 "진행 중"으로 남지 않는다. 세 번째 시도의 실패와 시도 중 Lambda가 죽은 경우 모두 Assessment·Deployment Job, Remediation record·Job, 정책 추출 요청(후보 조회 `FAILED`)이 `FAILED`로 바뀐다. 다시 요청하면 같은 추출 실행이 재개된다. DLQ에는 실패 기록조차 못 한 message만 간다([DEC-0039](DECISIONS.md#dec-0039)) | 2026-12-02 구현: `apps/backend/jobs/attempts.py`(배달 횟수 판단), `repositories/job_failure.py`(GSI1로 Job을 찾아 revision이 맞을 때만 `FAILED`), 네 Worker 연결, 큐 4개 `maxReceiveCount` 3 → 4. 단위·보안 테스트 통과. 남은 것: 재배포 뒤 sandbox에서 실패하는 task로 `FAILED` 전환 확인 |
+| V-18 | P3 | TODO | 긴 정책 문서 추출. 지금은 조각을 차례로 처리해 15분 안에 약 150KB까지만 된다(50KB = 40조각·5분, [2026-12-02 worklog](worklogs/2026-12-02.md#v-09-사내-체크리스트-원문-후보-추출)). 업로드는 20MB까지 받는다. 후보: ① 한 Lambda 안 동시 호출, ② 조각 일부씩 처리하고 다음 task를 큐에 넣어 이어 하기, ③ 업로드 단계에서 처리 가능 크기 제한. 이번 프로젝트 범위 밖(2026-12-02 결정) |
+| V-19 | P2 | TODO | 평가·조치 Job이 성공해도 `COMPLETED`가 되지 않고 `QUEUED`로 남는다. 결과는 report·record로 보이지만 Job 상태만 보면 끝난 작업과 멈춘 작업을 구별할 수 없다(2026-12-02 DLQ 조사에서 확인) |
 
 ## 관측
 

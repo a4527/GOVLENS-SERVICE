@@ -146,6 +146,19 @@ class PolicyCandidateApiService:
             authoring_run_id=request.authoring_run_id, status=AuthoringRunStatus.QUEUED
         )
 
+    def _pending_status(
+        self,
+        principal: Principal,
+        source_id: str,
+        source_version: str,
+        pending: AuthoringRunStatus = AuthoringRunStatus.QUEUED,
+    ) -> AuthoringRunStatus:
+        """Worker가 실패를 적은 요청이면 `FAILED`, 아니면 아직 진행 중인 상태(`pending`)."""
+        failure = self._repository.authoring_request_failure(
+            customer_id=principal.customer_id, source_id=source_id, source_version=source_version
+        )
+        return AuthoringRunStatus.FAILED if failure else pending
+
     def list_candidates(
         self,
         principal: Principal,
@@ -176,14 +189,17 @@ class PolicyCandidateApiService:
                 source_id=source_id,
                 source_version=source_version,
             ):
-                return PolicyCandidatePage(status=AuthoringRunStatus.QUEUED)
+                return PolicyCandidatePage(
+                    status=self._pending_status(principal, source_id, source_version)
+                )
             raise PolicySourceNotFound("no authoring run for this policy source version") from None
         if not manifest.is_reviewable:
             # 아직 완결되지 않은 실행은 상태만 돌려준다. 부분 결과를 보여주면 리뷰어가 그것을
             # 전체로 착각하고 승인한다.
-            return PolicyCandidatePage(
-                status=manifest.status, provenance=manifest.provenance.to_dict()
-            )
+            status = manifest.status
+            if status is AuthoringRunStatus.PROCESSING:
+                status = self._pending_status(principal, source_id, source_version, status)
+            return PolicyCandidatePage(status=status, provenance=manifest.provenance.to_dict())
 
         _manifest, items = self._repository.load_authoring_results(
             customer_id=principal.customer_id,

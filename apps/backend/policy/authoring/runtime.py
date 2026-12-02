@@ -20,7 +20,14 @@ import json
 import logging
 import os
 from collections.abc import Mapping
+from functools import partial
 
+from apps.backend.jobs.attempts import (
+    delivery_attempts,
+    failure_code,
+    failure_reason,
+    run_attempt,
+)
 from apps.backend.policy.authoring.artifact_reader import NormalizedArtifactReader
 from apps.backend.policy.authoring.bedrock_extractor import BedrockPolicyCandidateExtractor
 from apps.backend.policy.authoring.extractor import PolicyCandidateExtractor
@@ -71,9 +78,18 @@ def run_requests(
     artifact_reader: NormalizedArtifactReader,
     catalog: GovernanceControlCatalog,
 ) -> tuple[AuthoringManifest, ...]:
-    """Extract and persist candidates for every request in this batch."""
+    """Extract and persist candidates for every request in this batch.
+
+    마지막 시도의 실패와 시도 초과 배달은 요청에 실패를 적고 끝낸다(`jobs/attempts.py`). 후보
+    조회는 그 요청을 `FAILED`로 보인다.
+    """
     manifests: list[AuthoringManifest] = []
-    for request in parse_requests(event):
+    requests = parse_requests(event)
+    attempts = delivery_attempts(event)
+    if len(attempts) != len(requests):
+        raise ValueError("every SQS record must produce exactly one request")
+
+    def handle(request: PolicyAuthoringRequest) -> None:
         try:
             document = documents.get_document(  # type: ignore[attr-defined]
                 customer_id=request.customer_id,
@@ -90,7 +106,7 @@ def run_requests(
                 request.source_id,
                 request.source_version,
             )
-            continue
+            return
         if not isinstance(document, NormalizedPolicyDocument):
             raise PolicyAuthoringRuntimeError("policy ingestion record is invalid")
         if document.needs_review:
@@ -103,7 +119,7 @@ def run_requests(
                 request.source_id,
                 request.source_version,
             )
-            continue
+            return
         result = extract_policy_candidates(
             customer_id=request.customer_id,
             document=document,
@@ -115,6 +131,20 @@ def run_requests(
             requested_at=request.requested_at,
         )
         manifests.append(_persist(repository, request.customer_id, result))
+
+    def record_failure(request: PolicyAuthoringRequest, error: BaseException) -> None:
+        repository.record_authoring_failure(  # type: ignore[attr-defined]
+            request=request, code=failure_code(error), reason=failure_reason(error)
+        )
+
+    for request, attempt in zip(requests, attempts, strict=True):
+        with log_context(job_id=request.authoring_run_id):
+            run_attempt(
+                attempt,
+                partial(handle, request),
+                record_failure=partial(record_failure, request),
+                job_id=request.authoring_run_id,
+            )
     return tuple(manifests)
 
 
