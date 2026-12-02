@@ -49,6 +49,7 @@ from apps.backend.repositories import (
     DynamoDbRemediationResultStore,
     DynamoDbRemediationWorkRepository,
 )
+from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
     configure_logging,
     lambda_request_id,
@@ -106,6 +107,7 @@ def parse_tasks(event: Mapping[str, object]) -> tuple[WorkflowTask, ...]:
     records = event.get("Records")
     if not isinstance(records, list):
         raise ValueError("SQS Records are required")
+    record_sqs_deliveries(records, worker="Remediation")
     tasks: list[WorkflowTask] = []
     for record in records:
         if not isinstance(record, Mapping):
