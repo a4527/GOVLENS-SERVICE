@@ -121,3 +121,55 @@ class StructuredLoggingTest(unittest.TestCase):
 
         self.assertEqual(lambda_request_id(Context()), "lambda-req")
         self.assertIsNone(lambda_request_id(object()))
+
+
+class ApiRequestLogTest(unittest.TestCase):
+    """API Lambda가 요청마다 한 줄을 남기고, 만든 Job의 `job_id`로 Worker 로그와 이어진다."""
+
+    def setUp(self) -> None:
+        _context.set({})
+        self.stream = io.StringIO()
+        handler = logging.StreamHandler(self.stream)
+        handler.setFormatter(JsonLogFormatter())
+        logger = logging.getLogger("governance.api")
+        logger.handlers = [handler]
+        logger.propagate = False
+        logger.setLevel(logging.INFO)
+        self.addCleanup(setattr, logger, "handlers", [])
+
+    def _handle(self, response: dict) -> dict:
+        from unittest import mock
+
+        from apps.backend.api import runtime
+
+        event = {
+            "routeKey": "POST /assessments",
+            "rawPath": "/assessments",
+            "rawQueryString": "secret=1",
+            "body": '{"repository_id": "repo-private"}',
+            "requestContext": {"requestId": "api-req-1"},
+        }
+        handler = mock.Mock()
+        handler.handle.return_value = response
+        with (
+            mock.patch.object(runtime, "configure_logging"),
+            mock.patch.object(runtime, "_http_handler", return_value=handler),
+        ):
+            self.assertIs(runtime.lambda_handler(event, None), response)
+        return json.loads(self.stream.getvalue().strip())
+
+    def test_created_job_is_logged_with_route_template_only(self) -> None:
+        line = self._handle({"statusCode": 202, "body": '{"job_id": "job-1", "command": "X"}'})
+
+        self.assertEqual(line["request_id"], "api-req-1")
+        self.assertEqual(line["job_id"], "job-1")
+        self.assertIn("route=POST /assessments status=202", line["message"])
+        raw = json.dumps(line)
+        for leaked in ("secret=1", "repo-private"):
+            self.assertNotIn(leaked, raw)
+
+    def test_response_without_job_has_no_job_id(self) -> None:
+        line = self._handle({"statusCode": 403, "body": '{"error": {"code": "FORBIDDEN"}}'})
+
+        self.assertNotIn("job_id", line)
+        self.assertIn("status=403", line["message"])

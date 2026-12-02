@@ -266,3 +266,20 @@ class LogTraceIdTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SqsTraceAttributesTest(unittest.TestCase):
+    """큐로 보내는 message에 현재 추적을 실어 Worker trace가 링크된다(O-04)."""
+
+    def test_current_trace_becomes_the_aws_trace_header(self) -> None:
+        header = "Root=1-6b0f90c7-41d76b4705fb82e2396b7020;Parent=3b1d9479e3c8bda5;Sampled=1"
+        with unittest.mock.patch.dict(os.environ, {tracing.TRACE_HEADER_ENV: header}):
+            attributes = tracing.sqs_trace_attributes()
+
+        self.assertEqual(
+            attributes, {"AWSTraceHeader": {"DataType": "String", "StringValue": header}}
+        )
+
+    def test_nothing_outside_a_trace(self) -> None:
+        with unittest.mock.patch.dict(os.environ, {tracing.TRACE_HEADER_ENV: ""}):
+            self.assertEqual(tracing.sqs_trace_attributes(), {})

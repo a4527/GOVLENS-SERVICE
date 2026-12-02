@@ -3,6 +3,7 @@
 import json
 from typing import Protocol
 
+from packages.common.tracing import sqs_trace_attributes
 from packages.contracts import PolicyAuthoringRequest, WorkflowCommand, WorkflowTask
 
 
@@ -22,13 +23,7 @@ class SqsWorkflowDispatcher:
         _require_task(task)
         if task.command is not WorkflowCommand.ASSESS_RESOURCE:
             raise ValueError("assessment dispatcher only accepts ASSESS_RESOURCE tasks")
-        self._send(task)
-
-    def _send(self, task: WorkflowTask) -> None:
-        self._client.send_message(
-            QueueUrl=self._queue_url,
-            MessageBody=json.dumps(task.to_dict(), separators=(",", ":")),
-        )
+        _send(self._client, self._queue_url, task)
 
 
 class SqsRemediationWorkflowDispatcher:
@@ -47,10 +42,7 @@ class SqsRemediationWorkflowDispatcher:
         _require_task(task)
         if task.command not in self._ALLOWED_COMMANDS:
             raise ValueError("remediation dispatcher only accepts remediation tasks")
-        self._client.send_message(
-            QueueUrl=self._queue_url,
-            MessageBody=json.dumps(task.to_dict(), separators=(",", ":")),
-        )
+        _send(self._client, self._queue_url, task)
 
 
 class SqsDeploymentWorkflowDispatcher:
@@ -73,10 +65,7 @@ class SqsDeploymentWorkflowDispatcher:
         _require_task(task)
         if task.command not in self._ALLOWED_COMMANDS:
             raise ValueError("deployment dispatcher only accepts deployment tasks")
-        self._client.send_message(
-            QueueUrl=self._queue_url,
-            MessageBody=json.dumps(task.to_dict(), separators=(",", ":")),
-        )
+        _send(self._client, self._queue_url, task)
 
 
 class CommandRoutingWorkflowDispatcher:
@@ -101,6 +90,20 @@ class CommandRoutingWorkflowDispatcher:
         if dispatcher is None:
             raise ValueError(f"no dispatcher configured for command {task.command.value}")
         dispatcher.dispatch(task)
+
+
+def _send(client: SqsClient, queue_url: str, task: WorkflowTask) -> None:
+    _send_body(client, queue_url, task.to_dict())
+
+
+def _send_body(client: SqsClient, queue_url: str, body: dict[str, object]) -> None:
+    """Message 하나를 보낸다. 추적 중이면 `AWSTraceHeader`를 실어 Worker trace가 링크된다(O-04)."""
+    attributes = sqs_trace_attributes()
+    client.send_message(
+        QueueUrl=queue_url,
+        MessageBody=json.dumps(body, separators=(",", ":")),
+        **({"MessageSystemAttributes": attributes} if attributes else {}),
+    )
 
 
 def _require_configuration(client: SqsClient, queue_url: str) -> None:
@@ -134,7 +137,4 @@ class SqsPolicyAuthoringDispatcher:
     def enqueue(self, request: PolicyAuthoringRequest) -> None:
         if not isinstance(request, PolicyAuthoringRequest):
             raise TypeError("request must be a PolicyAuthoringRequest")
-        self._client.send_message(
-            QueueUrl=self._queue_url,
-            MessageBody=json.dumps(request.to_dict(), separators=(",", ":")),
-        )
+        _send_body(self._client, self._queue_url, request.to_dict())
