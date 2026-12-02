@@ -37,7 +37,7 @@ from apps.backend.deployment.runtime_config import (
     DeploymentRuntimeConfiguration,
     DeploymentTarget,
 )
-from apps.backend.jobs.attempts import run_tasks_with_attempts
+from apps.backend.jobs.attempts import JobCompletions, run_tasks_with_attempts
 from apps.backend.policy import DynamoDbPolicyCatalog
 from apps.backend.remediation.failure import RemediationFailureRecorder, is_terminal
 from apps.backend.remediation.patch_content import PatchContentStore
@@ -50,6 +50,7 @@ from apps.backend.repositories import (
     DynamoDbRemediationResultStore,
     DynamoDbRemediationWorkRepository,
 )
+from apps.backend.repositories.job_completion import DynamoDbJobCompletionRecorder
 from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
     configure_logging,
@@ -72,13 +73,21 @@ def lambda_handler(event: Mapping[str, object], context: object) -> None:
     configure_logging()
     with log_context(request_id=lambda_request_id(context)):
         worker = _live_worker()
-        run_tasks(event, worker, _live_failure_recorder())
+        table = _boto3().resource("dynamodb").Table(_required_env("METADATA_TABLE_NAME"))
+        run_tasks(
+            event,
+            worker,
+            _live_failure_recorder(),
+            job_completions=DynamoDbJobCompletionRecorder(table),
+        )
 
 
 def run_tasks(
     event: Mapping[str, object],
     worker: RemediationWorker,
     failure_recorder: RemediationFailureRecorder | None = None,
+    *,
+    job_completions: JobCompletions | None = None,
 ) -> None:
     """파싱한 각 task를 주입된 Worker로 구동한다.
 
@@ -86,6 +95,9 @@ def run_tasks(
     소비한다 — 예외를 올리면 SQS가 재시도하고, 재시도마다 Bedrock을 다시 불러 다른 patch를 냈다.
     다음에 다를 수 있는 실패(저장소·네트워크·5xx)는 그대로 올려 재시도하게 두되, 마지막 시도의
     실패와 시도 초과 배달은 recorder가 기록하고 끝낸다. recorder가 없으면 예전처럼 전부 올린다.
+
+    `job_completions`가 있으면 성공한 task의 Job을 `COMPLETED`로 적는다(V-19). 기록된 실패는
+    성공이 아니므로 완료로 적지 않는다.
     """
     if not isinstance(worker, RemediationWorker):
         raise TypeError("worker must be a RemediationWorker")
@@ -94,6 +106,8 @@ def run_tasks(
         for task in tasks:
             with log_context(job_id=task.job_id):
                 worker.handle(task)
+                if job_completions is not None:
+                    job_completions.complete(task.job_id, expected_revision=task.expected_revision)
         return
 
     def handle(task: WorkflowTask) -> None:
@@ -103,6 +117,9 @@ def run_tasks(
             if not is_terminal(error):
                 raise
             failure_recorder.record(task, error)
+            return
+        if job_completions is not None:
+            job_completions.complete(task.job_id, expected_revision=task.expected_revision)
 
     # 다음에 다를 수 있는 실패도 마지막 시도에서는 기록하고 끝낸다(`jobs/attempts.py`).
     run_tasks_with_attempts(event, tasks, handle, record_failure=failure_recorder.record)

@@ -1,7 +1,7 @@
 """Worker가 마지막 시도의 실패와 시도 초과 배달을 `FAILED`로 끝맺는다.
 
 예전에는 세 번째 배달까지 실패한 message가 DLQ로 가고 Job은 `QUEUED`/`RUNNING`으로 남아 화면이
-"진행 중"을 영영 보였다.
+"진행 중"을 영영 보였다. 성공한 task는 Job을 `COMPLETED`로 끝맺는다(V-19).
 """
 
 import json
@@ -10,13 +10,14 @@ import unittest.mock
 
 from apps.backend.deployment.runtime import run_tasks as run_deployment_tasks
 from apps.backend.deployment.worker import DeploymentWorker
-from apps.backend.jobs import create_job
+from apps.backend.jobs import create_job, transition_job
 from apps.backend.jobs.attempts import (
     MAX_ATTEMPTS,
     MAX_RECEIVE_COUNT,
     RETRIES_EXHAUSTED,
     WORKER_FAILED,
     AttemptsExhausted,
+    completing,
     delivery_attempts,
     run_attempt,
 )
@@ -24,6 +25,7 @@ from apps.backend.policy.authoring.runtime import run_requests
 from apps.backend.remediation.failure import RemediationFailureRecorder
 from apps.backend.remediation.runtime import run_tasks as run_remediation_tasks
 from apps.backend.remediation.worker import RemediationWorker
+from apps.backend.repositories.job_completion import DynamoDbJobCompletionRecorder
 from apps.backend.repositories.job_failure import DynamoDbJobFailureRecorder
 from packages.contracts import (
     AuthoringRunStatus,
@@ -111,7 +113,7 @@ class RunAttemptTest(unittest.TestCase):
             )
 
 
-class JobFailureRecorderTest(unittest.TestCase):
+class _JobTableCase(unittest.TestCase):
     def setUp(self) -> None:
         self.table = InMemoryTable()
         self.job = create_job(
@@ -132,6 +134,8 @@ class JobFailureRecorderTest(unittest.TestCase):
         wanted = kwargs["ExpressionAttributeValues"][":job_id"]  # type: ignore[index]
         return {"Items": [i for i in self.table.items.values() if i.get("GSI1PK") == wanted]}
 
+
+class JobFailureRecorderTest(_JobTableCase):
     def test_queued_job_becomes_failed_with_a_reason(self) -> None:
         self.assertTrue(
             self.recorder.fail("job-001", expected_revision=0, code=WORKER_FAILED, reason="X: y")
@@ -157,6 +161,60 @@ class JobFailureRecorderTest(unittest.TestCase):
             self.recorder.fail("job-404", expected_revision=0, code=WORKER_FAILED, reason="x")
         )
         self.assertEqual(self.jobs.get_job("cust-001", "job-001").error.code, WORKER_FAILED)
+
+
+class JobCompletionRecorderTest(_JobTableCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.completions = DynamoDbJobCompletionRecorder(self.table)
+
+    def test_queued_job_becomes_completed_in_one_write(self) -> None:
+        self.assertTrue(self.completions.complete("job-001", expected_revision=0))
+
+        job = self.jobs.get_job("cust-001", "job-001")
+        self.assertIs(job.status, JobStatus.COMPLETED)
+        self.assertEqual(job.revision, 2)  # QUEUED → RUNNING → COMPLETED
+        self.assertIsNone(job.error)
+
+    def test_running_job_becomes_completed(self) -> None:
+        running = transition_job(self.job, expected_revision=0, status=JobStatus.RUNNING)
+        self.jobs.update_job(running, expected_revision=0)
+
+        self.assertTrue(self.completions.complete("job-001", expected_revision=1))
+        self.assertIs(self.jobs.get_job("cust-001", "job-001").status, JobStatus.COMPLETED)
+
+    def test_stale_settled_or_unknown_job_is_left_alone(self) -> None:
+        self.assertFalse(self.completions.complete("job-001", expected_revision=5))
+        self.assertIs(self.jobs.get_job("cust-001", "job-001").status, JobStatus.QUEUED)
+
+        self.recorder.fail("job-001", expected_revision=0, code=WORKER_FAILED, reason="x")
+        self.assertFalse(self.completions.complete("job-001", expected_revision=1))
+        self.assertIs(self.jobs.get_job("cust-001", "job-001").status, JobStatus.FAILED)
+        self.assertFalse(self.completions.complete("job-404", expected_revision=0))
+
+    def test_lost_race_is_not_an_error(self) -> None:
+        conflict = Exception()
+        conflict.response = {"Error": {"Code": "ConditionalCheckFailedException"}}  # type: ignore[attr-defined]
+        self.table.put_item = unittest.mock.Mock(side_effect=conflict)  # type: ignore[method-assign]
+
+        self.assertFalse(self.completions.complete("job-001", expected_revision=0))
+
+
+class CompletingTest(unittest.TestCase):
+    def test_success_completes_the_task_job(self) -> None:
+        completions = unittest.mock.Mock()
+        task = _task(WorkflowCommand.ASSESS_RESOURCE)
+
+        completing(unittest.mock.Mock(), completions)(task)
+
+        completions.complete.assert_called_once_with("job-001", expected_revision=0)
+
+    def test_failure_does_not_complete(self) -> None:
+        completions = unittest.mock.Mock()
+
+        with self.assertRaises(ValueError):
+            completing(unittest.mock.Mock(side_effect=ValueError()), completions)(_task())
+        completions.complete.assert_not_called()
 
 
 class DeploymentRunTasksTest(unittest.TestCase):
@@ -202,6 +260,35 @@ class RemediationRunTasksTest(unittest.TestCase):
         recorded_task, error = recorder.record.call_args.args
         self.assertEqual(recorded_task, task)
         self.assertIsInstance(error, ConnectionError)
+
+    def test_success_completes_the_job(self) -> None:
+        worker = unittest.mock.Mock(spec=RemediationWorker)
+        completions = unittest.mock.Mock()
+        task = _task(WorkflowCommand.GENERATE_REMEDIATION)
+
+        run_remediation_tasks(
+            _event(task.to_dict(), 1),
+            worker,
+            unittest.mock.Mock(spec=RemediationFailureRecorder),
+            job_completions=completions,
+        )
+
+        completions.complete.assert_called_once_with("job-001", expected_revision=0)
+
+    def test_recorded_failure_is_not_completed(self) -> None:
+        worker = unittest.mock.Mock(spec=RemediationWorker)
+        worker.handle.side_effect = ConnectionError("5xx")
+        completions = unittest.mock.Mock()
+        task = _task(WorkflowCommand.GENERATE_REMEDIATION)
+
+        run_remediation_tasks(
+            _event(task.to_dict(), MAX_ATTEMPTS),
+            worker,
+            unittest.mock.Mock(spec=RemediationFailureRecorder),
+            job_completions=completions,
+        )
+
+        completions.complete.assert_not_called()
 
     def test_exhausted_delivery_is_recorded_as_retries_exhausted(self) -> None:
         recorded: list[tuple[str, str]] = []

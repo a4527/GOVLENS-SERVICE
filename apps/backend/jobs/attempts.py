@@ -118,6 +118,26 @@ def fail_job(failures: JobFailures) -> Callable[[WorkflowTask, BaseException], o
     return record
 
 
+class JobCompletions(Protocol):
+    def complete(self, job_id: str, *, expected_revision: int) -> bool: ...
+
+
+def completing(
+    handle: Callable[[WorkflowTask], object], completions: JobCompletions
+) -> Callable[[WorkflowTask], None]:
+    """`handle`이 예외 없이 끝나면 task의 Job을 `COMPLETED`로 기록한다(V-19).
+
+    기록이 실패하면(저장소 장애) 예외를 올린다. SQS가 다시 배달하고, revision이 그대로이므로 다시
+    한 일을 결과 저장소가 멱등하게 흡수한 뒤 완료를 다시 기록한다.
+    """
+
+    def run(task: WorkflowTask) -> None:
+        handle(task)
+        completions.complete(task.job_id, expected_revision=task.expected_revision)
+
+    return run
+
+
 def run_tasks_with_attempts(
     event: Mapping[str, object],
     tasks: Sequence[WorkflowTask],

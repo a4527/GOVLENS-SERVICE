@@ -45,7 +45,7 @@ from apps.backend.assessment.execution_plan import EvaluationExecutionPlanner
 from apps.backend.assessment.initial_iac import InitialIaCEvaluator, InitialTerraformFacts
 from apps.backend.assessment.manual_review import ManualReviewEvaluator, governance_resource_id
 from apps.backend.assessment.runtime_config import AssessmentResource, AssessmentTarget
-from apps.backend.jobs.attempts import fail_job, run_tasks_with_attempts
+from apps.backend.jobs.attempts import completing, fail_job, run_tasks_with_attempts
 from apps.backend.policy import (
     DynamoDbPolicyCatalog,
     NoApplicablePolicyRulesError,
@@ -54,6 +54,7 @@ from apps.backend.policy import (
     load_rule_registry,
 )
 from apps.backend.policy.control_catalog import GOVERNANCE_ASSESSMENT_RESOURCE_TYPE
+from apps.backend.repositories.job_completion import DynamoDbJobCompletionRecorder
 from apps.backend.repositories.job_failure import DynamoDbJobFailureRecorder
 from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
@@ -450,7 +451,7 @@ def _run(event: Mapping[str, object]) -> None:
     run_tasks_with_attempts(
         event,
         _tasks(event),
-        worker.handle,
+        completing(worker.handle, DynamoDbJobCompletionRecorder(table)),
         record_failure=fail_job(DynamoDbJobFailureRecorder(table)),
     )
 
@@ -482,15 +483,19 @@ def _live_handler(event: Mapping[str, object], raw_configuration: str) -> None:
     run_tasks_with_attempts(
         event,
         _tasks(event),
-        lambda task: _handle_live_task(
-            task,
-            boto3=boto3,
-            table=table,
-            table_name=table_name,
-            configuration=configuration,
-            profile=profile,
-            report_store=report_store,
-            secrets=secrets,
+        # 평가 하나는 task 하나다. 끝나면 Job(배포 후 검증이면 배포 Job)이 `COMPLETED`가 된다.
+        completing(
+            lambda task: _handle_live_task(
+                task,
+                boto3=boto3,
+                table=table,
+                table_name=table_name,
+                configuration=configuration,
+                profile=profile,
+                report_store=report_store,
+                secrets=secrets,
+            ),
+            DynamoDbJobCompletionRecorder(table),
         ),
         record_failure=fail_job(DynamoDbJobFailureRecorder(table)),
     )
