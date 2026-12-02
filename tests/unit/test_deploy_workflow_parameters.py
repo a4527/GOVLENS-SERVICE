@@ -98,3 +98,40 @@ class DeployWorkflowParameterCoverageTest(unittest.TestCase):
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
+
+
+class DeployOnMainTest(unittest.TestCase):
+    """main 병합 자동 배포가 수동 배포와 같은 단계·입력·두 승인을 거친다(DEC-0040)."""
+
+    def setUp(self) -> None:
+        import yaml
+
+        self.foundation = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        self.on_main = yaml.safe_load(
+            (WORKFLOW.parent / "deploy-on-main.yml").read_text(encoding="utf-8")
+        )
+        # PyYAML은 `on`을 True로 읽는다.
+        self.triggers = self.foundation.get("on", self.foundation.get(True))
+
+    def test_reusable_inputs_match_the_manual_inputs(self) -> None:
+        manual = self.triggers["workflow_dispatch"]["inputs"]
+        reusable = self.triggers["workflow_call"]["inputs"]
+        self.assertEqual(set(manual), set(reusable))
+
+    def test_auto_deploy_passes_every_required_input_and_keeps_both_approvals(self) -> None:
+        job = self.on_main["jobs"]["deploy"]
+        self.assertEqual(job["uses"], "./.github/workflows/deploy-platform-foundation.yml")
+        reusable = self.triggers["workflow_call"]["inputs"]
+        required = {name for name, spec in reusable.items() if spec.get("required")}
+        self.assertLessEqual(required, set(job["with"]))
+        self.assertEqual(job["with"]["environment"], "platform-artifact")
+        self.assertEqual(job["with"]["artifact_approval_environment"], "platform-deploy")
+        self.assertIn("AUTO_DEPLOY_ENABLED", job["if"])
+
+    def test_runs_only_on_main_and_never_cancels_a_running_deploy(self) -> None:
+        triggers = self.on_main.get("on", self.on_main.get(True))
+        self.assertEqual(triggers["push"]["branches"], ["main"])
+        self.assertIn(
+            "infrastructure/cloudformation/platform-foundation.yaml", triggers["push"]["paths"]
+        )
+        self.assertFalse(self.on_main["concurrency"]["cancel-in-progress"])

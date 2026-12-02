@@ -92,6 +92,11 @@
 - 결정일: 2026-12-02 · 상태: Accepted · 보완: ADR-0013(세 번 시도 뒤 `FAILED` Job) · 관련: V-17
 - 결정·이유: Worker가 SQS `ApproximateReceiveCount`를 보고 세 번째 시도의 실패를 `FAILED`로 기록하고, 네 번째 배달(세 번째 시도 중 Lambda가 죽은 경우)은 일하지 않고 `RETRIES_EXHAUSTED`만 기록한다. 그래서 `maxReceiveCount`는 4다. DLQ 소비 Lambda는 Lambda가 늘고 DLQ가 비어 보관·알람 역할을 잃어서, 알람 트리거 방식은 알람에 작업 번호가 없고 상태 변화 때 한 번만 울려서 택하지 않았다. Lambda timeout 15분·SQS 가시성 16분은 그대로 둔다(정책 추출이 50KB 문서에 5분 걸린다).
 
+<a id="dec-0040"></a>
+### DEC-0040 · main 병합이 플랫폼 Foundation 배포를 자동으로 시작하고, AWS 반영은 두 승인으로 남긴다
+- 결정일: 2026-12-02 · 상태: Accepted(사용자 결정) · 보완: RUNBOOK §4·§7의 수동 dispatch · 관련: D-07
+- 결정·이유: Lambda 코드·Foundation 템플릿·배포 절차가 바뀐 병합이면 `deploy-on-main.yml`이 같은 배포 workflow를 재사용해 시작한다. 시작만 자동이고 artifact 고정·해시 기록과 `platform-artifact`·`platform-deploy` 승인은 그대로라 "검토한 commit만, 사람이 확인하고 반영"이 유지된다. 서버리스 CloudFormation이라 Kubernetes GitOps 도구(ArgoCD)는 쓰지 않는다. bootstrap 스택과 콘솔(SPA)은 계속 수동이다.
+
 ## 기록·변경 규칙
 
 - 사용자와의 핵심 약속, 되돌리기 큰 비용이 드는 선택, 보안·데이터 경계, 결론만으로는 오해하기 쉬운 중요한 절충은 ADR로 남긴다. 여러 구성 요소에 영향을 주거나 논의가 길었다는 사실만으로 ADR을 만들지 않는다.
