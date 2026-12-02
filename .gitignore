@@ -54,3 +54,6 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# 포트폴리오 캡처 원본(계정 정보가 보일 수 있음). 가린 결과만 페이지에 넣는다.
+captures-local/
