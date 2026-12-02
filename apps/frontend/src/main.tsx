@@ -983,6 +983,21 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
       : [...prev, { rule_id: c.rule_id, rule_version: c.rule_version, source_id: sourceId, source_version: c.rule_version, severity: c.proposed_severity, control_key: c.control_key }]);
   }
 
+  // 한 문서에서 후보가 100개를 넘는다(사내 체크리스트 142개). 하나씩 누르게 하지 않고 분류별로
+  // 한꺼번에 담은 뒤 뺄 것만 해제한다. 담는 것은 승인이 아니다 — 승인은 게시할 때 장바구니 전체로 한다.
+  function addAllToCart(sourceId: string, list: Candidate[]) {
+    setCart(prev => {
+      const have = new Set(prev.map(i => `${i.rule_id}@${i.rule_version}`));
+      const added = list
+        .filter(c => !have.has(`${c.rule_id}@${c.rule_version}`))
+        .map(c => ({ rule_id: c.rule_id, rule_version: c.rule_version, source_id: sourceId, source_version: c.rule_version, severity: c.proposed_severity, control_key: c.control_key }));
+      return [...prev, ...added];
+    });
+  }
+  function removeSourceFromCart(sourceId: string) {
+    setCart(prev => prev.filter(i => i.source_id !== sourceId));
+  }
+
   async function publishCart() {
     const baseline = published.find(p => p.policy_profile_id === baselineId);
     if (cart.length === 0 && !baseline) { setError("장바구니에 후보를 담거나 기준선을 고르세요."); return; }
@@ -1090,6 +1105,18 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
 
       <section className="candidate-section" aria-labelledby="approvable-candidates">
         <h3 id="approvable-candidates">승인 가능한 후보 ({candidates[openDoc].candidates.length})</h3>
+        {candidates[openDoc].candidates.length > 0 && (() => {
+          const all = candidates[openDoc].candidates;
+          const automatable = all.filter(c => c.classification === "AUTOMATABLE");
+          const manual = all.filter(c => c.classification === "MANUAL");
+          const inThisDoc = cart.filter(i => i.source_id === openDoc).length;
+          return <div className="row" style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "6px 0 10px" }}>
+            {automatable.length > 0 && <button className="ghost" onClick={() => addAllToCart(openDoc, automatable)}>자동 평가 후보 모두 담기 ({automatable.length})</button>}
+            {manual.length > 0 && <button className="ghost" onClick={() => addAllToCart(openDoc, manual)}>수동 검토 후보 모두 담기 ({manual.length})</button>}
+            <button className="ghost" onClick={() => addAllToCart(openDoc, all)}>전체 담기 ({all.length})</button>
+            <button className="ghost" disabled={inThisDoc === 0} onClick={() => removeSourceFromCart(openDoc)}>이 문서 후보 모두 빼기 ({inThisDoc})</button>
+          </div>;
+        })()}
         {candidates[openDoc].candidates.length === 0 && <p className="obs-empty">승인 가능한 후보가 없습니다.</p>}
         {candidates[openDoc].candidates.map(c => <CandidateCard
           key={`${c.rule_id}@${c.rule_version}`}
