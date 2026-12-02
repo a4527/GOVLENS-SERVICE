@@ -12,9 +12,9 @@ from apps.backend.policy.demo import (
 )
 
 ROOT = Path(__file__).parents[2]
-MANIFEST = ROOT / "fixtures" / "m4" / "demo_policy_coverage.json"
-INITIAL = ROOT / "fixtures" / "m1" / "golden_dataset_cases.json"
-VERIFICATION = ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json"
+MANIFEST = ROOT / "fixtures" / "demo" / "demo_policy_coverage.json"
+INITIAL = ROOT / "fixtures" / "golden" / "golden_dataset_cases.json"
+VERIFICATION = ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json"
 RULES = ROOT / "fixtures" / "rules"
 
 

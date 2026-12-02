@@ -61,20 +61,20 @@ class GoldenDatasetRunnerTest(unittest.TestCase):
             Evaluator((result(score=20), result(score=24), result(score=27)))
         ).evaluate(CASE)
 
-        self.assertTrue(report.passes_m0_gate)
+        self.assertTrue(report.passes_quality_gate)
         self.assertEqual(report.score_spread, 7)
         self.assertEqual(report.status_accuracy, 1)
 
     def test_fails_when_required_evidence_is_missing(self) -> None:
         report = GoldenDatasetRunner(Evaluator((result(score=20, evidence=()),))).evaluate(CASE)
 
-        self.assertFalse(report.passes_m0_gate)
+        self.assertFalse(report.passes_quality_gate)
         self.assertEqual(report.evidence_accuracy, 0)
 
     def test_fails_when_a_score_is_outside_the_case_range(self) -> None:
         report = GoldenDatasetRunner(Evaluator((result(score=31),))).evaluate(CASE)
 
-        self.assertFalse(report.passes_m0_gate)
+        self.assertFalse(report.passes_quality_gate)
         self.assertEqual(report.score_accuracy, 0)
 
     def test_requires_at_least_two_runs(self) -> None:

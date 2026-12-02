@@ -475,7 +475,7 @@ _EC2_SG_INGRESS_RESTRICTED = GovernanceControl(
     default_severity=RuleSeverity.HIGH,
 )
 
-# M1 planner는 Snapshot work를 만들지 못한다. Catalog에 남기되 실행 가능한 것은 아무것도 선언하지
+# 평가 planner는 Snapshot work를 만들지 못한다. Catalog에 남기되 실행 가능한 것은 아무것도 선언하지
 # 않는다 — 여기 evaluation type이나 capability를 적으면 실행되지 않을 Rule이 승인 가능해진다.
 _EC2_SNAPSHOT_NOT_PUBLIC = GovernanceControl(
     control_key="EC2_SNAPSHOT_NOT_PUBLIC",

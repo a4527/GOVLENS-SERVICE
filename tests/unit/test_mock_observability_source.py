@@ -1,4 +1,4 @@
-"""M4 A 관측·비용 Mock source와 조립기의 결합 (ADR-0021 §3)."""
+"""관측·비용 Mock source와 조립기의 결합 (ADR-0021 §3)."""
 
 import unittest
 

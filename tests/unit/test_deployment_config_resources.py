@@ -1,4 +1,4 @@
-"""The protected M1 deployment gate accepts the resource list and fails closed on its edges."""
+"""The protected live deployment gate accepts the resource list and fails closed on its edges."""
 
 import json
 import sys
@@ -16,7 +16,7 @@ from scripts.validate_deployment_config import (  # noqa: E402
 
 ACCOUNT = "123456789012"
 REGION = "us-east-1"
-GITHUB_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:m1/github-token-AbCdEf"
+GITHUB_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:govlens/github-token-AbCdEf"
 READ_ROLE = f"arn:aws:iam::{ACCOUNT}:role/GovernanceRead"
 
 COMMON = {
@@ -43,7 +43,7 @@ def _environment(target: dict) -> dict[str, str]:
     }
 
 
-class M1DeploymentResourceConfigTest(unittest.TestCase):
+class DeploymentResourceConfigTest(unittest.TestCase):
     def test_accepts_an_explicit_multi_type_resource_list(self) -> None:
         target = {
             **COMMON,
@@ -119,7 +119,7 @@ if __name__ == "__main__":
 UNPINNED = {name: value for name, value in COMMON.items() if name != "commit_sha"}
 
 
-class M1DeploymentRevisionConfigTest(unittest.TestCase):
+class DeploymentRevisionConfigTest(unittest.TestCase):
     """A target pins a commit or names a branch — one or the other (ADR-0027)."""
 
     def test_accepts_a_branch_in_place_of_a_pinned_commit(self) -> None:

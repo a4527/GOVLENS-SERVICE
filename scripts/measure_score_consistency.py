@@ -25,7 +25,7 @@ Case 종류
   평가해 평균 score·status를 나란히 보고한다.
 
 Severe Overestimation 후보는 새 전역 기준이 아니라 Golden Case가 이미 쓰는 기대 범위(위반 Case
-`expected_score_max`=30, `fixtures/m1/golden_dataset_cases.json`)를 넘는 FAIL 결과다. 후보로 기록만
+`expected_score_max`=30, `fixtures/golden/golden_dataset_cases.json`)를 넘는 FAIL 결과다. 후보로 기록만
 한다.
 
 실행
@@ -1250,7 +1250,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument(
-        "--profile", type=Path, default=ROOT / "fixtures/m1/assessment_model_profile.json"
+        "--profile",
+        type=Path,
+        default=ROOT / "fixtures/model-profiles/assessment_model_profile.json",
     )
     parser.add_argument("--rules", type=Path, default=ROOT / "fixtures/rules")
     parser.add_argument("--dry-run", action="store_true")

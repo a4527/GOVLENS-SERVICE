@@ -2,7 +2,7 @@
 
 CloudFormation packaging, IAM definitions, and deployment parameters for the customer-deployed platform.
 
-## Customer-operated M1 bootstrap
+## Customer-operated platform bootstrap
 
 `cloudformation/platform-bootstrap.yaml` is the one-time stack a customer
 administrator runs in the target sandbox account before any repository workflow
@@ -47,7 +47,7 @@ resource prefix, deletes the stack and those resources with all their data. It r
 environment must not use it: recover there by CloudFormation resource import so audit logs and
 assessment history survive.
 
-## M0 foundation contract
+## Platform foundation contract
 
 The first stack accepts `ProjectName` and `Environment`; it normally derives physical names as
 `<project>-<env>-<component>`. The globally named artifact bucket is the explicit exception and
@@ -59,17 +59,17 @@ The stack must retain data by default. It must not create customer-workload writ
 Agent Runtime and AWS Resource Tool roles are read-only, and Terraform write permissions stay
 on the separately approved GitHub Actions OIDC Apply path.
 
-`cloudformation/platform-foundation.yaml` implements the M0 resource skeleton: metadata table,
+`cloudformation/platform-foundation.yaml` implements the platform resource skeleton: metadata table,
 private versioned artifact bucket, Assessment/Remediation/Deployment queues with DLQs,
 Cognito User Pool/client, HTTP API JWT authorizer, Job API Lambda, EventBridge-scheduled Outbox
 sweeper Lambda, and Assessment SQS Worker Lambda. The worker is deliberately restricted to the
-packaged synthetic S3 Fixture in M0. The HTTP API uses its `$default` stage with auto deployment,
+packaged synthetic S3 Fixture in fixture mode. The HTTP API uses its `$default` stage with auto deployment,
 and the User Pool is retained on stack deletion or replacement. `LambdaCodeS3Bucket`,
 `LambdaCodeS3Key`, and `LambdaCodeS3ObjectVersion` must identify the exact versioned ZIP built by
 `scripts/package-lambda.sh`; the package-validation and deployment workflows pin Python 3.12,
 Git attributes normalize text files under `apps/`, `packages/`, and `fixtures/` to LF, and the
 script writes sorted entries with fixed metadata for a deterministic hash. It verifies application
-imports and the required `fixtures/m0/` files inside the same Python process without an early-exit
+imports and the required `fixtures/synthetic/` files inside the same Python process without an early-exit
 shell pipeline. `.github/workflows/deploy-platform-foundation.yml` is the approval-gated
 manual GitHub Actions OIDC path. Its preparation job validates the expected AWS account against the
 role ARN, STS identity, and artifact-bucket owner; computes the ZIP SHA-256; and conditionally creates
@@ -77,7 +77,7 @@ or verifies the matching commit-qualified object version. A second, distinct pro
 then requires reviewers to approve that exact commit/key/hash/Version ID before the deployment job
 revalidates and pins it in every Lambda resource. Both Environments must be configured with required
 reviewers and the same `EXPECTED_AWS_ACCOUNT_ID`. No stack is deployed from a local developer or Agent
-session. `AssessmentScopeJson` is a fail-closed, customer-scoped M0 selector map and must be supplied
+session. `AssessmentScopeJson` is a fail-closed, customer-scoped selector map and must be supplied
 by the deployment workflow.
 
 Frontend releases use the separate `.github/workflows/deploy-frontend.yml` workflow. It builds
@@ -91,7 +91,7 @@ same name-based or immutable-ID subject prefix used by the customer bootstrap ro
 `OWNER_TAG` is the non-secret value of the `Owner` stack tag; the deploy job rejects an empty value
 and tags the stack with `Owner`, `Project`, and `Layer=foundation` (DEC-0030).
 
-For M1 sandbox frontend testing, the stack also creates Cognito `Admin`/`User` groups and a
+For sandbox frontend testing, the stack also creates Cognito `Admin`/`User` groups and a
 Hosted UI domain with Authorization Code OAuth enabled. The customer-operated local-user
 handoff and PKCE frontend test are documented in `docs/RUNBOOK.md` (§8); no user
 password is a CloudFormation parameter or repository value.
@@ -113,7 +113,7 @@ material must not be embedded in artifact object keys. The customer deployment r
 creation and update of the CloudTrail trail and audit destination, and a customer-approved sandbox
 run must verify a controlled artifact Get/Put produces a delivered, validated trail record.
 
-M0 Assessment Workers use packaged synthetic fixtures and receive no ArtifactBucket permission.
+In fixture mode, Assessment Workers use packaged synthetic fixtures and receive no ArtifactBucket permission.
 Before a Worker accesses customer artifacts, its runtime identity must be tenant-scoped as defined
 in `docs/adr/ADR-0014-artifact-audit-and-tenant-isolation.md`; a shared `customers/*` role
 is not an acceptable tenant isolation boundary.

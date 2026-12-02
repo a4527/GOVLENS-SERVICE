@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a deterministic M0 Lambda ZIP with every import and synthetic fixture required at runtime.
+# Build a deterministic Lambda ZIP with every import and synthetic fixture required at runtime.
 set -euo pipefail
 
 output_path=${1:?usage: scripts/package-lambda.sh <output-zip-path>}
@@ -16,7 +16,7 @@ if command -v python3 >/dev/null 2>&1; then
 elif command -v python >/dev/null 2>&1; then
   python_command=python
 else
-  echo "Python 3 is required to package the M0 Lambda artifact" >&2
+  echo "Python 3 is required to package the Lambda artifact" >&2
   exit 1
 fi
 
@@ -54,9 +54,9 @@ required_paths = {
     "apps/backend/api/runtime.py",
     "apps/backend/assessment/runtime.py",
     "packages/contracts/__init__.py",
-    "fixtures/m0/policy_profile.json",
-    "fixtures/m0/assessment_model_profile.json",
-    "fixtures/m0/s3_resource_snapshot.json",
+    "fixtures/synthetic/policy_profile.json",
+    "fixtures/synthetic/assessment_model_profile.json",
+    "fixtures/synthetic/s3_resource_snapshot.json",
     "hcl2/__init__.py",
     "lark/__init__.py",
     "regex/__init__.py",

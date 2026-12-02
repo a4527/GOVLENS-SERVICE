@@ -46,7 +46,7 @@ from packages.contracts import (
 
 
 class JobHttpHandler:
-    """Translate the two M0 Job routes to a typed, injected application service."""
+    """Translate the two Job routes to a typed, injected application service."""
 
     def __init__(
         self,

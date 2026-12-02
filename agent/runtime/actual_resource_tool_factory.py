@@ -61,7 +61,7 @@ _ADAPTERS: dict[str, tuple[type[AwsResourceTool], tuple[tuple[str, str], ...]]] 
     ),
     ALB_RESOURCE_TYPE: (AssumeRoleAlbResourceTool, (("elbv2", "elbv2_client_factory"),)),
     # 계정 단위 기술 통제(F-09). 좌표는 배포 설정이 아니라 target의 계정 ID에서 만들어진다
-    # (`M1AssessmentTarget.assessed_resources`).
+    # (`AssessmentTarget.assessed_resources`).
     ACCOUNT_RESOURCE_TYPE: (
         AssumeRoleAccountResourceTool,
         (

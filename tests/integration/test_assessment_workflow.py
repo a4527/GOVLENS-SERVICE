@@ -1,4 +1,4 @@
-"""M0 fixture integration: Assessment API creation through C result persistence."""
+"""Synthetic fixture integration: Assessment API creation through result persistence."""
 
 import json
 import unittest
@@ -19,8 +19,8 @@ from apps.backend.jobs import OutboxDispatcher, OutboxStatus, WorkflowOutboxEntr
 from apps.backend.policy import (
     PolicyContext,
     PolicyContextResolver,
-    load_m0_fixture_catalog,
     load_rule_registry,
+    load_synthetic_fixture_catalog,
 )
 from packages.contracts import (
     AssessmentPhase,
@@ -32,8 +32,8 @@ from packages.contracts import (
     PolicyRule,
 )
 
-FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "policy_profile.json"
-SNAPSHOT_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "s3_resource_snapshot.json"
+FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "policy_profile.json"
+SNAPSHOT_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "s3_resource_snapshot.json"
 RULE_REGISTRY_PATH = Path(__file__).parents[2] / "fixtures" / "rules"
 
 MODEL_PROFILE = ModelProfile(
@@ -184,7 +184,7 @@ class Table:
 
 
 class BedrockClient:
-    """Deterministic M1 stand-in for the injected regional Bedrock client."""
+    """Deterministic live stand-in for the injected regional Bedrock client."""
 
     def __init__(self) -> None:
         self.calls: list[dict[str, object]] = []
@@ -237,7 +237,7 @@ class AssessmentWorkflowIntegrationTest(unittest.TestCase):
         )
         # API dispatches immediately; the sweeper remains a recovery path only.
 
-        _, catalog = load_m0_fixture_catalog(FIXTURE_PATH)
+        _, catalog = load_synthetic_fixture_catalog(FIXTURE_PATH)
         snapshot = json.loads(SNAPSHOT_PATH.read_text())
         table = Table()
         outcomes = AssessmentWorker(
@@ -258,7 +258,7 @@ class AssessmentWorkflowIntegrationTest(unittest.TestCase):
             table.items,
         )
 
-    def test_m1_bedrock_adapter_runs_through_the_existing_worker_with_fixture_evidence(
+    def test_live_bedrock_adapter_runs_through_the_existing_worker_with_fixture_evidence(
         self,
     ) -> None:
         repository = WorkflowRepository()
@@ -352,7 +352,7 @@ class PerspectiveBedrockClient:
 
 
 class InitialAssessmentPerspectiveIntegrationTest(unittest.TestCase):
-    """M1 exit criteria: one Assessment yields IAC, AWS_ACTUAL, DRIFT, Findings, Readiness."""
+    """One Assessment yields IAC, AWS_ACTUAL, DRIFT, Findings, Readiness."""
 
     def run_assessment(
         self, *, iac_status: str, actual_status: str

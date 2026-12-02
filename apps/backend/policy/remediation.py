@@ -1,13 +1,13 @@
 """Judge whether one Finding may be remediated automatically, is exempt, or needs a human.
 
-`docs/archive/PROGRESS-team-2026.md` M2 B 항목이다. D의 Patch 생성과 A의 Remediation API가 이 판정을 **앞에서**
+Patch 생성과 Remediation API가 이 판정을 **앞에서**
 호출한다. 이 모듈은 아무것도 영속화하지 않고 GitHub·AWS·Terraform 어느 쪽도 건드리지 않는다.
 
 허용 범위는 커밋된 Registry(`fixtures/rules/remediation.json`)가 정본이고, 예외는 고객 데이터라
 A가 저장한 것을 판정 시점에 인자로 받는다. 둘을 한 객체에 담지 않는 이유는 수명이 다르기
 때문이다 — 허용 범위는 Rule version과 함께 커밋되고, 예외는 고객이 언제든 등록하고 만료된다.
 
-`annotate_suppressed_findings()`는 M3 B 항목이다 (ADR-0020 §6). 예외는 평가 게이트가 아니므로
+`annotate_suppressed_findings()`는 예외 억제 표시다 (ADR-0020 §6). 예외는 평가 게이트가 아니므로
 재평가를 막지 않고 Finding도 그대로 생성되며, 억제는 조회 시점 표시로만 존재한다. 조치 판정과
 같은 술어(`select_in_force_exception()`)를 공유해 화면과 판정이 갈리지 않게 한다.
 """

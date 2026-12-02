@@ -288,7 +288,7 @@ revision-bound authoritative work를 다시 읽어 `TERRAFORM_PATCH`에는 injec
 `ACTUAL_SYNC`에는 injected Sync port 하나만 호출한다. `MANUAL_REVIEW`와 `SUPPRESSED`는 Job을 만들지
 않는다. D의 `RUN_DEPLOYMENT`는 이 단계와 분리된 Deployment Worker 명령이다.
 
-M3 승인 배포 경계는 ADR-0019가 `Accepted`로 정의하고, Post-Deploy Verification 비교 경계는
+승인 배포 경계는 ADR-0019가 `Accepted`로 정의하고, Post-Deploy Verification 비교 경계는
 ADR-0020이 `Accepted`로 정의한다. Deployment는 A가 발급한
 `deployment_id`로 시작해 `PLAN_REQUESTED → PLAN_COMPLETED → READINESS_EVALUATED →
 WAITING_APPROVAL → APPROVED → APPLYING → APPLIED → VERIFYING → VERIFIED`를 거치고,
@@ -363,7 +363,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   read action만 필요하다.
 - **계정 좌표(ADR-0030).** 계정 단위 기술 통제(root MFA·액세스 키, 비밀번호 정책, CloudTrail,
   GuardDuty, Inspector, KMS 교체)는 `AWS::Account::SecurityPosture` 좌표 하나(`resource_id` = 계정 ID)로
-  평가한다. 이 좌표는 배포 설정이 아니라 대상의 `aws_account_id`에서 만들어지고(`M1AssessmentTarget.
+  평가한다. 이 좌표는 배포 설정이 아니라 대상의 `aws_account_id`에서 만들어지고(`AssessmentTarget.
   assessed_resources`, 설정에 적으면 거부), Profile에 계정 Rule이 없으면 계획에서 빠진다. adapter는
   부재를 0/false로 투영해 "아무것도 켜지 않음"이 FAIL이 되게 하고, 권한 거부는 그 서비스 절만 비워
   해당 Rule만 `INSUFFICIENT_EVIDENCE`로 남긴다. 계정 Rule은 AWS 관점만 갖는다(IAC·DRIFT 없음). RDS의 접근 범위 Rule은 연결된 VPC 보안 그룹의 실제 ingress가 근거이므로
@@ -382,7 +382,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   versioned Lambda-code bucket, CloudFormation execution role을 만든다. GitHub OIDC trust는
   정확한 repository와 두 protected Environment subject로 제한하며, bootstrap은 customer workload
   접근 권한을 만들지 않는다.
-- M0 foundation 배포는 서로 다른 두 protected GitHub Environment를 사용한다. 첫 job은 expected
+- platform foundation 배포는 서로 다른 두 protected GitHub Environment를 사용한다. 첫 job은 expected
   AWS account를 OIDC action, STS caller identity, S3 expected-owner 조건으로 검증하고 Lambda ZIP을
   commit-qualified key에 조건부 생성 또는 exact metadata/checksum으로 재사용한다. 두 번째
   Environment에서 사람이 commit/key/SHA-256/S3 Version ID를 승인한 뒤, 배포 job이 exact version을
@@ -409,14 +409,14 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
   Deployment Worker가 재검증 뒤 dispatch한다. 이중 apply는 `APPROVED → APPLYING` 조건부 전이로 막는다.
   Plan/Apply 완료 Event는 신호일 뿐이며 D가 `run_id`로 Actions run을 다시 읽어 대조한다. GitHub
   Actions에 DynamoDB write 권한을 주지 않는다.
-- M0 Worker는 packaged synthetic fixture만 처리하며 ArtifactBucket 접근 권한을 갖지 않는다.
+- synthetic fixture 모드의 Worker는 packaged synthetic fixture만 처리하며 ArtifactBucket 접근 권한을 갖지 않는다.
   고객 artifact 접근은 tenant-scoped runtime identity가 구현·검토된 뒤에만 허용한다
   (ADR-0014).
 - AI 출력은 Schema/Evidence/Permission/ID 검증과 CI, plan, Human Approval을 통과해야 한다.
 
 ## Observability
 
-CloudWatch Metrics/Logs, CloudTrail, X-Ray 또는 OpenTelemetry를 사용한다. 구조화 로그의 상관 키는 `request_id`, `job_id`, `assessment_id`, `rule_id`다. Assessment 성공률, 판정 분포, Lambda 오류/throttle, Bedrock 지연·토큰, Agent Workflow와 Tool 호출, Job 적체, Queue age/DLQ depth, checkpoint·재개 횟수, plan/apply 실패를 관측하고 민감한 Prompt·정책 원문·IaC 전체는 로그에서 마스킹하거나 제외한다. ArtifactBucket의 S3 object read/write는 별도 retained CloudTrail data-event trail과 audit bucket에 기록하며, selector는 artifact bucket만 포함하고 audit destination은 제외한다. Audit event에는 object-key metadata가 남을 수 있으므로 object key에 민감 원문을 넣지 않는다. 실제 고객 배포 전에는 승인된 sandbox에서 controlled artifact Get/Put과 delivered CloudTrail record/log-file validation을 확인한다. 평가마다 Evidence, Tool 호출, Model/Prompt/Rubric/Rule Version, Score, Coverage, Token/Latency/Retry/Validation 결과를 보존한다. M4 릴리스 게이트의 관측·비용 기록(ADR-0021 §3)은 A가 소유하며, 데모 폐루프 1회 실행의 일곱 항목을 durable 사실에서 조립하는 read-only 경계(`packages/contracts/observability.py`, `DemoRunObservabilityService`)로 제공한다. 이 경계는 값을 지어내지 않고 주입된 source가 돌려준 사실만 묶으며, 값이 비어 있으면 게이트를 미충족으로 판정한다(fail-closed). live CloudWatch/CloudTrail/Cost Explorer adapter는 배포 통합에서 주입한다.
+CloudWatch Metrics/Logs, CloudTrail, X-Ray 또는 OpenTelemetry를 사용한다. 구조화 로그의 상관 키는 `request_id`, `job_id`, `assessment_id`, `rule_id`다. Assessment 성공률, 판정 분포, Lambda 오류/throttle, Bedrock 지연·토큰, Agent Workflow와 Tool 호출, Job 적체, Queue age/DLQ depth, checkpoint·재개 횟수, plan/apply 실패를 관측하고 민감한 Prompt·정책 원문·IaC 전체는 로그에서 마스킹하거나 제외한다. ArtifactBucket의 S3 object read/write는 별도 retained CloudTrail data-event trail과 audit bucket에 기록하며, selector는 artifact bucket만 포함하고 audit destination은 제외한다. Audit event에는 object-key metadata가 남을 수 있으므로 object key에 민감 원문을 넣지 않는다. 실제 고객 배포 전에는 승인된 sandbox에서 controlled artifact Get/Put과 delivered CloudTrail record/log-file validation을 확인한다. 평가마다 Evidence, Tool 호출, Model/Prompt/Rubric/Rule Version, Score, Coverage, Token/Latency/Retry/Validation 결과를 보존한다. Golden 릴리스 게이트의 관측·비용 기록(ADR-0021 §3)은 A가 소유하며, 데모 폐루프 1회 실행의 일곱 항목을 durable 사실에서 조립하는 read-only 경계(`packages/contracts/observability.py`, `DemoRunObservabilityService`)로 제공한다. 이 경계는 값을 지어내지 않고 주입된 source가 돌려준 사실만 묶으며, 값이 비어 있으면 게이트를 미충족으로 판정한다(fail-closed). live CloudWatch/CloudTrail/Cost Explorer adapter는 배포 통합에서 주입한다.
 
 현재 구현은 Artifact 버킷 CloudTrail, DLQ 깊이·큐 대기 시간·Worker 오류·throttle 알람(SNS `OperationsAlarmTopic`), Lambda 구조화 로그(JSON·상관 키 네 개, LogGroup 보관 기간은 `LogRetentionDays`)다. 로그는 고정 필드만 출력하고 `extra=` 필드와 긴 메시지를 막아 정책 원문·Prompt·IaC 본문이 남지 않게 한다(`packages/common/structured_logging.py`). 데모 관측 route `GET /deployments/{id}/observability`는 코드·계약·테스트가 있지만 live metric source가 주입되지 않아 배포된 API에서는 늘 404다. 콘솔의 배포 상세는 응답의 일곱 항목과 미수집 상태를 표시한다. live 연결은 O-05에서 한다([TASKS](TASKS.md#관측)).
 
@@ -437,7 +437,7 @@ Verification은 Assessment Profile을 재사용하므로 MVP에서 Deployment �
 미달이면 릴리스를 진행하지 않는다. 미달 시 rubric/prompt/Golden Case를 재고정해 다시 측정하며,
 목표치는 낮추지 않는다(ADR-0003의 Anchor 전환은 ADR-0024로 폐기). 세 관점(`IAC`,
 `AWS_ACTUAL`, `DRIFT`) 중 하나라도 Golden Case가 없어 측정하지 못한 리포트는 Gate 통과 근거로 쓰지
-않는다. ADR-0022에 따라 M4 live report는 customer runtime에서 Post-Deploy 18 Case를 5회 반복하고,
+않는다. ADR-0022에 따라 live release report는 customer runtime에서 Post-Deploy 18 Case를 5회 반복하고,
 IAC/AWS_ACTUAL 60회 Bedrock 결과와 같은 run에서 Code로 파생한 DRIFT 30개를 검증한다. Private
 observation은 고객 경계에 두고 공개 release evidence에는 aggregate와 digest만 남긴다.
 
@@ -456,7 +456,7 @@ observation은 고객 경계에 두고 공개 release evidence에는 aggregate�
 - 영역 경계를 넘는 API·Schema 변경은 Contract(`packages/contracts/`)와 Contract Test를 같은 변경에서 갱신한다.
 - 구현체가 없지만 Contract가 확정된 의존성은 Fixture/Mock으로 먼저 개발할 수 있다.
 - `fixtures/rules/`는 개발 seed이자 bootstrap 입력이다. Runtime의 정본은 고객 partition의 승인된
-  Rule이며(ADR-0023), M1 Worker는 커밋된 Registry를 읽지 않는다. M0 synthetic 경로만 기존 fixture
+  Rule이며(ADR-0023), live Worker는 커밋된 Registry를 읽지 않는다. synthetic fixture 경로만 기존 fixture
   방식을 유지한다.
 
 ## Data model

@@ -280,7 +280,7 @@ def _remediation_model_profile() -> object:
     from packages.contracts import ModelProfile, ModelProfileRole
 
     raw = (
-        Path(__file__).parents[3] / "fixtures" / "m1" / "remediation_model_profile.json"
+        Path(__file__).parents[3] / "fixtures" / "model-profiles" / "remediation_model_profile.json"
     ).read_text()
     data = json.loads(raw)
     return ModelProfile(

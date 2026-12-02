@@ -22,7 +22,7 @@ from packages.contracts import (
     WorkflowRunReference,
 )
 
-FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "remediation_plan.json"
+FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "remediation_plan.json"
 
 
 def artifact_from(data: dict[str, str | None]) -> ArtifactReference:

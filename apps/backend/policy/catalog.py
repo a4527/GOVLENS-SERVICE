@@ -1,4 +1,4 @@
-"""Read-only, deterministic Policy Catalog adapters for M0 workers and fixtures."""
+"""Read-only, deterministic Policy Catalog adapters for synthetic fixture workers and fixtures."""
 
 from __future__ import annotations
 
@@ -46,19 +46,19 @@ class InMemoryPolicyCatalog:
         return self._rules.get((rule_id, version))
 
 
-def load_m0_fixture_catalog(path: Path) -> tuple[PolicySource, InMemoryPolicyCatalog]:
-    """Load the checked-in M0 policy fixture without exposing a policy original to workers."""
+def load_synthetic_fixture_catalog(path: Path) -> tuple[PolicySource, InMemoryPolicyCatalog]:
+    """Load the checked-in synthetic policy fixture without exposing a policy original to workers."""
     if not isinstance(path, Path):
         raise TypeError("path must be a Path")
     try:
         fixture = json.loads(path.read_text())
         if not isinstance(fixture, dict):
-            raise ValueError("M0 policy fixture must be an object")
+            raise ValueError("synthetic policy fixture must be an object")
         source = source_from_dict(fixture["policy_source"])
         rule = rule_from_dict(fixture["rule"])
         profile = profile_from_dict(fixture["policy_profile"])
     except (KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
-        raise ValueError("M0 policy fixture is invalid") from error
+        raise ValueError("synthetic policy fixture is invalid") from error
     return source, InMemoryPolicyCatalog(profiles=(profile,), rules=(rule,))
 
 

@@ -171,7 +171,7 @@ jobs:
           echo "lambda_code_s3_object_version=${object_version}" >> "${GITHUB_OUTPUT}"
           echo "lambda_zip_sha256=${zip_sha256_hex}" >> "${GITHUB_OUTPUT}"
           {
-            echo "### M0 Lambda artifact awaiting deployment approval"
+            echo "### Lambda artifact awaiting deployment approval"
             echo "- Disposition: ${artifact_disposition}"
             echo "- Commit SHA: \`${GITHUB_SHA}\`"
             echo "- Object key: \`${LAMBDA_CODE_S3_KEY}\`"

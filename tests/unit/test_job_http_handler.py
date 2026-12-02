@@ -1,4 +1,4 @@
-"""API Gateway adapter tests for the public M0 Job routes."""
+"""API Gateway adapter tests for the public Job routes."""
 
 import json
 import unittest

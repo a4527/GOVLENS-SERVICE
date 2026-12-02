@@ -1,4 +1,4 @@
-"""M4 demo policy coverage boundary.
+"""Demo policy coverage boundary.
 
 The demo repository is external (ADR-0021). This module validates only identifiers,
 version pins, policy locators, and Golden Dataset coordinates; it never reads policy
@@ -77,7 +77,7 @@ class DemoPolicyCoverageReport:
 
 
 def load_demo_policy_coverage(path: Path) -> DemoPolicyCoverageManifest:
-    """Load a strict, identifier-only M4 demo manifest."""
+    """Load a strict, identifier-only demo manifest."""
     if not isinstance(path, Path):
         raise TypeError("path must be a Path")
     try:

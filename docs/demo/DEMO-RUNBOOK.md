@@ -1,4 +1,4 @@
-# M4 데모 폐루프 runbook (ADR-0019 · ADR-0020 · ADR-0021)
+# 데모 폐루프 runbook (ADR-0019 · ADR-0020 · ADR-0021)
 
 이 runbook은 WordPress/LAMP 데모에서 폐루프 E2E를 한 번 재현하는 절차와, 그 실행에서 남겨야
 하는 관측·비용 증적을 정의한다. 데모 IaC의 위치와 데모 토글 매핑은

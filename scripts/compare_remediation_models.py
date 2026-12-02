@@ -71,7 +71,7 @@ from packages.contracts import (  # noqa: E402
     RemediationDecision,
 )
 
-PROFILE_PATH = ROOT / "fixtures/m1/remediation_model_profile.json"
+PROFILE_PATH = ROOT / "fixtures/model-profiles/remediation_model_profile.json"
 CUSTOMER_ID = "acme-cloud"
 REPOSITORY_ID = "acme-platform-iac"
 

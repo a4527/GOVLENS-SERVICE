@@ -5,7 +5,7 @@
 모듈은 그 결정적 구현체를 제공한다.
 
 이 경계는 어떤 실제 write도 하지 않는다. 만들어지는 `RemediationPatch`는 "제안"일 뿐이며,
-Branch/Commit/PR write와 Terraform Plan/Apply는 이후 Task(M2 task7/task8, M3) 범위다.
+Branch/Commit/PR write와 Terraform Plan/Apply는 이후 PR 생성·배포 실행 단계 범위다.
 실제 AI/LLM 기반 Terraform 생성 역시 Integrated 단계에서 이 generator 뒤 어댑터로 교체된다.
 지금은 Fixture로 변경 내용을 주입받아 경계와 scope 규칙만 결정적으로 고정한다.
 """

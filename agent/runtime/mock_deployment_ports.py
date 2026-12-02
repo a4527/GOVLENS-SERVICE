@@ -1,4 +1,4 @@
-"""M3 D 실행 port의 결정적 in-memory Mock 어댑터.
+"""배포 실행 port의 결정적 in-memory Mock 어댑터.
 
 `apps/backend/deployment/ports.py`가 정의한 네 정본 port를 구현한다. A/C가 Fixture/Mock으로
 병렬 개발할 수 있도록, 실제 GitHub/Terraform/AWS 호출 없이 결정적으로 동작한다. 어떤 Mock도
@@ -33,7 +33,7 @@ _APPLY_WORKFLOW_PATH = ".github/workflows/terraform-apply.yml"
 
 
 class DeploymentPortError(RuntimeError):
-    """M3 실행 port Mock 작업의 기본 실패 타입."""
+    """배포 실행 port Mock 작업의 기본 실패 타입."""
 
 
 class DeploymentPortScopeError(DeploymentPortError):

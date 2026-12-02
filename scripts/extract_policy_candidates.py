@@ -77,7 +77,7 @@ from packages.contracts import (  # noqa: E402
     PolicySourceFormat,
 )
 
-DEFAULT_PROFILE = ROOT / "fixtures/m1/policy_authoring_model_profile.json"
+DEFAULT_PROFILE = ROOT / "fixtures/model-profiles/policy_authoring_model_profile.json"
 SEED_RULE_FILES = sorted((ROOT / "fixtures/rules").glob("rules.*.json"))
 CHECKLIST_SOURCE_ID = "internal-cloud-security-checklist"
 LOCAL_ONLY_DIR = ROOT / "policies-local"

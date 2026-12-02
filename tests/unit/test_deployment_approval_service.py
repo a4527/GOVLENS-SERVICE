@@ -1,4 +1,4 @@
-"""M2 A approval gate tests."""
+"""Approval gate tests."""
 
 import unittest
 

@@ -27,7 +27,7 @@ from apps.backend.policy.demo import (  # noqa: E402
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Validate M4 customer-sandbox Golden observations and emit sanitized evidence."
+        description="Validate customer-sandbox Golden release observations and emit sanitized evidence."
     )
     parser.add_argument(
         "--observations",
@@ -37,8 +37,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=ROOT / "build" / "m4-release",
-        help="Directory for sanitized JSON/Markdown reports (default: build/m4-release).",
+        default=ROOT / "build" / "golden-release",
+        help="Directory for sanitized JSON/Markdown reports (default: build/golden-release).",
     )
     return parser.parse_args()
 
@@ -46,21 +46,23 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     try:
-        manifest = load_demo_policy_coverage(ROOT / "fixtures" / "m4" / "demo_policy_coverage.json")
+        manifest = load_demo_policy_coverage(
+            ROOT / "fixtures" / "demo" / "demo_policy_coverage.json"
+        )
         validate_demo_policy_coverage(
             manifest,
             registry=load_rule_registry(ROOT / "fixtures" / "rules"),
-            initial_cases_path=ROOT / "fixtures" / "m1" / "golden_dataset_cases.json",
+            initial_cases_path=ROOT / "fixtures" / "golden" / "golden_dataset_cases.json",
             verification_cases_path=(
-                ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json"
+                ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json"
             ),
         )
         cases = load_release_golden_cases(
-            ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json",
+            ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json",
             manifest=manifest,
         )
         profile = load_approved_model_profile(
-            ROOT / "fixtures" / "m1" / "assessment_model_profile.json"
+            ROOT / "fixtures" / "model-profiles" / "assessment_model_profile.json"
         )
         if args.observations is None:
             bedrock_cases = sum(case.case.perspective.value != "DRIFT" for case in cases)
@@ -94,12 +96,12 @@ def main() -> int:
             approved_model_profile=profile,
         )
     except (GoldenReleaseQualityError, OSError) as error:
-        print(f"M4 Golden release gate: INVALID: {error}", file=sys.stderr)
+        print(f"Golden release gate: INVALID: {error}", file=sys.stderr)
         return 2
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    json_path = args.output_dir / "m4-golden-release-report.json"
-    markdown_path = args.output_dir / "m4-golden-release-report.md"
+    json_path = args.output_dir / "golden-release-report.json"
+    markdown_path = args.output_dir / "golden-release-report.md"
     json_path.write_text(
         json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -107,7 +109,7 @@ def main() -> int:
     markdown_path.write_text(render_golden_release_markdown(report), encoding="utf-8")
     print(f"Sanitized JSON: {json_path}")
     print(f"Sanitized Markdown: {markdown_path}")
-    print(f"M4 Golden release gate: {'PASS' if report.passes else 'FAIL'}")
+    print(f"Golden release gate: {'PASS' if report.passes else 'FAIL'}")
     return 0 if report.passes else 1
 
 

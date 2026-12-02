@@ -89,7 +89,7 @@ class ArchitectureDiagramTest(unittest.TestCase):
             "us.anthropic.claude-sonnet-5-5": "Claude Sonnet 5.5",
         }
         for role in ("parent", "assessment", "remediation"):
-            profile = REPO_ROOT / "fixtures" / "m1" / f"{role}_model_profile.json"
+            profile = REPO_ROOT / "fixtures" / "model-profiles" / f"{role}_model_profile.json"
             model_id = json.loads(profile.read_text(encoding="utf-8"))["model_id"]
             with self.subTest(role=role):
                 self.assertIn(f">{names[model_id]}</text>", svg)

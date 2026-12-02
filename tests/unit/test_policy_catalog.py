@@ -1,4 +1,4 @@
-"""Tests for the deterministic M0 Policy Catalog adapter."""
+"""Tests for the deterministic synthetic-fixture Policy Catalog adapter."""
 
 import unittest
 from pathlib import Path
@@ -7,16 +7,16 @@ from apps.backend.policy import (
     InMemoryPolicyCatalog,
     PolicyContextResolver,
     PolicyNotFoundError,
-    load_m0_fixture_catalog,
+    load_synthetic_fixture_catalog,
 )
 from packages.contracts import AssessmentPhase, PolicyProfile, PolicyRuleReference
 
-FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "policy_profile.json"
+FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "policy_profile.json"
 
 
 class PolicyCatalogTest(unittest.TestCase):
     def test_fixture_catalog_resolves_the_approved_rule_only(self) -> None:
-        source, catalog = load_m0_fixture_catalog(FIXTURE_PATH)
+        source, catalog = load_synthetic_fixture_catalog(FIXTURE_PATH)
         context = PolicyContextResolver(catalog).resolve(
             policy_profile_id="profile-mvp-baseline",
             phase=AssessmentPhase.INITIAL,

@@ -1,4 +1,4 @@
-"""M2 A DynamoDB approval/audit transaction tests."""
+"""DynamoDB approval/audit transaction tests."""
 
 import unittest
 from collections.abc import Mapping

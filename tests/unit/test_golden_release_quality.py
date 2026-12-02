@@ -18,16 +18,16 @@ from apps.backend.assessment.release_quality import (
 from apps.backend.policy.demo import load_demo_policy_coverage
 
 ROOT = Path(__file__).parents[2]
-MANIFEST_PATH = ROOT / "fixtures" / "m4" / "demo_policy_coverage.json"
-GOLDEN_PATH = ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json"
-PROFILE_PATH = ROOT / "fixtures" / "m1" / "assessment_model_profile.json"
+MANIFEST_PATH = ROOT / "fixtures" / "demo" / "demo_policy_coverage.json"
+GOLDEN_PATH = ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json"
+PROFILE_PATH = ROOT / "fixtures" / "model-profiles" / "assessment_model_profile.json"
 
 
 def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-class M4GoldenReleaseQualityTest(unittest.TestCase):
+class GoldenReleaseQualityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.manifest = load_demo_policy_coverage(MANIFEST_PATH)
@@ -69,7 +69,7 @@ class M4GoldenReleaseQualityTest(unittest.TestCase):
                 )
         return {
             "schema_version": "m4-golden-observations-v1",
-            "execution_id": "m4-release-evaluation-001",
+            "execution_id": "release-evaluation-001",
             "generated_at": "2026-09-03T00:00:00+00:00",
             "scenario_id": cls.manifest.scenario_id,
             "runtime_mode": "CUSTOMER_SANDBOX",
@@ -208,7 +208,7 @@ class M4GoldenReleaseQualityTest(unittest.TestCase):
             )
 
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("M4 Golden release gate: FAIL", result.stdout)
+        self.assertIn("Golden release gate: FAIL", result.stdout)
 
     def test_drift_cannot_claim_a_bedrock_invocation(self) -> None:
         data = self._bundle_data()

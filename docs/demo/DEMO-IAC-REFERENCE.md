@@ -1,4 +1,4 @@
-# M4 데모 IaC 참조와 시나리오 (ADR-0021 §1)
+# 데모 IaC 참조와 시나리오 (ADR-0021 §1)
 
 이 문서는 WordPress/LAMP 데모의 Terraform이 **어디에 있는지**와 **무엇을 위반시키는지**만
 기록한다. 데모 Terraform 원본은 이 플랫폼 저장소에 두지 않는다 — ADR-0021 §1에 따라 팀이
@@ -78,7 +78,7 @@
 
 토글 조합은 데모 runbook(`docs/demo/DEMO-RUNBOOK.md`)의 시나리오 단계에서 지정한다. 데모 저장소가
 Terraform 변수 이름을 다르게 쓰더라도 위 여섯 키에 1:1로 매핑해야 하며, 그 매핑을 데모 저장소
-README에 남긴다. 여섯 키 중 하나라도 구현하지 않거나 다른 Rule version을 대상으로 하면 M4 Demo
+README에 남긴다. 여섯 키 중 하나라도 구현하지 않거나 다른 Rule version을 대상으로 하면 Demo
 Coverage를 충족하지 않는다.
 
 ## 4. 세 관점(IAC/AWS_ACTUAL/DRIFT) 재현

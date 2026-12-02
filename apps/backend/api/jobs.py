@@ -1,4 +1,4 @@
-"""Injected application service for the M0 Job HTTP boundary."""
+"""Injected application service for the Job HTTP boundary."""
 
 from __future__ import annotations
 

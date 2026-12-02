@@ -3,7 +3,7 @@ Description: >
   Frontend SPA hosting for the Cloud Governance console: a private S3 origin fronted by
   CloudFront with Origin Access Control. The bucket blocks all public access; only the
   CloudFront distribution for this account may read it. Kept as a separate stack from the
-  M0 foundation so redeploying the console never risks the API/auth/data stack.
+  platform foundation so redeploying the console never risks the API/auth/data stack.
 
 Parameters:
   ProjectName:

@@ -7,13 +7,13 @@ Case 일치율, score 편차)를 낸다. ADR-0021 gate의 "prompt·Profile이 �
 만든다.
 
 입력
-- `--cases`      Golden case JSON (`fixtures/m1/golden_dataset_cases.json` 형식)
+- `--cases`      Golden case JSON (`fixtures/golden/golden_dataset_cases.json` 형식)
 - `--snapshots`  case의 `resource_snapshot_artifact_id`마다 `{artifact_id}.json`이 있는 디렉터리.
                  각 파일은 평가기에 넘길 근거 문서다:
                  {"resource_id": "...", "resource_document": {...},
                   "evidence_references": ["terraform:...", "aws:..."]}
                  이 파일은 고객 데이터를 담을 수 있으므로 저장소에 커밋하지 않는다.
-- `--profile`    승인 Assessment Model Profile JSON (`fixtures/m1/assessment_model_profile.json`)
+- `--profile`    승인 Assessment Model Profile JSON (`fixtures/model-profiles/assessment_model_profile.json`)
 - `--rules`      Rule Registry 디렉터리 (`fixtures/rules`) — case의 `rule_id`로 Rule을 고른다
 - `--repetitions` 반복 횟수(기본 5)
 - `--dry-run`    Bedrock 대신 case의 기대값을 돌려주는 fake client로 배관만 검증한다
@@ -249,7 +249,7 @@ def run(
                 "evidence_accuracy": report.evidence_accuracy,
                 "same_case_agreement": report.same_case_agreement,
                 "score_spread": report.score_spread,
-                "passes": report.passes_m0_gate,
+                "passes": report.passes_quality_gate,
             }
         )
     return reports
@@ -258,11 +258,13 @@ def run(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument(
-        "--cases", type=Path, default=ROOT / "fixtures/m1/golden_dataset_cases.json"
+        "--cases", type=Path, default=ROOT / "fixtures/golden/golden_dataset_cases.json"
     )
     parser.add_argument("--snapshots", type=Path, required=True)
     parser.add_argument(
-        "--profile", type=Path, default=ROOT / "fixtures/m1/assessment_model_profile.json"
+        "--profile",
+        type=Path,
+        default=ROOT / "fixtures/model-profiles/assessment_model_profile.json",
     )
     parser.add_argument("--rules", type=Path, default=ROOT / "fixtures/rules")
     parser.add_argument("--repetitions", type=int, default=5)

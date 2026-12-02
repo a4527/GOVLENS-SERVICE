@@ -1,4 +1,4 @@
-"""Admin 감사 이력 조회(`GET /audit-events`)의 저장소·서비스 경계 테스트 (M2 A).
+"""Admin 감사 이력 조회(`GET /audit-events`)의 저장소·서비스 경계 테스트.
 
 고정하는 불변식:
 - 조회는 고객 partition의 `AUDIT#` prefix를 최신순으로 읽는 단일 query다(scan 없음).

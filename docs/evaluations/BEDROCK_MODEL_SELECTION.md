@@ -35,7 +35,7 @@
 3. `remediation_deployment` 전체 Gate의 patch 생성·적용 결과를 Remediation 추천 후보 측정에 사용했습니다.
 4. 같은 composite 결과에서 `deployment_id`, `commit_sha`, `plan_hash`, approval binding, Human Approval, OIDC 6개 항목을 분리해 Deployment 추천 후보를 측정했습니다.
 
-> ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 M0 Assessment fixture/profile은
+> ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 synthetic Assessment fixture/profile은
 > `assessment-nova-lite-m0-v1`이며 모델은 Nova Lite(`amazon.nova-lite-v1:0`)입니다. Nova Micro는
 > 실측 추천 후보이지만 별도 Golden 재검증과 승인 전에는 runtime profile을 변경하지 않습니다.
 > Parent, Remediation도 역할별 Golden 재검증과 승인된 Profile 전환을 기다리며(Deployment는 모델을 호출하지 않는다),
@@ -99,7 +99,7 @@ Gemma 3 4B는 routing과 Policy Q&A를 합친 네 Case를 모두 5회씩 통과�
 
 ### Assessment 추천 후보 → Nova Micro
 
-**최신 역할:** IaC Snapshot과 AWS Actual Evidence를 승인된 Rule과 비교해 `IAC`, `AWS_ACTUAL`, `DRIFT` 관점의 구조화된 `EvaluationResult`를 생성합니다. 현재 승인된 M0 runtime fixture/profile은 Nova Lite 기반 `assessment-nova-lite-m0-v1`입니다.
+**최신 역할:** IaC Snapshot과 AWS Actual Evidence를 승인된 Rule과 비교해 `IAC`, `AWS_ACTUAL`, `DRIFT` 관점의 구조화된 `EvaluationResult`를 생성합니다. 현재 승인된 synthetic fixture profile은 Nova Lite 기반 `assessment-nova-lite-m0-v1`입니다.
 
 **실측 Case:** 네 public-access 설정이 모두 비활성화된 S3 bucket을 `S3-PUBLIC-001`로 평가했습니다. 기대 결과는 `FAIL`, `severity=HIGH`, score 0–30, 두 evidence reference와 정확한 rule/rubric/scoring version입니다. 이 historical aggregate는 측정 당시 benchmark shape의 결과이며, 최신 authoritative `perspective`와 `model_profile_id`는 현재 runner가 expected/runtime metadata에서 재구성합니다.
 
@@ -231,10 +231,10 @@ Devstral만 허용 경로, 정확한 네 줄 변경, 실제 patch 적용 결과�
 | Assessment Golden Dataset 확장 | 미완료 |
 | Remediation 전용 평가 | 미완료 |
 | Deployment 전용 평가 | 해당 없음 — Deployment는 모델을 호출하지 않는다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)) |
-| active Model Profile runtime Contract/persistence | 구현 완료 — 승인된 M0 Assessment Profile은 `assessment-nova-lite-m0-v1` |
+| active Model Profile runtime Contract/persistence | 구현 완료 — 승인된 synthetic Assessment Profile은 `assessment-nova-lite-m0-v1` |
 | 추천 후보의 approved runtime Profile promotion | 미완료 — 역할별 Golden 재검증·승인 대기 |
 
-ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 active M0 Assessment fixture/profile은 Nova Lite 기반 `assessment-nova-lite-m0-v1`이며, Nova Micro는 측정상 추천 후보일 뿐 Golden 재검증과 승인 전에는 runtime profile로 promotion하지 않습니다. Parent, Remediation 추천 후보도 역할별 Golden 재검증과 승인된 Profile 전환을 기다립니다. Deployment 추천은 근거 기록으로만 남습니다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)).
+ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 active synthetic Assessment fixture/profile은 Nova Lite 기반 `assessment-nova-lite-m0-v1`이며, Nova Micro는 측정상 추천 후보일 뿐 Golden 재검증과 승인 전에는 runtime profile로 promotion하지 않습니다. Parent, Remediation 추천 후보도 역할별 Golden 재검증과 승인된 Profile 전환을 기다립니다. Deployment 추천은 근거 기록으로만 남습니다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)).
 
 ---
 

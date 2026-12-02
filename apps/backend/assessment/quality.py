@@ -25,7 +25,7 @@ class GoldenEvaluationReport:
     score_spread: float
 
     @property
-    def passes_m0_gate(self) -> bool:
+    def passes_quality_gate(self) -> bool:
         return (
             self.status_accuracy >= 0.9
             and self.score_accuracy >= 0.9

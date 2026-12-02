@@ -1,12 +1,12 @@
-# M4 Golden Dataset customer-sandbox release gate
+# Golden Dataset customer-sandbox release gate
 
-이 runbook은 ADR-0021/0022에 따라 M4 C 품질 Gate를 재현한다. 로컬 fixture gate와 실제 customer sandbox evidence를 구분한다.
+이 runbook은 ADR-0021/0022에 따라 Golden 품질 Gate를 재현한다. 로컬 fixture gate와 실제 customer sandbox evidence를 구분한다.
 
 ## 사전 조건
 
-- `fixtures/m4/demo_policy_coverage.json` 검증 통과
+- `fixtures/demo/demo_policy_coverage.json` 검증 통과
 - protected customer sandbox에 현재 platform revision 배포
-- 승인 Assessment Model Profile(`fixtures/m1/assessment_model_profile.json`, 2026-12-01부터 `assessment-claude-haiku-5-5-v1`)과 `m1-three-perspective-v1` rubric 사용. 아래 예시의 `assessment-nova-lite-m1-v3`는 이전 Profile이며, 이 gate는 새 Profile로 다시 거쳐야 한다(F-08)
+- 승인 Assessment Model Profile(`fixtures/model-profiles/assessment_model_profile.json`, 2026-12-01부터 `assessment-claude-haiku-5-5-v1`)과 `m1-three-perspective-v1` rubric 사용. 아래 예시의 `assessment-nova-lite-m1-v3`는 이전 Profile이며, 이 gate는 새 Profile로 다시 거쳐야 한다(F-08)
 - D demo apply 완료 및 Post-Deploy artifact set 고정
 - private evidence 보관 위치와 release reviewer 지정
 
@@ -76,12 +76,12 @@ python3 scripts/export_golden_observations.py --customer-sandbox \
   --platform-commit <40-hex platform commit> \
   --demo-commit-sha <40-hex demo merge commit> --deployment-id <deployment_id> \
   --artifact-sha256 <hex> [--artifact-sha256 <hex> ...] \
-  --output /private/path/m4-golden-observations.json
+  --output /private/path/golden-observations.json
 ```
 
 - `--snapshot-index`는 private identifier-only JSON이다: `{"<resource_snapshot_artifact_id>": "sha256:<64 hex>"}`.
   값은 content-addressed artifact store의 digest이며 store가 내용을 digest로 검증한다. 18 Case가 참조하는
-  12개 artifact ID(`fixtures/m1/golden_dataset_post_deploy_cases.json`)가 모두 있어야 하고, 각 snapshot
+  12개 artifact ID(`fixtures/golden/golden_dataset_post_deploy_cases.json`)가 모두 있어야 하고, 각 snapshot
   문서는 정확히 `resource_id`/`resource_document`/`evidence_references` 세 필드다. 같은 Rule의 IAC/Actual
   snapshot은 같은 `resource_id`를 가져야 한다(DRIFT가 한 resource를 두 관점에서 비교한다).
 - D 결합 digest 세 개는 `--demo-commit-sha`/`--deployment-id`/`--artifact-sha256`에서
@@ -97,8 +97,8 @@ Bundle 파일과 snapshot index는 private input이다. Git에 커밋하지 않�
 
 ```bash
 python3 scripts/evaluate_golden_release_gate.py \
-  --observations /private/path/m4-golden-observations.json \
-  --output-dir build/m4-release
+  --observations /private/path/golden-observations.json \
+  --output-dir build/golden-release
 ```
 
 Exit code:
@@ -107,7 +107,7 @@ Exit code:
 - `1`: 완전한 입력이지만 품질 목표 미달
 - `2`: schema/profile/case/run/DRIFT binding이 잘못되거나 파일을 읽을 수 없음
 
-생성되는 `m4-golden-release-report.json`과 `.md`만 공개 release 첨부 후보이며, 첨부 전 reviewer가 private bundle digest와 protected run을 대조한다.
+생성되는 `golden-release-report.json`과 `.md`만 공개 release 첨부 후보이며, 첨부 전 reviewer가 private bundle digest와 protected run을 대조한다.
 
 ## 차단 기준
 
@@ -131,4 +131,4 @@ C report의 `execution_id`, `platform_commit_sha`, repository/deployment/artifac
 - D 실행 자료: 같은 demo commit/deployment의 plan/apply/approval과 Post-Deploy artifact set
 - C 품질 자료: observation digest와 18 Case 품질 결과
 
-세 자료가 같은 실행에 결합되지 않거나 protected run을 reviewer가 확인하지 못하면 M4 release gate는 미충족이다.
+세 자료가 같은 실행에 결합되지 않거나 protected run을 reviewer가 확인하지 못하면 release gate는 미충족이다.

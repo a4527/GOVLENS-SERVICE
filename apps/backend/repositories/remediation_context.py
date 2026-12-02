@@ -1,4 +1,4 @@
-"""A-owned DynamoDB reader that assembles a remediation handoff from M1 evidence.
+"""A-owned DynamoDB reader that assembles a remediation handoff from assessment evidence.
 
 `POST /findings/{findingId}/remediations`는 finding_id 하나만 준다. B의 정책 판정과 C의
 context 조립은 그 finding이 가리키는 **immutable** 증거(Finding, IAC/Actual 결과, 평가된
@@ -9,7 +9,7 @@ commit)를 다시 읽어야 한다. 이 reader는 그 증거를 customer 파티�
 
 - Action 선택은 하지 않는다. 조치 유형은 오직 B의 저장된 `RemediationDecision`이 정한다
   (ADR-0018). 이 reader는 Finding·snapshot·IAC 판정이라는 사실만 되돌린다.
-- provenance가 없는 legacy Finding은 remediation 자동화에 쓸 수 없다(CONTRACTS.md M1
+- provenance가 없는 legacy Finding은 remediation 자동화에 쓸 수 없다(CONTRACTS.md
   finding boundary). `Finding` Contract가 그 검증을 강제하므로 여기서 중복하지 않는다.
 - Finding SK는 `ASSESSMENT#{assessment_id}#FINDING#{finding_id}`라 finding_id만으로는 정확한
   key를 만들 수 없다. customer 파티션을 `begins_with(SK, "ASSESSMENT#")`로 Query하고
@@ -54,7 +54,7 @@ class DynamoTable(Protocol):
     def query(self, **kwargs: object) -> Mapping[str, object]: ...
 
 
-# 결과 item에는 resource type이 저장되지 않는다(M1 스키마). 대상 유형은 AWS_ACTUAL 결과의
+# 결과 item에는 resource type이 저장되지 않는다(현재 스키마). 대상 유형은 AWS_ACTUAL 결과의
 # `aws:` read locator에서 되돌린다 — 그 locator는 `actual_evidence_reference()`가 resource type별
 # 접두사로 만든 값이라 결정적으로 역산된다. locator가 없거나 어느 접두사와도 맞지 않는 옛 record는
 # M1의 유일한 대상 유형이었던 S3로 본다. B의 `decide()`는 resource_type을 판정에 쓰지 않으므로
@@ -63,7 +63,7 @@ _LEGACY_RESOURCE_TYPE = "AWS::S3::Bucket"
 
 
 class DynamoDbRemediationContextReader:
-    """Rebuild `RemediationContext` and `RemediationTarget` from immutable M1 evidence.
+    """Rebuild `RemediationContext` and `RemediationTarget` from immutable assessment evidence.
 
     두 reader 인터페이스(`get_context`, `get_target`)를 한 구현으로 만족시킨다. 둘 다 같은
     Finding·결과를 읽으므로 별개 구현이면 같은 finding에 서로 다른 사실을 되돌릴 위험이 있다.
@@ -99,7 +99,7 @@ class DynamoDbRemediationContextReader:
                 resource_type=_resource_type(actual_result or results[finding.perspective]),
                 rule_id=finding.rule_id,
                 rule_version=finding.rule_version,
-                # M1 live 경로는 Terraform repository의 commit에서 IaC를 읽어 평가하므로, 이
+                # live 경로는 Terraform repository의 commit에서 IaC를 읽어 평가하므로, 이
                 # 경로에 닿은 리소스는 Terraform이 관리한다.
                 terraform_managed=True,
                 # IaC 판정은 **있을 때만** 싣는다. authoring이 만든 Rule은 `evaluation_type`

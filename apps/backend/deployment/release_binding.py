@@ -1,4 +1,4 @@
-"""D producer: M4 Golden observation bundle의 배포 결합 digest (ADR-0022 §4).
+"""Golden release observation bundle의 배포 결합 digest (ADR-0022 §4).
 
 ADR-0021/0022는 실제 customer sandbox 실행 리포트를 release evidence로 요구하고, 그 실행이 C의
 품질 리포트와 **같은 실행**임을 결합하는 키로 demo repository commit·deployment ID·artifact set의

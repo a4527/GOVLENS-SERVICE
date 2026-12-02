@@ -11,7 +11,7 @@
   요청 body에 보낼 수 없다. Backend가 verified JWT와 server state에서 이 값을 결정한다.
 - Assessment, Remediation, Deployment의 public API는 Queue·Worker 이름 또는 checkpoint를
   노출하지 않는다. Backend는 검증 뒤 `WorkflowTask` outbox를 영속화하고 내부 dispatcher가 Queue로
-  전송하며 Client는 `GET /jobs/{jobId}`로 상태를 조회한다. M0 Assessment API는 전송을 즉시 시도하고,
+  전송하며 Client는 `GET /jobs/{jobId}`로 상태를 조회한다. Assessment API는 전송을 즉시 시도하고,
   전송 실패 시 durable Outbox sweeper가 재시도한다.
 
 ## Initial endpoints
@@ -145,7 +145,7 @@ operation으로 합치더라도 이 거부 조건과 audit record 기록은 동�
   바뀌지 않는다. 판본 고정은 모든 phase에 적용된다(ADR-0020 amendment).
 - 승인된 MANUAL Rule은 `MANUAL` 관점 결과를 만든다. 좌표는 `AWS::Governance::Assessment` 유형의
   `governance:{repository_id}`이며 Repository 단위로 안정적이다. 이 결과는 readiness 숫자 평균에서
-  제외되지만 Coverage와 plan 완료에는 포함된다. live M1 Worker는 고정된 Profile 판본에 MANUAL Rule이
+  제외되지만 Coverage와 plan 완료에는 포함된다. live Worker는 고정된 Profile 판본에 MANUAL Rule이
   있을 때 이 governance work를 자동으로 추가하며, 계획 좌표는 Rule의 `evaluation_type`이 정하는
   Perspective 집합만 담는다(IaC 전용 Rule에 AWS_ACTUAL/DRIFT 좌표를 계획하지 않는다).
 - `INSUFFICIENT_EVIDENCE`는 모델의 답일 수도, Code의 답일 수도 있다. AWS_ACTUAL 관점에서 authored
@@ -168,11 +168,11 @@ operation으로 합치더라도 이 거부 조건과 audit record 기록은 동�
   목록의 마지막 페이지다. 새 Assessment의 `coverage`는 Result/Finding write와 같은 DynamoDB
   transaction에서 갱신되는 immutable plan 완료 counter를 읽으므로, 진행 중인 대량 report를
   전체 재조회하지 않는다; counter 이전 plan은 호환을 위해 기존 scan 계산을 유지한다.
-  M1 React 화면은 `assessment_id` query parameter를 사용해 이 endpoint를 호출하고 결과를
+  React 화면은 `assessment_id` query parameter를 사용해 이 endpoint를 호출하고 결과를
   추가 페이지로 표시한다. 이 Coverage는 통제 수 자체가 아닌 **평가 실행률**이다.
   Frontend는 `VITE_API_BASE_URL`(운영 API origin) 또는 개발용 `VITE_API_PROXY_TARGET`을
   설정하고 Cognito access token을 `Authorization: Bearer <token>`으로 보낸다.
-- M1 sandbox SPA는 Cognito Hosted UI authorization-code + PKCE 로그인으로 access token을
+- SPA는 Cognito Hosted UI authorization-code + PKCE 로그인으로 access token을
   얻는다. `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`, `VITE_COGNITO_REDIRECT_URI`는
   stack output으로 설정하며, token·password는 build artifact나 저장소에 넣지 않는다.
 - 같은 응답의 `findings`는 `FAIL`, `MANUAL_REVIEW`, `INSUFFICIENT_EVIDENCE` 결과에서 C가
@@ -206,10 +206,10 @@ operation으로 합치더라도 이 거부 조건과 audit record 기록은 동�
   JSON), Terraform state `lineage`·`serial`을 함께 재검증한다는 점, apply 대상 commit이 default
   branch의 merge commit이라는 점은 ADR-0019에서 `Accepted`로 확정됐다. 구현은 이 정의를 따른다.
 
-세부 wire shape와 runtime validation은 `packages/contracts/`가 정본이고 M0 예시는
-`fixtures/m0/`에 둔다.
+세부 wire shape와 runtime validation은 `packages/contracts/`가 정본이고 합성 예시는
+`fixtures/synthetic/`에 둔다.
 
-## M0 A implementation ownership
+## Job API ownership
 
 `POST /assessments`는 Backend가 Job을 생성하고 `202`와 public `JobResponse`를 반환한다.
 Workflow만 Job의 `status`, `current_step`, 연결된 domain ID를 변경할 수 있으며 모든
@@ -222,7 +222,7 @@ base-table read 뒤 Job owner/administrator authorization을 적용한다. GSI1�
 실행을 시작하는 것은 사용자 확인 뒤의 Backend API뿐이다. GitHub Actions의 Plan/Apply 완료는
 OIDC EventBridge Event를 통해 Deployment Worker를 재개하며, Client callback은 사용하지 않는다.
 
-## M2 A/C remediation API
+## Remediation API
 
 `POST /findings/{findingId}/remediations`는 body를 받지 않는다. Backend가 JWT customer scope에서
 C `RemediationContext`, A `RemediationTarget`, 고객 예외를 읽고 B
@@ -255,7 +255,7 @@ Job이 없는 `MANUAL_REVIEW`/`SUPPRESSED` record는 같은 customer의 인증 �
 adapter와 customer Lambda runtime composition은 아직 연결 대상이다. 현재 A/C API·repository·Worker
 경계는 mock/fixture로 통합 가능하지만 외부 실행이 live라고 주장하지 않는다.
 
-## M3 approved-apply and verification endpoints
+## Approved-apply and verification endpoints
 
 ADR-0020 비교 Contract와 ADR-0019의 Deployment 생성/Apply 경계는 모두 `Accepted`다.
 `POST /remediations/{id}/deployments`, `POST /deployments/{id}/reject`, `GET /deployments/{id}`,

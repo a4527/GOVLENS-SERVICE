@@ -59,7 +59,7 @@ from packages.contracts import (  # noqa: E402
 )
 
 BASELINE_PATH = ROOT / "fixtures/baselines/isms-p-2023"
-PROFILE_PATH = ROOT / "fixtures/m1/assessment_model_profile.json"
+PROFILE_PATH = ROOT / "fixtures/model-profiles/assessment_model_profile.json"
 
 CUSTOMER_ID = "acme-cloud"
 REPOSITORY_ID = "acme-platform-iac"

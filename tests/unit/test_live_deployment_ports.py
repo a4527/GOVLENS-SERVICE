@@ -1,4 +1,4 @@
-"""M3 D live 실행 port 어댑터 Unit 테스트 (ADR-0019).
+"""배포 실행 live port 어댑터 Unit 테스트 (ADR-0019).
 
 실제 GitHub/AWS 호출은 주입한 fake로 대체한다. 고정하는 것:
 - 세 어댑터가 각 정본 port Protocol을 만족한다.

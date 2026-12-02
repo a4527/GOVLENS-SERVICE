@@ -13,8 +13,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import run_assessment_golden as golden  # noqa: E402
 
-CASES = ROOT / "fixtures" / "m1" / "golden_dataset_cases.json"
-PROFILE = ROOT / "fixtures" / "m1" / "assessment_model_profile.json"
+CASES = ROOT / "fixtures" / "golden" / "golden_dataset_cases.json"
+PROFILE = ROOT / "fixtures" / "model-profiles" / "assessment_model_profile.json"
 RULES = ROOT / "fixtures" / "rules"
 
 

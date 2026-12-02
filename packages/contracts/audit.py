@@ -28,8 +28,8 @@ class AuditEventType(StrEnum):
     POLICY_PROFILE_RETIRED = "POLICY_PROFILE_RETIRED"
     REMEDIATION_DECIDED = "REMEDIATION_DECIDED"
     REMEDIATION_EXCEPTION_APPROVED = "REMEDIATION_EXCEPTION_APPROVED"
-    # M3 apply lifecycle (ADR-0019 §5·§7, DATABASE.md "완료 Event 경계"). These name the
-    # four gate categories the M4 audit-trail metric maps onto, so they are part of the
+    # Apply lifecycle (ADR-0019 §5·§7, DATABASE.md "완료 Event 경계"). These name the
+    # four gate categories the release audit-trail metric maps onto, so they are part of the
     # vocabulary even where the writer is still an integration step.
     APPLY_DISPATCHED = "APPLY_DISPATCHED"
     APPLY_COMPLETED = "APPLY_COMPLETED"

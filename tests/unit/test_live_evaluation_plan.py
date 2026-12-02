@@ -1,4 +1,4 @@
-"""The live M1 plan follows the execution planner, Rule by Rule (ADR-0023 §7·§8).
+"""The live plan follows the execution planner, Rule by Rule (ADR-0023 §7·§8).
 
 이전에는 live 경로가 모든 Rule에 IAC·AWS_ACTUAL·DRIFT 세 좌표를 하드코딩했다. Worker는
 `EvaluationExecutionPlanner`로 IaC 전용 Rule에 IAC만 실행하므로, 그 Rule의 나머지 두 좌표는
@@ -196,7 +196,7 @@ class EvaluableWorksTest(unittest.TestCase):
     """The evaluation loop must only see works the immutable plan names.
 
     #89 skipped the unplanned resource in `_with_complete_evaluation_plan` but left it in the
-    work list. `_m1_handler` then still read that resource and `AssessmentWorker.handle`
+    work list. `_live_handler` then still read that resource and `AssessmentWorker.handle`
     re-resolved its type, raised `NoApplicablePolicyRulesError`, and the SQS message retried
     into the DLQ — the exact failure #89 set out to fix.
     """

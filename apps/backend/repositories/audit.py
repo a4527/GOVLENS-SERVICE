@@ -1,4 +1,4 @@
-"""A-owned tenant-scoped reader for the immutable audit trail (M2 A).
+"""A-owned tenant-scoped reader for the immutable audit trail.
 
 감사 event는 일곱 writer가 `AUDIT#{occurred_at}#{event_id}` 하나의 SK 규약으로 쓰고, 종류는
 모두 `event_type` 한 필드에 담는다(DATABASE.md). 그래서 조회는 writer별 분기 없이 고객

@@ -1,4 +1,4 @@
-"""Deterministic M2 C remediation-context assembly from M1 evidence."""
+"""Deterministic remediation-context assembly from assessment evidence."""
 
 from collections.abc import Iterable
 
@@ -12,7 +12,7 @@ from packages.contracts.remediation import RemediationContext
 
 
 class RemediationContextError(ValueError):
-    """Raised when M1 evidence cannot safely support a remediation handoff."""
+    """Raised when assessment evidence cannot safely support a remediation handoff."""
 
 
 def build_remediation_context(

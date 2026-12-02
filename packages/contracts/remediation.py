@@ -1,4 +1,4 @@
-"""M2 remediation-context and deployment-readiness contracts.
+"""Remediation-context and deployment-readiness contracts.
 
 These contracts consume immutable findings, policy decisions, and D-produced
 artifacts. They never represent a customer-workload write or an Apply request.
@@ -32,7 +32,7 @@ class RemediationContext:
     finding: Finding
     snapshot: IaCSnapshot
     evidence_references: tuple[str, ...]
-    # The immutable Assessment that produced the Finding.  M3 deployment
+    # The immutable Assessment that produced the Finding.  Deployment
     # creation must retain this identity so verification can be bound to the
     # exact before-state rather than attempting to infer it from a finding id.
     source_assessment_id: str | None = None

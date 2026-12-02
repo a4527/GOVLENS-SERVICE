@@ -16,7 +16,7 @@ from scripts.measure_score_consistency import (
 )
 
 ROOT = Path(__file__).parents[2]
-PROFILE = load_profile(ROOT / "fixtures/m1/assessment_model_profile.json")
+PROFILE = load_profile(ROOT / "fixtures/model-profiles/assessment_model_profile.json")
 CASES = builtin_cases(ROOT / "fixtures/rules")
 
 

@@ -1,4 +1,4 @@
-"""AWS Lambda composition root for the M0 authenticated Job API and Outbox sweeper."""
+"""AWS Lambda composition root for the authenticated Job API and Outbox sweeper."""
 
 from __future__ import annotations
 
@@ -450,7 +450,9 @@ def _orchestration_components() -> object:
 def _parent_model_profile() -> object:
     from packages.contracts import ModelProfile, ModelProfileRole
 
-    raw = (Path(__file__).parents[3] / "fixtures" / "m1" / "parent_model_profile.json").read_text()
+    raw = (
+        Path(__file__).parents[3] / "fixtures" / "model-profiles" / "parent_model_profile.json"
+    ).read_text()
     data = json.loads(raw)
     return ModelProfile(
         model_profile_id=data["model_profile_id"],

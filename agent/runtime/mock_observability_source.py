@@ -1,4 +1,4 @@
-"""M4 A 관측·비용 조립의 결정적 in-memory Mock source (ADR-0021 §3).
+"""데모 폐루프 관측·비용 조립의 결정적 in-memory Mock source (ADR-0021 §3).
 
 `apps/backend/api/observability.py`가 정의한 `DemoRunMetricsSource` Protocol을 구현한다.
 D가 live CloudWatch/CloudTrail/Cost Explorer 어댑터를 주입하기 전에, A/D/Shared가
