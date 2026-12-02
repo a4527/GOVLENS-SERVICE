@@ -1,11 +1,12 @@
 """Shared SVG drawing kit for the architecture diagrams in docs/design/architecture/.
 
-Simplified glyphs in AWS category colours (not the official AWS icon set), orthogonal
-connector lines, and the markers every diagram shares: human approval gate, planned
+AWS4 service icons, orthogonal connector lines, and the markers every diagram shares: human approval gate, planned
 connection, closed-loop step. Drawing functions append to one buffer; `save` writes it
 and `reset` starts the next diagram.
 """
 
+import json
+from functools import lru_cache
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -84,6 +85,46 @@ def g_close():
     add("</g>")
 
 
+AWS4_STENCILS = {
+    "alb": "application_load_balancer",
+    "apigw": "api_gateway",
+    "bedrock": "bedrock",
+    "cloudformation": "cloudformation",
+    "cloudtrail": "cloudtrail",
+    "cloudwatch": "cloudwatch_2",
+    "cognito": "cognito",
+    "dlq": "queue",
+    "dynamodb": "dynamodb",
+    "ec2": "ec2",
+    "eventbridge": "eventbridge",
+    "iam": "role",
+    "lambda": "lambda",
+    "oidc": "identity_and_access_management",
+    "rds": "rds",
+    "s3": "s3",
+    "s3s": "s3",
+    "secrets": "secrets_manager",
+    "sqs": "sqs",
+}
+
+
+@lru_cache(maxsize=1)
+def aws4_icons():
+    source = Path(__file__).with_name("aws4_icon_paths.json")
+    return json.loads(source.read_text(encoding="utf-8"))["icons"]
+
+
+def aws4_icon(stencil, cx, cy, size):
+    asset = aws4_icons()[stencil]
+    scale = size / 100
+    x, y = cx - size / 2, cy - size / 2
+    add(f'<rect x="{x}" y="{y}" width="{size}" height="{size}" fill="{asset["color"]}"/>')
+    add(
+        f'<g transform="translate({x},{y}) scale({scale})" data-aws4-stencil="{stencil}">'
+        f'<path d="{asset["path"]}" fill="#FFFFFF"/></g>'
+    )
+
+
 def icon(kind, cx, cy, s=64):
     if kind == "user":
         add(
@@ -99,79 +140,18 @@ def icon(kind, cx, cy, s=64):
             add(f'<ellipse cx="{cx}" cy="{cy}" rx="32" ry="12" transform="rotate({a} {cx} {cy})"/>')
         add(f'<circle cx="{cx}" cy="{cy}" r="6" fill="#6D4AFF"/></g>')
         return
+    if stencil := AWS4_STENCILS.get(kind):
+        aws4_icon(stencil, cx, cy, s)
+        return
     color = {
-        "lambda": COL["lambda"],
-        "sqs": COL["sqs"],
-        "dlq": COL["sqs"],
-        "cognito": COL["cognito"],
-        "apigw": COL["apigw"],
-        "bedrock": COL["bedrock"],
-        "dynamodb": COL["dynamodb"],
-        "s3": COL["s3"],
-        "cloudtrail": COL["mgmt"],
-        "eventbridge": COL["mgmt"],
         "tool": COL["mgmt"],
         "github": COL["github"],
         "repo": COL["github"],
         "actions": COL["github"],
-        "ec2": COL["lambda"],
-        "rds": COL["dynamodb"],
-        "alb": COL["apigw"],
-        "s3s": COL["s3"],
-        "cloudwatch": COL["mgmt"],
-        "secrets": COL["cognito"],
-        "iam": COL["cognito"],
-        "oidc": COL["cognito"],
-        "cloudformation": COL["mgmt"],
     }[kind]
     tile(cx, cy, s, color)
     g_open(cx, cy, s)
-    if kind == "lambda":
-        add('<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>')
-    elif kind in ("sqs", "dlq"):
-        add('<rect x="24" y="32" width="52" height="36" rx="4"/><path d="M24,34 L50,54 L76,34"/>')
-        if kind == "dlq":
-            add('<path d="M64,62 L80,78 M80,62 L64,78" stroke="#fff"/>')
-    elif kind == "cognito":
-        add(
-            '<circle cx="50" cy="36" r="12"/><path d="M26,76 C26,54 74,54 74,76"/>'
-            '<path d="M60,70 L68,78 L82,62" stroke-width="6"/>'
-        )
-    elif kind == "apigw":
-        add('<path d="M40,30 L22,50 L40,70 M60,30 L78,50 L60,70 M55,24 L45,76"/>')
-    elif kind == "bedrock":
-        add(
-            '<circle cx="50" cy="50" r="9"/><circle cx="24" cy="28" r="6"/>'
-            '<circle cx="76" cy="28" r="6"/><circle cx="24" cy="72" r="6"/>'
-            '<circle cx="76" cy="72" r="6"/>'
-            '<path d="M29,32 L43,44 M71,32 L57,44 M29,68 L43,56 M71,68 L57,56"/>'
-        )
-    elif kind in ("dynamodb", "rds"):
-        add(
-            '<ellipse cx="50" cy="28" rx="24" ry="8"/>'
-            '<path d="M26,28 L26,72 C26,82 74,82 74,72 L74,28"/>'
-            '<path d="M26,43 C26,53 74,53 74,43 M26,58 C26,68 74,68 74,58"/>'
-        )
-        if kind == "dynamodb":
-            add('<path d="M58,40 L50,54 L60,54 L52,68" stroke-width="4"/>')
-    elif kind in ("s3", "s3s"):
-        add(
-            '<ellipse cx="50" cy="30" rx="26" ry="8"/>'
-            '<path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>'
-        )
-    elif kind == "cloudtrail":
-        add(
-            '<path d="M22,30 L60,30 M22,50 L52,50 M22,70 L44,70"/>'
-            '<circle cx="66" cy="62" r="12"/><path d="M75,71 L84,80"/>'
-        )
-    elif kind == "eventbridge":
-        add(
-            '<circle cx="50" cy="50" r="10"/>'
-            '<circle cx="50" cy="18" r="6"/><circle cx="80" cy="64" r="6"/>'
-            '<circle cx="20" cy="64" r="6"/>'
-            '<path d="M50,24 L50,40 M75,61 L59,54 M25,61 L41,54"/>'
-        )
-    elif kind == "tool":
+    if kind == "tool":
         add(
             '<path d="M44,22 L68,34 L68,60 L44,72 L20,60 L20,34 Z M20,34 L44,46 L68,34 M44,46 L44,72"/>'
             '<circle cx="70" cy="68" r="10"/><path d="M77,75 L85,83"/>'
@@ -192,46 +172,6 @@ def icon(kind, cx, cy, s=64):
             '<circle cx="26" cy="28" r="8"/><circle cx="26" cy="72" r="8"/>'
             '<circle cx="70" cy="50" r="8"/>'
             '<path d="M26,36 L26,64 M34,28 C54,28 54,50 62,50 M34,72 C54,72 54,50 62,50"/>'
-        )
-    elif kind == "ec2":
-        add(
-            '<rect x="30" y="30" width="40" height="40" rx="3"/>'
-            '<path d="M40,30 L40,18 M50,30 L50,18 M60,30 L60,18 M40,70 L40,82 M50,70 L50,82 '
-            "M60,70 L60,82 M30,40 L18,40 M30,50 L18,50 M30,60 L18,60 M70,40 L82,40 "
-            'M70,50 L82,50 M70,60 L82,60"/>'
-        )
-    elif kind == "cloudwatch":
-        add(
-            '<path d="M22,24 L22,78 L80,78"/>'
-            '<path d="M30,64 L44,46 L56,56 L74,32" stroke-width="6"/>'
-        )
-    elif kind == "secrets":
-        add(
-            '<rect x="28" y="46" width="44" height="34" rx="4"/>'
-            '<path d="M36,46 L36,36 C36,18 64,18 64,36 L64,46"/>'
-            '<path d="M50,58 L50,68"/>'
-        )
-    elif kind == "alb":
-        add(
-            '<circle cx="50" cy="50" r="28"/><circle cx="50" cy="34" r="5"/>'
-            '<circle cx="34" cy="62" r="5"/><circle cx="66" cy="62" r="5"/>'
-            '<path d="M50,39 L50,50 L34,57 M50,50 L66,57"/>'
-        )
-    elif kind == "iam":
-        # IAM Role: ID badge
-        add(
-            '<rect x="24" y="24" width="52" height="56" rx="6"/>'
-            '<path d="M42,24 L42,16 L58,16 L58,24"/>'
-            '<circle cx="50" cy="45" r="9"/><path d="M34,70 C34,58 66,58 66,70"/>'
-        )
-    elif kind == "oidc":
-        # OIDC identity provider: key
-        add('<circle cx="34" cy="50" r="13"/><path d="M47,50 L82,50 M72,50 L72,62 M62,50 L62,58"/>')
-    elif kind == "cloudformation":
-        # stack of layers
-        add(
-            '<path d="M50,20 L80,35 L50,50 L20,35 Z"/>'
-            '<path d="M20,50 L50,65 L80,50 M20,65 L50,80 L80,65"/>'
         )
     g_close()
 

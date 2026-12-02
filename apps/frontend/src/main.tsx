@@ -179,6 +179,10 @@ async function putPresigned(url: string, file: File, contentType: string) {
 }
 
 const AUTHORING_PENDING = new Set(["QUEUED", "PROCESSING"]);
+//: 후보 추출을 기다리는 최대 시간. Authoring Worker Lambda 제한(15분)과 같다 — 그보다 짧으면
+//: 끝날 수 있는 추출을 "진행 중"으로 남기고, 길면 이미 죽은 실행을 기다린다.
+const EXTRACTION_WAIT_MS = 15 * 60 * 1000;
+const EXTRACTION_POLL_MS = 5000;
 
 /** 에러 메시지를 사용자용 문구로 바꾼다. 401(SESSION_EXPIRED)은 재로그인을 안내한다. */
 
@@ -861,6 +865,9 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
       const doc = await api<NormalizedDoc>(`/policy-sources/${enc(s.source_id)}/versions/${enc(s.source_version)}/process`, session.accessToken, { method: "POST" });
       if (doc.status === "FAILED") { obs.patchPipeline("normalize", "failed"); throw new Error(`정규화 실패: ${doc.failure_code}`); }
       obs.patchPipeline("normalize", "done");
+      // 새 문서가 목록에 바로 보여야 한다. 예전에는 추출이 끝날 때까지 업로드 전 목록이 남아,
+      // 같은 파일의 실패한 이전 시도(`UPLOAD_PENDING`)만 보였다.
+      await refresh();
       // 병합 셀·불규칙 행 같은 경고가 붙으면 파싱이 성공해도 `REVIEW_REQUIRED`에서 멈춘다 —
       // locator가 근거로 쓸 만한지는 사람이 판단할 일이기 때문이다. 예전에는 이 화면이 그
       // 상태를 모른 채 추출을 요청했고, 요청은 영원히 `SOURCE_NOT_READY`로 실패하면서 사용자에게는
@@ -878,12 +885,14 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
       obs.patchPipeline("extract", "done");
       obs.patchPipeline("poll", "active");
       let result: CandidatePage | null = null;
-      for (let i = 0; i < 40; i++) {
-        await sleep(3000);
+      const deadline = Date.now() + EXTRACTION_WAIT_MS;
+      for (let i = 1; Date.now() < deadline; i++) {
+        await sleep(EXTRACTION_POLL_MS);
+        const elapsed = `${Math.round((Date.now() + EXTRACTION_WAIT_MS - deadline) / 60000)}분 경과`;
         let p: CandidatePage;
         try { p = await fetchCandidatePage(session.accessToken, s.source_id, s.source_version); }
-        catch { obs.upsertJob({ id: "auth-" + s.source_id, label: "후보 추출", queue: "authoring", state: "active", meta: `대기 중 (${i + 1}/40)` }); continue; }
-        obs.upsertJob({ id: "auth-" + s.source_id, label: "후보 추출", queue: "authoring", state: "active", meta: `${p.status} (${i + 1}/40)` });
+        catch { obs.upsertJob({ id: "auth-" + s.source_id, label: "후보 추출", queue: "authoring", state: "active", meta: `대기 중 (${elapsed})` }); continue; }
+        obs.upsertJob({ id: "auth-" + s.source_id, label: "후보 추출", queue: "authoring", state: "active", meta: `${p.status} (${elapsed})` });
         if (!AUTHORING_PENDING.has(p.status)) {
           result = p.status === "READY"
             ? await fetchAllCandidateResults(session.accessToken, s.source_id, s.source_version)
@@ -891,7 +900,15 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
           break;
         }
       }
-      if (!result) throw new Error("후보 추출이 2분 내에 완료되지 않았습니다. 잠시 후 문서 목록에서 '후보 조회'를 누르세요.");
+      if (!result) {
+        // 시간 안에 끝나지 않은 것은 실패가 아니다 — Worker는 계속 추출한다. 실패로 표시하면
+        // 사용자가 다시 올리거나 다시 요청해 같은 추출을 또 돌린다.
+        obs.upsertJob({ id: authoringJobId, label: "후보 추출", queue: "authoring", state: "active", meta: "진행 중" });
+        authoringJobId = null;
+        setNotice(`후보 추출이 아직 진행 중입니다: ${file.name}. 끝나면 문서 목록의 '후보 조회'로 결과를 볼 수 있습니다.`);
+        await refresh();
+        return;
+      }
       if (result.status === "FAILED") throw new Error("후보 추출에 실패했습니다. 문서 상태와 Authoring Worker 로그를 확인하세요.");
       obs.patchPipeline("poll", "done"); obs.lightNode("authoring", "done");
       obs.upsertJob({ id: "auth-" + s.source_id, label: "후보 추출", queue: "authoring", state: "done", meta: `${result.candidates.length} 후보` });
@@ -913,6 +930,8 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
     setError(null); setOpenDoc(d.source_id);
     try {
       const p = await fetchAllCandidateResults(session.accessToken, d.source_id, d.source_version);
+      if (AUTHORING_PENDING.has(p.status)) { setNotice(`후보 추출이 아직 진행 중입니다: ${d.filename}. 잠시 후 다시 '후보 조회'를 누르세요.`); return; }
+      if (p.status === "FAILED") { setError(`후보 추출에 실패했습니다: ${d.filename}. '추출 요청'으로 다시 실행할 수 있습니다.`); return; }
       setCandidates(c => ({ ...c, [d.source_id]: p }));
     } catch (e) {
       const msg = (e as Error).message;
@@ -1038,7 +1057,11 @@ function DocumentsPanel({ session, obs }: { session: Session; obs: ObserverApi }
             {/* `REVIEW_REQUIRED`는 파싱 실패가 아니라 사람의 확인을 기다리는 상태다. 그 확인을
                 입력할 버튼이 없으면 문서는 영원히 그 자리에 멈춘다 — 실제로 ISMS-P 엑셀이 그랬다.
                 확인 전에는 추출을 걸 수 없으므로 그 버튼만 보여준다. */}
-            {d.status === "REVIEW_REQUIRED"
+            {d.status === "UPLOAD_PENDING"
+              // 업로드 주소만 받고 파일이 도착하지 않은 문서다. 조회·추출할 원문이 없으므로
+              // 버튼 대신 할 일을 적는다(예전에는 '후보 조회'가 "추출 실행이 없습니다"를 띄웠다).
+              ? <span className="hint">파일이 올라가지 않았습니다 — 삭제 후 다시 업로드하세요</span>
+              : d.status === "REVIEW_REQUIRED"
               ? <button onClick={() => void confirmReview(d)}>검토 확인</button>
               : <>
                 <button className="ghost" onClick={() => void loadCandidates(d)}>후보 조회</button>
