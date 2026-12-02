@@ -10,8 +10,6 @@ import unittest.mock
 import urllib.request
 from urllib.error import HTTPError
 
-from botocore.exceptions import ClientError
-
 from packages.common import tracing
 from packages.common.structured_logging import JsonLogFormatter
 from packages.common.tracing import (
@@ -35,6 +33,14 @@ class _Recorder:
 
     def __call__(self, document: str) -> None:
         self.documents.append(json.loads(document))
+
+
+class ClientError(Exception):
+    """botocore `ClientError`와 같은 모양(`response`). CI에는 botocore가 없다."""
+
+    def __init__(self, response: dict[str, object], operation_name: str) -> None:
+        super().__init__(f"{operation_name} failed")
+        self.response = response
 
 
 class _ServiceModel:
@@ -203,15 +209,23 @@ class HttpCallTest(TracingTestCase):
 
 class InstallTest(unittest.TestCase):
     def test_install_wraps_once(self) -> None:
-        from botocore.client import BaseClient
-
         install_tracing()
-        open_, api_call = urllib.request.OpenerDirector.open, BaseClient._make_api_call
+        open_ = urllib.request.OpenerDirector.open
         install_tracing()
 
         self.assertIs(urllib.request.OpenerDirector.open, open_)
-        self.assertIs(BaseClient._make_api_call, api_call)
         self.assertTrue(getattr(open_, "__govlens_traced__", False))
+
+    def test_install_wraps_botocore_once_when_present(self) -> None:
+        try:
+            from botocore.client import BaseClient
+        except ImportError:
+            self.skipTest("botocore is not installed")
+        install_tracing()
+        api_call = BaseClient._make_api_call
+        install_tracing()
+
+        self.assertIs(BaseClient._make_api_call, api_call)
         self.assertTrue(getattr(api_call, "__govlens_traced__", False))
 
     def test_no_sink_outside_lambda(self) -> None:
