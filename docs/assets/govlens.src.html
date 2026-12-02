@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Govlens 거버넌스 플랫폼</title>
+<meta name="description" content="정책·ISMS-P 기준으로 Terraform과 실제 AWS를 평가하고, 조치 PR → 사람 승인 → apply → 재평가까지 잇는 고객 계정 배포형 거버넌스 플랫폼의 설계·구현·검증 기록">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky table of contents on the left, one reading column on the right; stacks on phones. */
+:root{
+  --bg:#f6f8fa; --surface:#ffffff; --sunken:#eef2f5; --line:#d5dde4;
+  --fg:#16212b; --muted:#56646f; --accent:#0d6e6a; --accent-soft:#d8efed;
+  --good:#1f7a3d; --good-soft:#dcf1e2; --warn:#8a5a00; --warn-soft:#f7ebcf; --bad:#a8322b; --bad-soft:#f6dedb;
+  --vpc:#3c8a2e; --az:#3f7fc4; --pub:#e8f3e4; --pri:#e6eef8; --asg:#d0650a; --arrow:#4a5964;
+  --rule:#9fb0bd; --cap:#e3f9ecde;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151a; --surface:#161e25; --sunken:#1c262e; --line:#2b3842;
+  --fg:#e3e9ee; --muted:#98a6b1; --accent:#4cc3bb; --accent-soft:#163a39;
+  --good:#6fd08f; --good-soft:#173322; --warn:#e3b45a; --warn-soft:#3a2d12; --bad:#f08a80; --bad-soft:#3d1c1a;
+  --vpc:#74c763; --az:#74aee8; --pub:#1b2a1d; --pri:#18232f; --asg:#f0974f; --arrow:#9fb0bc;
+  --rule:#46586a; --cap:#1b3326de;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151a; --surface:#161e25; --sunken:#1c262e; --line:#2b3842;
+  --fg:#e3e9ee; --muted:#98a6b1; --accent:#4cc3bb; --accent-soft:#163a39;
+  --good:#6fd08f; --good-soft:#173322; --warn:#e3b45a; --warn-soft:#3a2d12; --bad:#f08a80; --bad-soft:#3d1c1a;
+  --vpc:#74c763; --az:#74aee8; --pub:#1b2a1d; --pri:#18232f; --asg:#f0974f; --arrow:#9fb0bc;
+  --rule:#46586a; --cap:#1b3326de;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.shell{max-width:1600px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;padding-block:40px 80px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:13.5px}
+nav.toc .label{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;counter-reset:t}
+nav.toc a{display:block;padding:4px 10px;border-radius:6px;color:var(--muted);text-decoration:none;border-left:2px solid transparent}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--fg);background:var(--sunken)}
+nav.toc a.on{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft)}
+main{min-width:0}
+header.top{display:grid;gap:12px;margin-bottom:28px}
+.eyebrow{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.04em}
+h1{font-size:30px;line-height:1.3;margin:0;text-wrap:balance;font-weight:700}
+.lede{color:var(--muted);margin:0;max-width:100ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted);align-items:center}
+section{padding-top:36px;scroll-margin-top:16px}
+h2{font-size:21px;margin:0 0 6px;font-weight:700;display:flex;gap:10px;align-items:baseline;text-wrap:balance}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16px;margin:24px 0 8px;font-weight:600}
+p{margin:8px 0;max-width:100ch}
+.sub{color:var(--muted);margin-top:0}
+ul{margin:8px 0;padding-left:20px;max-width:100ch} li{margin:3px 0}
+code{font-family:var(--mono);font-size:.88em;background:var(--sunken);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.8px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;background:var(--sunken);white-space:nowrap;font-size:12.8px;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+td.num,.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.kpi .v{font-family:var(--mono);font-size:20px;font-weight:500;color:var(--fg);font-variant-numeric:tabular-nums}
+.kpi .k{font-size:12.5px;color:var(--muted)}
+.kpi .d{font-size:12.5px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:1.7}
+.ok{background:var(--good-soft);color:var(--good)} .todo{background:var(--warn-soft);color:var(--warn)} .lim{background:var(--bad-soft);color:var(--bad)}
+pre.code{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;margin:12px 0;white-space:pre}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:12px 0}
+.diagram pre.mermaid{margin:0;background:transparent;text-align:center}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;max-width:100ch}
+.note.info{border-left-color:var(--accent);background:var(--accent-soft)}
+.arch{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:12px 0}
+.arch svg{display:block;width:100%;min-width:900px;height:auto;font-family:var(--sans)}
+.arch .cloud{fill:none;stroke:var(--fg);stroke-width:1.3}
+.arch .cloudtag{fill:var(--fg)} .arch .cloudtagt{fill:var(--bg);font:700 11px var(--sans)}
+.arch .vpc{fill:none;stroke:var(--vpc);stroke-width:1.6}
+.arch .pub{fill:var(--pub);stroke:var(--vpc);stroke-width:1} .arch .pri{fill:var(--pri);stroke:var(--az);stroke-width:1}
+.arch .asg{fill:none;stroke:var(--asg);stroke-width:1.4;stroke-dasharray:6 5}
+.arch .cmp{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:6 5}
+.arch .acct{fill:none;stroke:var(--fg);stroke-width:1.2;stroke-dasharray:6 5}
+.arch .cmpt{fill:var(--muted);font:500 13px var(--sans)}
+.arch .ic{color:#fff}
+.arch .ext{color:var(--fg)}
+.arch .lb{fill:var(--fg);font:500 12px var(--sans);text-anchor:middle}
+.arch .lb2{fill:var(--muted);font:11px var(--sans);text-anchor:middle}
+.arch .lbh{fill:var(--fg);font:600 15px var(--sans)}
+.arch .lbv{fill:var(--vpc);font:600 13px var(--sans)}
+.arch .lbs{font:600 12px var(--sans)} .arch .pubt{fill:var(--vpc)} .arch .prit{fill:var(--az)}
+.arch .lbasg{fill:var(--asg);font:600 12px var(--sans)}
+.arch .c-vpc{color:var(--vpc)} .arch .c-az{color:var(--az)}
+.arch .ar{fill:none;stroke:var(--arrow);stroke-width:1.4}
+.arch .ar.dash{stroke-dasharray:5 4}
+.arch .ahp{fill:var(--arrow)}
+.arch .bd circle{fill:var(--fg)} .arch .bd text{fill:var(--bg);font:700 12px var(--sans);text-anchor:middle}
+ol.steps{margin:12px 0;padding-left:0;list-style:none;display:grid;gap:6px;max-width:none;counter-reset:s}
+ol.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;margin:0}
+ol.steps li::before{counter-increment:s;content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--fg);color:var(--bg);font:700 12px/22px var(--sans);text-align:center;margin-top:2px}
+.mobile-toc{display:none}
+@media (max-width:980px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0;padding-block:24px 64px}
+  nav.toc{display:none}
+  .mobile-toc{display:block;margin:0 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+  .mobile-toc summary{cursor:pointer;font-weight:600}
+  .mobile-toc ol{margin:8px 0;padding-left:20px}
+  h1{font-size:25px}
+}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin:14px 0}
+.shot{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.shot .shot-open{display:block;width:100%;padding:0;border:0;background:var(--sunken);cursor:zoom-in}
+.shot-zoom{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:zoom-out;overflow:auto}
+.shot-zoom[hidden]{display:none}
+.shot-zoom img{max-width:100%;max-height:100%;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{font-size:13px;line-height:1.55;padding:9px 12px;display:flex;gap:8px;align-items:baseline}
+.shot .sid{font-family:var(--mono);font-size:11.5px;color:var(--accent);flex:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* Readability pass (11-24): each chapter is a clearly bounded block; figures read as labelled cards. */
+main>section{margin-top:56px;padding-top:28px;border-top:2px solid var(--rule)}
+main>section:first-of-type{margin-top:8px}
+h2{font-size:22px;gap:12px;margin-bottom:12px}
+h2 .n{background:var(--accent);color:var(--bg);font-weight:600;font-size:12.5px;padding:2px 9px;border-radius:5px;align-self:center}
+h3{border-left:3px solid var(--accent);padding-left:10px;margin-top:30px}
+.shots{gap:12px;margin:18px 0 8px;padding:14px;border:1px solid var(--line);border-radius:10px;background:none}
+.shots::before{content:"▼  화면 캡처 " attr(data-count) "  ·  " attr(data-for);grid-column:1/-1;justify-self:start;font-size:12.5px;font-weight:600;letter-spacing:.02em;line-height:1.6;color:var(--bg);background:var(--accent);padding:3px 12px;border-radius:999px}
+.subsec{margin:28px 0 8px;border:1px solid var(--rule);border-left:5px solid var(--accent);border-radius:10px;background:var(--surface);padding:0 18px 14px;min-width:0}
+.subsec>h3{margin:0 -18px 14px;padding:11px 18px;border-left:none;background:var(--accent-soft);color:var(--fg);border-bottom:1px solid var(--rule);border-radius:0 9px 0 0;font-size:16.5px}
+.subsec .tw,.subsec .flow,.subsec .arch{background:var(--bg)}
+.subsec>p:last-child,.subsec>ul:last-child{margin-bottom:0}
+.shot{border:2.5px solid var(--rule);border-radius:8px;background:var(--surface)}
+.shot .shot-open{border-bottom:1px solid var(--line);aspect-ratio:16/9}
+.shot .shot-open img{height:100%;object-fit:contain}
+.shot figcaption{display:block;font-size:13.2px;line-height:1.6;padding:10px 12px 12px;background:var(--cap);color:var(--fg)}
+.shot .sid{display:inline-block;margin-right:8px;padding:0 7px;border-radius:4px;background:var(--accent);color:var(--bg);font-weight:600;line-height:1.7;vertical-align:1px}
+/* Screenshot gallery (11-25): one large preview + thumbnail rail; click the preview to zoom, ←/→ to page. */
+.shots.gallery{grid-template-columns:minmax(0,1fr) 156px;align-items:start}
+.shots.gallery.single{grid-template-columns:minmax(0,1fr)}
+.shots.gallery::before{content:none}
+.shots-toggle{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:10px;font:700 13.5px/1.6 var(--sans);letter-spacing:.01em;color:var(--fg);background:none;border:0;padding:4px 8px;margin-left:-8px;border-radius:6px;cursor:pointer;text-align:left}
+.shots-toggle:hover{background:var(--sunken)}
+.shots-toggle .chev{display:inline-block;font-size:.85em;transition:transform .15s}
+.shots-toggle[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.shots-toggle .act{margin-left:8px;white-space:nowrap}
+.shots.collapsed{padding:4px 14px;border-color:transparent}
+.shots.collapsed>.shot-stage,.shots.collapsed>.shot-thumbs{display:none}
+.shots.single .shot-thumbs{display:none}
+.shot .shot-open{font-family:inherit}
+.shot-stage .shot-open{position:relative}
+.shot-stage .shot-open::after{content:"클릭하면 확대 ⤢";position:absolute;top:10px;right:10px;font-size:12px;font-weight:600;line-height:1.6;color:#fff;background:rgb(0 0 0 / .58);padding:2px 10px;border-radius:999px;pointer-events:none}
+.shot-thumbs{align-self:stretch;contain:size;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:1px 4px 1px 1px}
+.shot-thumbs .shot{flex:none;transition:border-color .15s}
+.shot-thumbs figcaption{display:none}
+.shot-thumbs .shot-open{position:relative;aspect-ratio:16/10;border-bottom:0;cursor:pointer}
+.shot-thumbs .shot-open img{object-fit:cover;object-position:left top;opacity:.7;transition:opacity .15s}
+.shot-thumbs .shot-open::after{content:attr(data-sid);position:absolute;left:5px;bottom:5px;font:600 11px/1.6 var(--mono);color:var(--bg);background:var(--accent);padding:0 6px;border-radius:4px}
+.shot-thumbs .shot:hover .shot-open img,.shot-thumbs .shot.on .shot-open img{opacity:1}
+.shot-thumbs .shot.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+@media (max-width:700px){
+  .shots.gallery{grid-template-columns:minmax(0,1fr)}
+  .shot-thumbs{contain:none;flex-direction:row;overflow:auto hidden;padding:3px}
+  .shot-thumbs .shot{width:116px}
+}
+.flow{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;margin:12px 0}
+.flow svg{display:block;width:100%;min-width:880px;height:auto;font-family:var(--sans)}
+.flow .lane{fill:var(--sunken);stroke:var(--rule);stroke-width:1}
+.flow .lanet{fill:var(--fg);font:600 13.5px var(--sans);text-anchor:middle}
+.flow .life{stroke:var(--rule);stroke-width:1;stroke-dasharray:4 4}
+.flow .msg{fill:none;stroke:var(--arrow);stroke-width:1.4}
+.flow .msg.ret{stroke-dasharray:5 4}
+.flow .msgt{fill:var(--fg);font:13.5px var(--sans);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.flow .no{fill:var(--accent);font:600 12px var(--mono)}
+.flow .ahf{fill:var(--arrow)}
+.flow .box{fill:var(--surface);stroke:var(--rule);stroke-width:1.2}
+.flow .box.ok{stroke:var(--good);fill:var(--good-soft)} .flow .box.bad{stroke:var(--bad);fill:var(--bad-soft)}
+.flow .box.gate{stroke:var(--warn);fill:var(--warn-soft)} .flow .box.muted{stroke-dasharray:5 4}
+.flow .bt{fill:var(--fg);font:600 14px var(--sans);text-anchor:middle}
+.flow .bs{fill:var(--muted);font:12px var(--sans);text-anchor:middle}
+.flow .el{fill:var(--muted);font:11.5px var(--sans);text-anchor:middle;paint-order:stroke;stroke:var(--surface);stroke-width:4px}
+.flow .grp{fill:var(--muted);font:600 11.5px var(--sans);letter-spacing:.06em}
+.flow-cap{font-size:13px;color:var(--muted);margin:-4px 0 12px}
+/* Govlens additions */
+.live{background:var(--accent-soft);color:var(--accent)}
+.role{display:inline-block;font:600 11px/1.7 var(--mono);padding:0 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:2px;vertical-align:2px}
+h2 .roles{margin-left:auto;display:flex;gap:4px;align-self:center}
+.figure{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;margin:12px 0}
+.figure img{display:block;width:100%;min-width:760px;height:auto}
+.figcap{font-size:13px;color:var(--muted);margin:-4px 0 14px}
+details.more{margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:6px 14px}
+details.more summary{cursor:pointer;font-weight:600;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin:12px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.card h4{margin:0 0 6px;font-size:14.5px}
+.card p,.card ul{margin:4px 0;font-size:14px}
+td .pill{margin-right:4px}
+.cov td:nth-child(n+2):nth-child(-n+4){text-align:center;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="toc" aria-label="목차"><div class="label">목차</div><ol id="toc"></ol></nav>
+<main>
+<header class="top">
+<div class="eyebrow">govlens · AWS us-east-1 · 서버리스 · Bedrock · 기준일 2026-12-02</div>
+<h1>Govlens — 정책을 읽고, 인프라를 평가하고, 사람 승인으로 고치는 거버넌스 플랫폼</h1>
+<p class="lede">사내 보안 정책과 ISMS-P 기준으로 <b>Terraform 코드·실제 AWS 상태·둘의 차이(Drift)</b>를 같은 단위로 평가하고, 위반을 Terraform PR로 고쳐 <b>사람이 승인한 plan만 apply</b>한 뒤 자동으로 다시 평가하는 고객 계정 배포형 플랫폼이다. 판정의 사실 부분은 코드가, 문언 해석만 생성형 AI가 맡는다. 4인 팀 프로젝트(2026-08~11)로 시작해 2026-11-23부터 1인 프로젝트로 운영·검증했다. 모든 수치는 작업일지와 측정 기록의 실측이며 출처를 링크했다.</p>
+<div class="legend"><span class="pill ok">완료</span> 코드·테스트 완료 <span class="pill live">실제 환경 확인</span> AWS sandbox에서 확인 <span class="pill todo">미실행</span> 계획만 있음 <span class="pill lim">한계</span> 알고 감수한 것 · 직무 태그 <span class="role">CE</span> 클라우드 엔지니어 <span class="role">SA</span> 솔루션 아키텍트 <span class="role">DO</span> DevOps</div>
+<details class="mobile-toc"><summary>목차</summary><ol id="toc-m"></ol></details>
+</header>
+
+<!-- 01 -->
+<section id="summary">
+<h2><span class="n">01</span>한눈에 보기<span class="roles"><span class="role">CE</span><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="kpis">
+<div class="kpi"><span class="k">폐루프 라이브 E2E</span><span class="v">126/126</span><span class="d">평가 → AI 조치 PR → plan → 승인 2회 → apply → 자동 재평가</span></div>
+<div class="kpi"><span class="k">AI 판정 정확도(IaC)</span><span class="v">0.41 → 0.94</span><span class="d">6개 모델 비교, 37 Case × 5회 재선정</span></div>
+<div class="kpi"><span class="k">조치 패치 해결률</span><span class="v">0.98</span><span class="d">회귀 0, terraform validate 실패 0 (18 Case × 3)</span></div>
+<div class="kpi"><span class="k">점수 경계 라이브</span><span class="v">24/24</span><span class="d">코드 14/14, AI 9/10 → 결함 수정 후 10/10, 반복 일치 1.0</span></div>
+<div class="kpi"><span class="k">리소스 Golden</span><span class="v">27 × 5</span><span class="d">EC2·RDS·ALB 좌표 전부 기준 충족</span></div>
+<div class="kpi"><span class="k">모델 탐색 규모</span><span class="v">1,350 호출</span><span class="d">Bedrock 45개 모델 × 6 Case × 5회</span></div>
+<div class="kpi"><span class="k">정책 원문 → Rule 후보</span><span class="v">139개</span><span class="d">사람이 만든 seed 16개 중 14개와 일치</span></div>
+<div class="kpi"><span class="k">위반을 통과로 본 경우</span><span class="v">0건</span><span class="d">모든 측정에서 AI 오류는 "판정 보류" 방향만</span></div>
+<div class="kpi"><span class="k">운영 알람</span><span class="v">16개</span><span class="d">DLQ·대기 시간·오류·throttle → SNS 발송 확인</span></div>
+<div class="kpi"><span class="k">자동 테스트</span><span class="v">2,135</span><span class="d">unit 1,730 · contract 248 · integration 23 · security 134</span></div>
+<div class="kpi"><span class="k">설계 결정 기록</span><span class="v">ADR 31 · DEC 9</span><span class="d">뒤집은 결정도 이유와 함께 보존</span></div>
+<div class="kpi"><span class="k">IaC</span><span class="v">5 스택</span><span class="d">CloudFormation(Foundation 리소스 146개) + 고객 Terraform</span></div>
+</div>
+<div class="tw"><table>
+<tr><th>지표</th><th>결과</th><th>의미</th></tr>
+<tr><td>사람 승인 없는 인프라 변경</td><td>경로 없음</td><td>AI는 PR만 연다. apply는 승인된 <code>commit_sha</code>·<code>plan_hash</code>를 다시 검증한 GitHub Actions만 한다</td></tr>
+<tr><td>AI 오류의 방향</td><td>거짓 PASS 0</td><td>틀려도 "판정 보류"로 틀리도록 경계를 설계했다(06장)</td></tr>
+<tr><td>실패한 작업의 표시</td><td>3회 실패 → <code>FAILED</code></td><td>"진행 중"으로 영원히 남는 작업이 없다(13장)</td></tr>
+<tr><td>병합 → 운영 반영</td><td>자동 시작 + 승인 2단계</td><td>main 병합이 배포를 시작하지만 AWS 반영은 사람이 두 번 승인(09장)</td></tr>
+<tr><td>검증으로 찾아 고친 결함</td><td>15건</td><td>"테스트 통과"와 "실제 환경 확인"을 구분해 기록하며 찾았다(17장)</td></tr>
+</table></div>
+</section>
+
+<!-- 02 -->
+<section id="problem">
+<h2><span class="n">02</span>문제 정의와 제약<span class="roles"><span class="role">SA</span></span></h2>
+<p>보안 정책은 문서(사내 규정·ISMS-P)로, 인프라는 Terraform 코드로, 실제 상태는 AWS에 있다. 셋이 어긋나도 보통 사람이 눈으로 대조한다. AWS Config·Security Hub는 실제 상태만 보고, <b>사내 정책의 문장</b>과 <b>IaC 수정</b>까지는 잇지 않는다. Govlens는 이 세 관점을 같은 <code>리소스 × Rule</code> 단위로 평가하고, 위반을 Terraform 변경으로 되돌리는 폐루프를 목표로 했다.</p>
+<pre class="code">Policy / ISMS-P + Customer IaC + AWS Actual
+   → Initial Assessment (IaC 준수 / Actual 준수 / Drift)
+   → Finding / Evidence / Readiness Score / Coverage
+   → Terraform Remediation → PR → plan
+   → Human Approval → GitHub Actions apply → Re-Assessment</pre>
+<h3>실제 제약과 설계 영향</h3>
+<div class="tw"><table>
+<tr><th>제약</th><th>설계에 준 영향</th></tr>
+<tr><td>고객 정책·인프라 정보가 밖으로 나가면 안 된다</td><td>플랫폼을 고객 계정에 배포(ADR-0008), 고객 AWS는 읽기 전용 Role 하나로만 접근(ADR-0029)</td></tr>
+<tr><td>생성형 AI의 판단을 그대로 믿을 수 없다</td><td>사실은 코드, 해석만 AI(ADR-0002·0024). 적용 Rule·Severity는 사람이 승인한 것만</td></tr>
+<tr><td>인프라 변경 책임은 사람에게 있다</td><td>승인 없는 apply 경로 자체를 만들지 않음(ADR-0007·0019)</td></tr>
+<tr><td>개인 AWS 계정 하나, 비용 최소</td><td>플랫폼 Foundation은 유지, 고객 workload는 매일 삭제·복원(DEC-0030). 서버리스만 사용</td></tr>
+<tr><td>무료 GitHub 플랜</td><td>보호 Environment 승인자를 쓰기 위해 고객 데모 저장소를 public으로 유지 <span class="pill lim">한계</span></td></tr>
+<tr><td>4인 팀 → 1인 운영 전환</td><td>main + 작업 브랜치 PR, 문서 책임 표·작업 목록 재편(DEC-0028)</td></tr>
+<tr><td>정책 원문은 공개하면 안 된다</td><td>원문은 Git 밖 로컬에만, 저장소에는 Rule과 원문 위치(locator)·digest만</td></tr>
+</table></div>
+<h3>진행 단계</h3>
+<div class="tw"><table>
+<tr><th>단계</th><th>한 일</th><th>기간</th></tr>
+<tr><td>1. 팀 MVP(M0–M4)</td><td>계약 fixture, Foundation, 평가 3관점, 조치·배포 경계, Golden Dataset, 모델 45종 비교</td><td class="num">08 ~ 11-22</td></tr>
+<tr><td>2. 1인 전환</td><td>CI 규칙·문서 구조 재편, 운영 계정 결정, 재실행 가능한 bootstrap</td><td class="num">11-23</td></tr>
+<tr><td>3. sandbox 재구성</td><td>bootstrap → Foundation → onboarding → GitHub App, OIDC 실패 해결</td><td class="num">11-27 ~ 11-30</td></tr>
+<tr><td>4. 라이브 폐루프</td><td>실제 평가 → AI PR → 승인 → apply → 완료 Event → 자동 재평가</td><td class="num">11-30 ~ 12-01</td></tr>
+<tr><td>5. 판정 품질</td><td>모델 재선정, 계정 단위 통제 자동화, 판정 경계 점검, Golden 27×5</td><td class="num">12-01</td></tr>
+<tr><td>6. 운영성</td><td>로그·지표·추적·알람, 실패 상태 처리, main 자동 배포, 점수 경계 라이브 측정</td><td class="num">12-02</td></tr>
+</table></div>
+</section>
+
+<!-- 03 -->
+<section id="architecture">
+<h2><span class="n">03</span>아키텍처<span class="roles"><span class="role">CE</span><span class="role">SA</span></span></h2>
+<p>플랫폼 전체가 고객 AWS 계정 <code>us-east-1</code>에 설치된다. 상시 서버는 없고 요청과 큐 메시지가 올 때만 Lambda가 돈다.</p>
+<div class="figure"><img alt="Govlens 구조: Edge·Identity, API와 비동기 워크플로, AI와 Policy Context Tool, 상태 저장소, 배포 연동과 Customer Workload" src="../design/architecture/architecture.svg"></div>
+<p class="figcap">구조 그림(C4 Container 요약, 공식 AWS 아이콘). 번호 배지 1~5는 05장 폐루프 단계와 같다. ◇ planned는 미배포 연결.</p>
+<h3>구성 요소</h3>
+<div class="tw"><table>
+<tr><th>역할</th><th>AWS 구성</th><th>이유</th></tr>
+<tr><td>콘솔</td><td>CloudFront + S3(OAC) SPA, React 19</td><td>정적 호스팅, 서버 없음</td></tr>
+<tr><td>인증</td><td>Cognito User Pool(Admin·User 그룹), Pre-Token Lambda</td><td>고객 범위를 토큰 claim으로 고정</td></tr>
+<tr><td>API</td><td>API Gateway HTTP API(라우트 33개) → API Lambda</td><td>REST API보다 싸고 단순. 명시적 요청과 자연어 요청을 한 Lambda가 받음</td></tr>
+<tr><td>비동기 실행</td><td>SQS 작업 큐 4 + DLQ 4, Worker Lambda 4종(평가·조치·배포·정책 추출)</td><td>오래 걸리는 AI·GitHub 작업을 API 응답에서 분리, 재시도 내장</td></tr>
+<tr><td>전송 보장</td><td>Outbox + Sweeper Lambda(1분)</td><td>Job 저장과 큐 전송 사이 실패에도 작업을 잃지 않음</td></tr>
+<tr><td>상태</td><td>DynamoDB(Job·평가·Finding·Rule·Profile, GSI)</td><td>쉬는 동안 비용 0에 가까움, 조건부 쓰기로 경합 방지</td></tr>
+<tr><td>Artifact</td><td>S3 내용 주소(sha256) 저장소 + CloudTrail 객체 감사</td><td>근거·스냅숏이 바뀌지 않음을 digest로 보장</td></tr>
+<tr><td>AI</td><td>Bedrock Converse, 역할별 Model Profile</td><td>역할마다 측정으로 고른 모델(07장)</td></tr>
+<tr><td>고객 접근</td><td>customer-read Role(읽기 전용), GitHub App installation token</td><td>쓰기 권한은 플랫폼에 없음</td></tr>
+<tr><td>적용</td><td>고객 저장소 GitHub Actions(OIDC) plan/apply + 보호 Environment</td><td>변경은 고객 파이프라인에서 사람 승인 뒤</td></tr>
+<tr><td>완료 신호</td><td>EventBridge(apply 완료 Event) → Apply Completion Lambda</td><td>apply가 끝나면 자동으로 검증 평가 시작</td></tr>
+<tr><td>관측</td><td>CloudWatch Logs·EMF 지표·알람 16, X-Ray, SNS</td><td>11장</td></tr>
+</table></div>
+<h3>계층과 수명</h3>
+<div class="tw"><table>
+<tr><th>계층</th><th>리소스</th><th>수명</th></tr>
+<tr><td>platform bootstrap</td><td>GitHub OIDC Provider, 배포 Role, Lambda 아티팩트 버킷</td><td>유지</td></tr>
+<tr><td>platform foundation</td><td>API·Worker Lambda 8, SQS 8, DynamoDB, S3, Cognito, 알람 16, SNS, EventBridge</td><td>유지(쉬는 동안 거의 무료)</td></tr>
+<tr><td>workload onboarding</td><td>Terraform state 버킷·lock 테이블, Plan·Apply·read Role</td><td>유지</td></tr>
+<tr><td>workload</td><td>평가 대상 S3 버킷(+선택 EC2·RDS·ALB·VPC)</td><td>매일 삭제, 고정 태그로 복원</td></tr>
+</table></div>
+<div class="figure"><img alt="배포 경로: 플랫폼과 workload를 누가 어떤 승인·OIDC·Role로 바꾸는가" src="../design/architecture/deployment-path.svg"></div>
+<p class="figcap">배포 경로. 플랫폼 변경과 고객 workload 변경이 각각 어떤 OIDC·Role·승인을 거치는지.</p>
+</section>
+
+<!-- 04 -->
+<section id="choices">
+<h2><span class="n">04</span>기술 선택과 대안<span class="roles"><span class="role">SA</span></span></h2>
+<div class="tw"><table>
+<tr><th>영역</th><th>선택</th><th>이유</th><th>버린 대안</th></tr>
+<tr><td>워크플로 실행</td><td>Lambda + SQS 재개형 Worker</td><td>재시도·DLQ 내장, 단계가 짧고 직선적</td><td>Step Functions(상태 머신 이중 관리), 상시 컨테이너(고정비)</td></tr>
+<tr><td>에이전트 구조</td><td>일반 Python, 그래프 엔진 없음</td><td>분기가 적어 그래프의 이점이 없고 Lambda Layer 크기·상태 이중 저장이 비용</td><td>LangGraph(제안 후 미채택, DEC-0029·0035)</td></tr>
+<tr><td>정책 지식</td><td>승인된 Rule을 문맥에 직접</td><td>근거를 원문 위치까지 추적해야 함. Rule 125개 ≈ 31k자로 문맥에 들어감</td><td>RAG·Vector DB·Knowledge Base(검색 누락을 검증하기 어려움, ADR-0004)</td></tr>
+<tr><td>저장</td><td>DynamoDB + 내용 주소 S3</td><td>요청 단위 과금, 변경 불가 근거</td><td>RDS(상시 비용)</td></tr>
+<tr><td>모델</td><td>역할별 Profile, 측정으로 선정</td><td>평가·대화·조치·추출의 요구가 다름</td><td>단일 모델</td></tr>
+<tr><td>고객 AWS 접근</td><td>고객 계정 read Role, External ID 없음</td><td>호출자가 Role을 고를 수 없어 confused deputy가 성립하지 않음</td><td>External ID(ADR-0028에서 도입 → ADR-0029에서 제거)</td></tr>
+<tr><td>IaC</td><td>플랫폼 CloudFormation, 고객 Terraform</td><td>플랫폼은 AWS 네이티브로 설치, 고객 도구는 강요하지 않음</td><td>전부 Terraform</td></tr>
+<tr><td>CI/CD</td><td>GitHub Actions + OIDC + Environment 승인</td><td>장기 키 없음, 승인자·concurrency 내장</td><td>CodePipeline, ArgoCD(쿠버네티스용, DEC-0040)</td></tr>
+<tr><td>ISMS-P</td><td>운영자 기준선으로 게시</td><td>모든 고객에게 같은 공식 기준</td><td>고객 업로드(ADR-0026)</td></tr>
+<tr><td>점수</td><td>판정의 재진술(PASS 100 / FAIL 0)</td><td>연속 점수가 판정과 따로 놀았음(측정)</td><td>연속 점수 + 앵커(ADR-0003 → ADR-0024로 대체)</td></tr>
+</table></div>
+<h3 id="adr">결정을 바꾼 기록</h3>
+<p>결정을 뒤집을 때도 기존 ADR을 고쳐 쓰지 않고 후속 결정으로 대체 관계를 남겼다.</p>
+<div class="grid2">
+<div class="card"><h4>External ID: 넣었다가 뺐다</h4><p>ADR-0028에서 교차 계정 접근에 External ID를 두었다. 고객 계정 배포형에서는 호출자가 Role ARN을 고를 수 없어 막을 위협이 없고, 비밀값 관리만 늘어 ADR-0029에서 제거했다. Secret 하나와 계정 간 전달 단계가 사라졌다.</p></div>
+<div class="card"><h4>LangGraph: 검토 후 미도입</h4><p>조치 Worker에 LangGraph를 넣는 제안서를 비교했다. 검증 단계가 직선적이라 그래프가 주는 것이 없고, 상태를 DynamoDB와 그래프에 이중으로 두게 돼 일반 Python을 유지했다(DEC-0029). 이후 Parent도 같은 이유로 Layer를 없앴다(DEC-0035).</p></div>
+<div class="card"><h4>점수: 연속 점수 → 의미 경계</h4><p>0–100 연속 점수와 앵커로 신뢰도를 올리려 했으나, 측정해 보니 점수가 판정과 따로 움직였다. "사실·해석·모름"으로 경계를 다시 긋고 점수는 판정의 재진술로 바꿨다(ADR-0024).</p></div>
+<div class="card"><h4>사용자별 정책 묶음 → 평가 시 선택</h4><p>사용자마다 Policy Profile을 지정하던 방식을 없애고, 평가할 때 게시된 Profile을 고르게 했다(DEC-0033). 권한 모델이 단순해지고 감사 기록이 평가 단위로 남는다.</p></div>
+</div>
+</section>
+
+<!-- 05 -->
+<section id="e2e">
+<h2><span class="n">05</span>폐루프 End-to-End 흐름<span class="roles"><span class="role">CE</span><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>단계</th><th>누가</th><th>무엇을 하나</th><th>사람 개입</th></tr>
+<tr><td>0. 정책 등록</td><td>Admin → 정책 추출 Worker</td><td>원문 업로드(S3 직접) → 검증·파싱 → AI 후보 → 사람 승인 → Profile 게시</td><td>후보 승인</td></tr>
+<tr><td>1. 요청</td><td>API / Parent</td><td>버튼은 기능 Workflow로 직행, 자연어만 Parent가 의도·범위 해석</td><td>실행 확인</td></tr>
+<tr><td>2. 평가</td><td>Assessment Worker</td><td>Terraform(GitHub)·실제 AWS(read Role)·Rule로 IaC·Actual·Drift 판정, Finding·Coverage</td><td>없음</td></tr>
+<tr><td>3. 조치</td><td>Remediation Worker</td><td>위반 → Terraform patch → validate → 고객 저장소 PR</td><td>PR 검토·병합</td></tr>
+<tr><td>4. 배포</td><td>Deployment Worker + 고객 Actions</td><td>plan(refresh) → 저장된 plan hash 고정 → 승인 → apply</td><td>Govlens 승인 + Environment 승인</td></tr>
+<tr><td>5. 검증</td><td>Apply Completion → Assessment</td><td>완료 Event를 같은 배포·commit·plan hash에 대조 → 재평가 → 전후 비교</td><td>없음</td></tr>
+</table></div>
+<details class="more"><summary>단계별 시퀀스 그림 7장 (DynamoDB·S3 읽기/쓰기 포함)</summary>
+<div class="figure"><img alt="정책 등록 시나리오" src="../design/architecture/scenario-0-policy-authoring.svg"></div>
+<div class="figure"><img alt="자연어 요청 라우팅" src="../design/architecture/scenario-1-orchestrate.svg"></div>
+<div class="figure"><img alt="평가" src="../design/architecture/scenario-2-assessment.svg"></div>
+<div class="figure"><img alt="조치" src="../design/architecture/scenario-3-remediation.svg"></div>
+<div class="figure"><img alt="배포 plan" src="../design/architecture/scenario-4a-deployment-plan.svg"></div>
+<div class="figure"><img alt="배포 apply" src="../design/architecture/scenario-4b-deployment-apply.svg"></div>
+<div class="figure"><img alt="배포 후 검증" src="../design/architecture/scenario-5-verification.svg"></div>
+</details>
+<h3>실제 실행 기록 <span class="pill live">실제 환경 확인</span></h3>
+<ol class="steps">
+<li><span>고객 저장소 기준선: S3 공개 차단 네 플래그 <code>false</code>(의도된 위반).</span></li>
+<li><span>ISMS-P v4 기준선으로 평가 → 평가 좌표 126개 중 공개 차단 위반 Finding.</span></li>
+<li><span>Remediation Worker(Claude Sonnet)가 <code>main.tf</code>의 네 플래그만 바꾸는 PR 생성. 첫 시도는 모델 출력이 4,096 토큰에서 잘려 실패 → 상한 8,192로 수정 후 성공.</span></li>
+<li><span>사람이 PR 검토·병합 → plan <code>0 add, 1 change, 0 destroy</code>.</span></li>
+<li><span>Govlens 승인 + 고객 <code>workload-apply</code> Environment 승인 → apply 성공.</span></li>
+<li><span>apply workflow가 EventBridge로 완료 Event 발행 → 플랫폼이 GitHub run을 재조회해 같은 배포·commit·plan hash인지 검증(<code>VERIFIED</code>).</span></li>
+<li><span>자동 재평가: 126개 좌표 전부 처리, 공개 차단 Actual 4/4 <code>PASS</code>. 콘솔에서 전후 비교 확인.</span></li>
+</ol>
+<div class="shots" data-count="3장" data-for="폐루프 실제 실행"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G01-remediation-pr.png" alt="G01-remediation-pr AI(Remediation Worker)가 연 조치 PR: 공개 차단 네 플래그만 false → true" loading="lazy" decoding="async"></button><figcaption><span class="sid">G01</span>AI(Remediation Worker)가 연 조치 PR: 공개 차단 네 플래그만 false → true</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G02-plan-run.png" alt="G02-plan-run 고객 저장소 terraform-plan: 배포 ID로 묶인 plan" loading="lazy" decoding="async"></button><figcaption><span class="sid">G02</span>고객 저장소 terraform-plan: 배포 ID로 묶인 plan</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G03-apply-run.png" alt="G03-apply-run terraform-apply: 제목에 배포 ID·plan hash, workload-apply Environment 승인 기록" loading="lazy" decoding="async"></button><figcaption><span class="sid">G03</span>terraform-apply: 제목에 배포 ID·plan hash, workload-apply Environment 승인 기록</figcaption></figure></div>
+<div class="shots" data-count="5장" data-for="Govlens 콘솔: 평가 → 조치 → 배포 후 검증"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B02-assessment-summary.png" alt="B02 폐루프의 배포 전 평가: 126/126 실행, ISMS-P 준비도 57, 수동 검토 96·지원 예정 5는 점수와 따로 센다" loading="lazy" decoding="async"></button><figcaption><span class="sid">B02</span>폐루프의 배포 전 평가: 126/126 실행, ISMS-P 준비도 57, 수동 검토 96·지원 예정 5는 점수와 따로 센다</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B04-results-by-status.png" alt="B04 상태별 분류와 Finding 근거: 실제 AWS(코드 판정)는 "4개 중 0개 충족", IaC(AI 판정)는 rationale과 파일 근거" loading="lazy" decoding="async"></button><figcaption><span class="sid">B04</span>상태별 분류와 Finding 근거: 실제 AWS(코드 판정)는 "4개 중 0개 충족", IaC(AI 판정)는 rationale과 파일 근거</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B05-remediation-detail.png" alt="B05 조치 상세: Terraform patch(main.tf)와 PR #12. 상태 QUEUED는 V-19 수정 전 기록" loading="lazy" decoding="async"></button><figcaption><span class="sid">B05</span>조치 상세: Terraform patch(main.tf)와 PR #12. 상태 QUEUED는 V-19 수정 전 기록</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B07-deploy-compare.png" alt="B07 배포 상세의 배포 후 검증 비교: 상태 VERIFIED, 준비도 56.76 → 78.38(+21.62)" loading="lazy" decoding="async"></button><figcaption><span class="sid">B07</span>배포 상세의 배포 후 검증 비교: 상태 VERIFIED, 준비도 56.76 → 78.38(+21.62)</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B08-history.png" alt="B08 실행 이력: 배포 전 평가와 "배포 후 검증" 평가가 함께 남는다" loading="lazy" decoding="async"></button><figcaption><span class="sid">B08</span>실행 이력: 배포 전 평가와 "배포 후 검증" 평가가 함께 남는다</figcaption></figure></div>
+<h3>실패할 때</h3>
+<div class="tw"><table>
+<tr><th>상황</th><th>동작</th><th>근거</th></tr>
+<tr><td>승인된 리소스가 AWS에 없음</td><td>Actual은 모델 호출 없이 미판정, Drift는 불일치(FAIL)</td><td>DEC-0038</td></tr>
+<tr><td>Worker가 3번 실패</td><td>세 번째 실패를 기록하고 Job <code>FAILED</code>. 기록조차 못 하면 DLQ</td><td>DEC-0039</td></tr>
+<tr><td>시도 중 Lambda 중단</td><td>4번째 배달이 일하지 않고 <code>RETRIES_EXHAUSTED</code> 기록(최대 약 16분 뒤)</td><td>DEC-0039</td></tr>
+<tr><td>Job 저장 후 큐 전송 실패</td><td>Outbox Sweeper가 1분마다 재전송</td><td>ADR-0013</td></tr>
+<tr><td>apply 완료 Event가 GitHub 종료보다 먼저 도착</td><td>재조회, 계속이면 큐 재시도</td><td>ADR-0019</td></tr>
+<tr><td>다른 배포의 run·승인 전 Event</td><td>거부</td><td>ADR-0019</td></tr>
+<tr><td>모델이 허용 밖 근거 인용</td><td>결과 거부(<code>EXECUTION_ERROR</code>), 주소형 근거는 파일 locator로 정규화</td><td>F-10</td></tr>
+</table></div>
+</section>
+
+<!-- 06 -->
+<section id="boundary">
+<h2><span class="n">06</span>AI 판정 경계 설계 ★<span class="roles"><span class="role">SA</span><span class="role">DO</span></span></h2>
+<p>이 프로젝트의 핵심 질문은 "생성형 AI를 감사·보안 판정에 어디까지 믿을 수 있는가"였다. 답은 <b>AI가 판단할 일을 최소로 줄이고, 그 출력을 코드가 검증하는 것</b>이다.</p>
+<h3>사실 · 해석 · 모름 (ADR-0024)</h3>
+<div class="tw"><table>
+<tr><th>종류</th><th>예</th><th>판정 주체</th></tr>
+<tr><td>사실: 값으로 확정</td><td>S3 공개 차단 네 플래그, SG에 <code>0.0.0.0/0</code> 인바운드, 백업 보존 ≥ 7일, 암호화 알고리즘 집합</td><td><b>코드 술어</b>(<code>ALL_IN</code>, <code>NO_PUBLIC_INGRESS</code>, <code>AT_LEAST</code>, <code>NO_BROAD_POLICY_ALLOW</code>, <code>DENIES_INSECURE_TRANSPORT</code> …)</td></tr>
+<tr><td>해석: 문언을 상황에 대응</td><td>"private tier의 인스턴스", 조건이 붙은 버킷 정책 Allow</td><td><b>AI</b>(코드가 판정을 보류한 좌표만)</td></tr>
+<tr><td>모름: 근거 없음</td><td>리소스 없음, 필드 누락, 읽기 실패</td><td><b>미판정</b>(PASS가 아님)</td></tr>
+</table></div>
+<div class="flow"><svg viewBox="0 0 1040 150" role="img" aria-label="판정 순서: 근거 게이트, 코드 판정, 모델, 근거 검증, Coverage">
+<defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ahf"/></marker></defs>
+<rect class="box gate" x="10" y="30" width="170" height="70" rx="8"/><text class="bt" x="95" y="60">근거 게이트</text><text class="bs" x="95" y="82">필수 근거 없으면 미판정</text>
+<rect class="box ok" x="220" y="30" width="190" height="70" rx="8"/><text class="bt" x="315" y="60">코드 판정</text><text class="bs" x="315" y="82">술어로 확정되면 끝</text>
+<rect class="box" x="450" y="30" width="170" height="70" rx="8"/><text class="bt" x="535" y="60">AI 판정</text><text class="bs" x="535" y="82">보류된 좌표만</text>
+<rect class="box gate" x="660" y="30" width="180" height="70" rx="8"/><text class="bt" x="750" y="60">출력 검증</text><text class="bs" x="750" y="82">스키마·허용 근거만</text>
+<rect class="box ok" x="880" y="30" width="150" height="70" rx="8"/><text class="bt" x="955" y="60">Coverage</text><text class="bs" x="955" y="82">코드가 계산</text>
+<path class="msg" d="M180 65 H218" marker-end="url(#ah6)"/><path class="msg" d="M410 65 H448" marker-end="url(#ah6)"/><path class="msg" d="M620 65 H658" marker-end="url(#ah6)"/><path class="msg" d="M840 65 H878" marker-end="url(#ah6)"/>
+<text class="el" x="430" y="125">확정 위반이 있으면 보류와 무관하게 FAIL</text><text class="el" x="750" y="125">위반 시 EXECUTION_ERROR</text>
+</svg></div>
+<p class="flow-cap">Worker와 측정 도구가 같은 순서를 지난다. 측정 도구가 이 순서를 건너뛰면 측정이 운영을 대표하지 못한다(V-07 보류 이유).</p>
+<h3>AI가 고를 수 있는 것과 없는 것</h3>
+<div class="tw"><table>
+<tr><th>정해진 것(코드·사람)</th><th>AI가 고르는 것</th></tr>
+<tr><td>평가할 Rule(게시된 Profile), Severity(승인된 Rule), 대상 리소스(승인된 범위), 판정 상태 어휘, 인용 가능한 근거 목록, Coverage</td><td>status, rationale, 허용된 근거의 부분집합</td></tr>
+</table></div>
+<h3>정책 원문 → Rule (ADR-0023·0025)</h3>
+<p>원문 업로드 → 형식별 파서(allow-list) → 정규화 단위·digest → AI가 Control 후보 분류(자동 판정 / 조직 통제 / 지원 예정) → <b>사람이 승인</b> → Rule·Profile 게시. 추출하지 못한 단위는 조용히 버리지 않고 "보이는 미완료"로 남긴다. 사내 체크리스트(50.7KB) 실측: 40조각, 299초, 후보 139개(자동 23 · 수동 115 · 미지원 1), seed 16개 중 14개 일치. 불일치 2건은 추출 오류가 아니라 Catalog 경계(지원 예정 Control)와 원문 미인용으로 설명됐다.</p>
+<div class="figure"><img alt="정책 문서에서 평가 Rule까지: 파싱, locator, Rule, Evidence 연결" src="../design/architecture/policy-rule-flow.svg"></div>
+<p class="figcap">정책 문서와 ISMS-P 기준선이 locator·Rule·Evidence로 이어지는 과정.</p>
+<div class="shots" data-count="5장" data-for="판정 경계와 정책 → Rule"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B04b-result-table.png" alt="B04b 결과 표의 "판정" 열: 같은 S3 Rule을 실제 AWS·Drift는 코드가, IaC는 모델이 판정" loading="lazy" decoding="async"></button><figcaption><span class="sid">B04b</span>결과 표의 "판정" 열: 같은 S3 Rule을 실제 AWS·Drift는 코드가, IaC는 모델이 판정</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B13-chat-policy-qa.png" alt="B13 Policy Q&A: 게시된 Rule만 근거로 ISMS-P 조항(2.10.2·2.10.3)과 확인 기준을 답한다" loading="lazy" decoding="async"></button><figcaption><span class="sid">B13</span>Policy Q&A: 게시된 Rule만 근거로 ISMS-P 조항(2.10.2·2.10.3)과 확인 기준을 답한다</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B10-policy-documents.png" alt="B10 정책 문서 업로드(Markdown·CSV·XLSX·DOCX 등)와 정규화 단위 200개, 게시된 Profile" loading="lazy" decoding="async"></button><figcaption><span class="sid">B10</span>정책 문서 업로드(Markdown·CSV·XLSX·DOCX 등)와 정규화 단위 200개, 게시된 Profile</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B11-candidates.png" alt="B11 사내 체크리스트에서 추출한 후보: 자동 평가 25 · 수동 검토 117 · 미지원 4" loading="lazy" decoding="async"></button><figcaption><span class="sid">B11</span>사내 체크리스트에서 추출한 후보: 자동 평가 25 · 수동 검토 117 · 미지원 4</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B11b-candidate-automatable.png" alt="B11b 자동 평가 후보: 체크리스트 문항이 Catalog Control(IAM_PASSWORD_POLICY 등)에 매핑된 근거" loading="lazy" decoding="async"></button><figcaption><span class="sid">B11b</span>자동 평가 후보: 체크리스트 문항이 Catalog Control(IAM_PASSWORD_POLICY 등)에 매핑된 근거</figcaption></figure></div>
+<h3>경계를 옮긴 사례</h3>
+<div class="tw"><table>
+<tr><th>문제</th><th>조치</th><th>결과</th></tr>
+<tr><td>Deny만 있는 버킷 정책을 AI가 FAIL로 해석</td><td>버킷 정책 제한·TLS 전용을 코드 술어로, 해석이 필요한 모양만 보류</td><td>같은 입력에 같은 판정</td></tr>
+<tr><td>AI가 근거로 Terraform 주소를 적어 거부됨</td><td>주소를 선언 파일 locator로 정규화(스냅숏 밖 주소는 여전히 거부)</td><td><code>EXECUTION_ERROR</code> 감소</td></tr>
+<tr><td>Policy Q&amp;A가 앞 40개 Rule만 봄</td><td>글자 예산 48k로, 넘으면 관련 Rule 우선 + 빠진 수 표시</td><td>기준선 전체가 문맥에</td></tr>
+<tr><td>공인 IP 없는 EC2를 AI가 "판단 보류"</td><td>읽기 어댑터가 <code>public_ipv4_addresses</code>를 코드로 적음(없으면 빈 목록)</td><td>0/5 → 5/5 PASS</td></tr>
+<tr><td>Terraform에 명시된 값까지 AI가 판정</td><td>정적 리터럴은 코드, 변수·동적 값만 AI(ADR-0031)</td><td>INITIAL 호출 감소</td></tr>
+</table></div>
+</section>
+
+<!-- 07 -->
+<section id="models">
+<h2><span class="n">07</span>모델 선정과 재선정<span class="roles"><span class="role">SA</span><span class="role">DO</span></span></h2>
+<p>1차(2026-08~09)에 Bedrock의 on-demand Text 모델 45개를 6 Case × 5회(1,350 호출)로 비교했다. 2026-12-01 판정 경계·기준선이 바뀐 뒤 역할 4개를 다시 측정해 배정을 바꿨다. 모델 교체는 재측정과 승인 없이는 적용하지 않는다.</p>
+<h3>평가(IaC 관점, ISMS-P v4 HYBRID Rule 17 × 준수·위반 + 3 = 37 Case × 5)</h3>
+<div class="tw"><table>
+<tr><th>모델</th><th>정확도</th><th>FN</th><th>FP</th><th>계약 위반</th><th>반복 일치</th><th>p50</th></tr>
+<tr><td>Nova Lite (이전)</td><td class="num">0.41</td><td class="num">28</td><td class="num">0</td><td class="num">71</td><td class="num">0.83</td><td class="num">1.1s</td></tr>
+<tr><td>Nova Micro</td><td class="num">0.43</td><td class="num">76</td><td class="num">0</td><td class="num">10</td><td class="num">0.95</td><td class="num">0.8s</td></tr>
+<tr><td>Nova 2 Lite</td><td class="num">0.71</td><td class="num">47</td><td class="num">0</td><td class="num">2</td><td class="num">0.98</td><td class="num">1.2s</td></tr>
+<tr><td>Qwen3 Coder Next</td><td class="num">0.87</td><td class="num">11</td><td class="num">4</td><td class="num">9</td><td class="num">0.97</td><td class="num">1.4s</td></tr>
+<tr><td>gpt-oss-120b</td><td class="num">0.89</td><td class="num">3</td><td class="num">4</td><td class="num">0</td><td class="num">0.96</td><td class="num">2.8s</td></tr>
+<tr><td><b>Claude Haiku 5.5</b></td><td class="num"><b>0.94</b></td><td class="num">5</td><td class="num">0</td><td class="num">0</td><td class="num">0.97</td><td class="num">3.3s</td></tr>
+</table></div>
+<div class="grid2">
+<div class="card"><h4>Parent (16 Case × 5)</h4><p>완전 정답 Nova Lite 0.54 → <b>Haiku 5.5 0.90</b>. intent 1.0, Q&amp;A 인용 0.96. 문맥 밖 질문에서 5회 중 1회 없는 Rule ID를 적음 <span class="pill lim">한계</span></p></div>
+<div class="card"><h4>Remediation (18 Case × 3, terraform validate 포함)</h4><p><b>Sonnet 5.5 0.98</b>(회귀 0, validate 실패 0, 되묻기 0) · Haiku 5.5 0.96 · Nova 2 Lite 0.94 · Devstral 0.91 · Qwen 0.54(validate 실패 22)</p></div>
+</div>
+<div class="tw"><table>
+<tr><th>역할</th><th>배정</th><th>교환</th></tr>
+<tr><td>평가 · Parent · 정책 추출</td><td>Claude Haiku 5.5</td><td>정확도·계약 준수 대신 지연 2~3배. Profile 전체를 문맥에 실어 입력 토큰 약 3천 → 2.2만</td></tr>
+<tr><td>조치</td><td>Claude Sonnet 5.5</td><td>가장 비싼 모델을 호출 수가 가장 적은 역할에만</td></tr>
+</table></div>
+</section>
+
+<!-- 08 -->
+<section id="iac">
+<h2><span class="n">08</span>IaC<span class="roles"><span class="role">CE</span><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>스택</th><th>내용</th><th>규모</th></tr>
+<tr><td><code>platform-bootstrap</code></td><td>GitHub OIDC Provider, 배포 Role, 아티팩트 버킷</td><td class="num">17</td></tr>
+<tr><td><code>platform-bootstrap-roles</code></td><td>실행 Role(이름 prefix로 범위 제한)</td><td class="num">12</td></tr>
+<tr><td><code>platform-foundation</code></td><td>HTTP API 라우트 33, Lambda 8, SQS 8, 로그 그룹 8, 알람 16, Cognito, DynamoDB, S3, EventBridge, SNS</td><td class="num">146</td></tr>
+<tr><td><code>frontend-spa</code></td><td>S3 + CloudFront(OAC)</td><td class="num">10</td></tr>
+<tr><td><code>workload-onboarding</code></td><td>고객 쪽 state 버킷·lock 테이블·Plan/Apply/read Role</td><td class="num">20</td></tr>
+<tr><td>고객 Terraform</td><td>S3 기준선 + <code>enable_multiresource</code>로 EC2·RDS·ALB·VPC(시간당 비용이라 기본 꺼짐)</td><td>5 / 켬 22 add</td></tr>
+</table></div>
+<ul>
+<li><b>재실행 가능한 bootstrap</b>: 빈 계정에서 스크립트 하나로 bootstrap → Foundation → onboarding. 이미 있으면 건너뛴다. 고객 onboarding도 수동 체크리스트가 아닌 CloudFormation 템플릿.</li>
+<li><b>teardown·복원</b> <span class="pill live">실제 환경 확인</span>: 저장된 삭제 plan을 보호 workflow로 적용해 workload 5개 삭제, state lineage·잠금 테이블·Foundation 유지 확인. 고정 태그 <code>sandbox-s3-baseline-v1</code>로 비준수 기준선 복원.</li>
+<li><b>공통 태그</b> <code>Owner</code>·<code>Project</code>·<code>Layer</code>: 스택과 Terraform <code>default_tags</code>, Tagging API로 계층별 조회 확인.</li>
+<li><b>검사</b>: cfn-lint, 템플릿 보안 테스트(알람 연결·권한 범위·큐 설정 고정), Terraform fmt·validate, 저장된 plan hash 재검증.</li>
+</ul>
+<div class="shots" data-count="3장" data-for="teardown·복원"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G04-teardown-plan.png" alt="G04-teardown-plan 저장된 삭제 plan(mode=destroy): S3 workload 리소스 5개 삭제만" loading="lazy" decoding="async"></button><figcaption><span class="sid">G04</span>저장된 삭제 plan(mode=destroy): S3 workload 리소스 5개 삭제만</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G05-teardown-apply.png" alt="G05-teardown-apply 삭제 apply: 보호 Environment 승인 뒤 저장된 plan 적용" loading="lazy" decoding="async"></button><figcaption><span class="sid">G05</span>삭제 apply: 보호 Environment 승인 뒤 저장된 plan 적용</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G06-restore-apply.png" alt="G06-restore-apply 고정 태그 기준선으로 복원 apply" loading="lazy" decoding="async"></button><figcaption><span class="sid">G06</span>고정 태그 기준선으로 복원 apply</figcaption></figure></div>
+</section>
+
+<!-- 09 -->
+<section id="cicd">
+<h2><span class="n">09</span>CI/CD와 배포 통제<span class="roles"><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>workflow</th><th>역할</th></tr>
+<tr><td><code>validate-pr-source</code></td><td>main 대상 PR의 브랜치 이름 규칙(<code>feature/</code>·<code>fix/</code>·<code>docs/</code>…)</td></tr>
+<tr><td><code>python-checks</code></td><td>Ruff lint·format, unit·contract·integration·security</td></tr>
+<tr><td><code>frontend-checks</code></td><td>npm ci, build, test</td></tr>
+<tr><td><code>cloudformation-checks</code></td><td>cfn-lint, 템플릿 보안 테스트</td></tr>
+<tr><td><code>secret-scan</code></td><td>gitleaks 전체 기록</td></tr>
+<tr><td><code>lambda-package</code></td><td>Lambda ZIP 재현성(두 번 빌드한 바이트 일치)</td></tr>
+<tr><td><code>deploy-platform-foundation</code></td><td>OIDC → 아티팩트 → 두 Environment 승인 → CloudFormation</td></tr>
+<tr><td><code>deploy-on-main</code></td><td>main 병합 시 Lambda·템플릿·배포 workflow가 바뀌었을 때만 위를 호출, 취소 없이 차례로</td></tr>
+<tr><td><code>deploy-frontend</code></td><td>SPA 배포</td></tr>
+</table></div>
+<h3>main 병합 자동 배포 (DEC-0040) <span class="pill live">실제 환경 확인</span></h3>
+<p>첫 자동 실행은 두 승인까지 통과한 뒤 "live mode requires protected value"로 CloudFormation 전에 멈췄다. 재사용 workflow는 호출자가 넘기지 않으면 Environment secret이 비어 있었다. <code>secrets: inherit</code>로 고친 다음 병합에서 자동 시작 → 두 승인 → 스택 갱신까지 성공했다. ArgoCD는 쿠버네티스용이라 서버리스 CloudFormation 구조에 맞지 않아 쓰지 않았다.</p>
+<h3>고객 쪽 파이프라인</h3>
+<ol class="steps">
+<li><span>AI가 연 PR을 사람이 검토·병합</span></li>
+<li><span><code>terraform-plan</code>(Plan Role, refresh) → plan 파일 hash 기록</span></li>
+<li><span>Govlens에서 승인 → <code>workload-apply</code> Environment 승인</span></li>
+<li><span><code>terraform-apply</code>가 저장된 plan의 hash를 다시 검증한 뒤 적용</span></li>
+<li><span>완료 Event 발행(Apply Role은 지정 bus·source·detail type에만 PutEvents)</span></li>
+</ol>
+
+<div class="shots" data-count="5장" data-for="CI/CD"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G07-deploy-on-main-ok.png" alt="G07-deploy-on-main-ok main 병합 → 자동 배포: prepare-artifact → 두 Environment 승인 → deploy 성공" loading="lazy" decoding="async"></button><figcaption><span class="sid">G07</span>main 병합 → 자동 배포: prepare-artifact → 두 Environment 승인 → deploy 성공</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G08-deploy-on-main-fail.png" alt="G08-deploy-on-main-fail 첫 자동 배포: 두 승인 통과 뒤 secret 미전달로 deploy 실패(결함 14)" loading="lazy" decoding="async"></button><figcaption><span class="sid">G08</span>첫 자동 배포: 두 승인 통과 뒤 secret 미전달로 deploy 실패(결함 14)</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G09-branch-rule-fail.png" alt="G09-branch-rule-fail 브랜치 이름 규칙 위반 PR을 validate-pr-source가 차단" loading="lazy" decoding="async"></button><figcaption><span class="sid">G09</span>브랜치 이름 규칙 위반 PR을 validate-pr-source가 차단</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G10-pr-checks.png" alt="G10-pr-checks PR 병합 화면: 작업 브랜치 → main, 검사 통과 후 병합" loading="lazy" decoding="async"></button><figcaption><span class="sid">G10</span>PR 병합 화면: 작업 브랜치 → main, 검사 통과 후 병합</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G11-workflows.png" alt="G11-workflows Actions workflow 목록" loading="lazy" decoding="async"></button><figcaption><span class="sid">G11</span>Actions workflow 목록</figcaption></figure></div>
+<p>로컬에서는 Git 훅이 민감 파일명과 gitleaks를 커밋 전에 검사한다.</p>
+</section>
+
+<!-- 10 -->
+<section id="security">
+<h2><span class="n">10</span>보안<span class="roles"><span class="role">CE</span><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="figure"><img alt="런타임 보안: 인증·비밀값·고객 접근·감사·관측" src="../design/architecture/runtime-security.svg"></div>
+<div class="tw"><table>
+<tr><th>위협</th><th>통제</th></tr>
+<tr><td>다른 고객 데이터 접근</td><td>토큰 claim의 고객 범위로 모든 조회 제한, Artifact 접근 감사(ADR-0014)</td></tr>
+<tr><td>플랫폼이 고객 인프라를 직접 변경</td><td>고객 AWS 접근은 read Role AssumeRole 하나. 쓰기 권한 없음. 변경은 고객 Actions만</td></tr>
+<tr><td>약한 자격 증명 경로 추가</td><td>AssumeRole은 공유 세션 한 곳(<code>AssumeRoleReadSession</code>)에만, 리소스 유형 추가로 새 경로를 만들 수 없음</td></tr>
+<tr><td>AI 입력으로 민감 정보 유출</td><td>읽기 어댑터가 필드 allow-list로 투영: <code>UserData</code>·키 이름·태그 값·DB 사용자명·Endpoint는 근거·모델 입력·저장 어디에도 없음</td></tr>
+<tr><td>GitHub 권한 과다</td><td>GitHub App, 용도별 installation token(읽기 / PR), 장기 PAT 없음(ADR-0028)</td></tr>
+<tr><td>비밀값 노출</td><td>Secrets Manager, Environment secret. state·로그·저장소에 없음. gitleaks + 훅</td></tr>
+<tr><td>관측 데이터로 유출</td><td>로그·지표·추적에 고객·계정·리소스·Rule 식별자, 경로·파라미터·예외 메시지 없음(차원 값은 64자 영문 식별자만)</td></tr>
+<tr><td>정책 원문 공개</td><td>원문은 Git 밖. 저장소엔 locator·digest만, 검증 스크립트가 117개 참조 digest 대조</td></tr>
+</table></div>
+<div class="shots" data-count="2장" data-for="인증과 권한"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B01-login.png" alt="B01 역할을 골라 Cognito Hosted UI(PKCE)로 로그인. 실제 권한은 토큰의 그룹이 정한다" loading="lazy" decoding="async"></button><figcaption><span class="sid">B01</span>역할을 골라 Cognito Hosted UI(PKCE)로 로그인. 실제 권한은 토큰의 그룹이 정한다</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/B09b-users.png" alt="B09b Admin만 보는 사용자 관리: 같은 고객 범위 안에서만 사용자 생성·삭제" loading="lazy" decoding="async"></button><figcaption><span class="sid">B09b</span>Admin만 보는 사용자 관리: 같은 고객 범위 안에서만 사용자 생성·삭제</figcaption></figure></div>
+<p>보안 테스트 134개가 위 경계를 고정한다(어댑터 투영 필드, 템플릿 Role 권한, 알람·큐 설정, 배포 workflow 단계 순서 등).</p>
+</section>
+
+<!-- 11 -->
+<section id="observability">
+<h2><span class="n">11</span>관측: 로그·지표·추적·알람<span class="roles"><span class="role">CE</span><span class="role">DO</span></span></h2>
+<div class="grid2">
+<div class="card"><h4>로그 <span class="pill live">실제 환경 확인</span></h4><p>Lambda 8개가 스택 로그 그룹(30일)에 JSON 한 줄. API는 요청마다 <code>route·status·duration_ms·job_id</code>. 같은 <code>job_id</code>로 Worker 로그까지 찾음(실측: <code>POST /assessments 202 4484ms</code> → Worker 15줄).</p></div>
+<div class="card"><h4>지표(EMF) <span class="pill live">실제 환경 확인</span></h4><p>역할별 Bedrock 호출·지연·토큰, 관점·판정·판정 주체별 결과 수, Worker별 배달·재배달. 실측: 평가 1회 Assessment 호출 6, 입력 토큰 47,460.</p></div>
+<div class="card"><h4>추적(X-Ray) <span class="pill live">실제 환경 확인</span></h4><p>API → SQS → Worker를 trace link로 연결. Bedrock·GitHub·AWS·DynamoDB 구간별 시간. X-Ray SDK(유지보수 모드) 대신 botocore·urllib 두 곳만 감쌈.</p></div>
+<div class="card"><h4>알람 <span class="pill live">실제 환경 확인</span></h4><p>16개 → SNS. 강제로 ALARM 상태를 만들어 SNS 발송 성공, 다음 평가 뒤 OK 복귀 확인.</p></div>
+</div>
+<div class="tw"><table>
+<tr><th>알람</th><th>대상</th><th>조건</th><th>왜</th></tr>
+<tr><td>DLQ 깊이</td><td>평가·조치·배포·정책 추출</td><td class="num">&gt; 0</td><td>기록조차 못 한 작업이 있다는 뜻</td></tr>
+<tr><td>가장 오래된 메시지</td><td>작업 큐 4</td><td class="num">&gt; 1800s, 5분×2</td><td>Worker가 멈췄거나 밀림</td></tr>
+<tr><td>Lambda Errors</td><td>Worker 4</td><td class="num">&gt; 0</td><td>재시도 전 실패 감지</td></tr>
+<tr><td>Lambda Throttles</td><td>Worker 4</td><td class="num">&gt; 0</td><td>동시성 한도</td></tr>
+</table></div>
+<p><span class="pill lim">한계</span> HTTP API는 X-Ray를 지원하지 않아 추적은 API Lambda부터 시작한다. 임계값(30분)은 추정이며 실측 근거가 없다. <span class="pill todo">미실행</span> CloudWatch 대시보드와 배포 화면의 관측·비용 실제 값(O-05).</p>
+</section>
+
+<!-- 12 -->
+<section id="quality">
+<h2><span class="n">12</span>품질 측정 ★<span class="roles"><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>측정</th><th>조건</th><th>결과</th><th>상태</th></tr>
+<tr><td>모델 탐색</td><td>45 모델 × 6 Case × 5</td><td>역할별 후보</td><td><span class="pill ok">완료</span></td></tr>
+<tr><td>역할별 재선정</td><td>평가 37×5, Parent 16×5, 조치 18×3, 추출 12조각×2</td><td>0.94 / 0.90 / 0.98</td><td><span class="pill live">실제 Bedrock</span></td></tr>
+<tr><td>리소스 Golden</td><td>EC2·RDS·ALB 9 Rule × 3관점 = 27 좌표 × 5</td><td>27/27 (19 → 8 → 27, 측정 도구 결함 2개 수정)</td><td><span class="pill live">실제 Bedrock</span></td></tr>
+<tr><td>점수 경계</td><td>24 Case × 5</td><td>코드 14/14, AI 9/10 → 10/10, 반복 일치 1.0</td><td><span class="pill live">실제 Bedrock</span></td></tr>
+<tr><td>정책 원문 추출</td><td>사내 체크리스트 50.7KB</td><td>후보 139, seed 14/16 일치</td><td><span class="pill live">실제 Bedrock</span></td></tr>
+<tr><td>폐루프 E2E</td><td>sandbox</td><td>126/126</td><td><span class="pill live">실제 환경 확인</span></td></tr>
+<tr><td>출시 게이트(Golden release)</td><td>Post-Deploy 18 Case × 5</td><td>—</td><td><span class="pill todo">미실행</span></td></tr>
+</table></div>
+<h3>측정이 바꾼 것</h3>
+<ul>
+<li>2026-09 점수 타당성: 정확도 21/24, 오류가 모두 "보류" 방향 → 경계를 의미로 재설정(ADR-0024).</li>
+<li>2026-12 점수 경계 라이브: 공인 IP 없는 EC2를 AI가 5/5 보류. AWS가 없는 필드를 아예 빼는 관례를 코드가 명시하도록 수정 → 5/5 PASS.</li>
+<li>리소스 Golden 첫 실측 19/27: 같은 파일을 파일·블록·줄 locator로 다르게 세는 측정 도구 문제, 그다음 8/27은 측정 코드가 AWS locator를 잘라낸 문제. 측정 도구도 검증 대상이다.</li>
+</ul>
+<p><span class="pill todo">미실행</span> 출시 게이트: Case가 요구하는 snapshot 12개와 생성 도구가 없고, producer가 운영 판정 순서(06장)를 지나지 않아 측정 도구 정비가 먼저다.</p>
+</section>
+
+<!-- 13 -->
+<section id="resilience">
+<h2><span class="n">13</span>신뢰성과 회복력<span class="roles"><span class="role">CE</span><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="flow"><svg viewBox="0 0 900 170" role="img" aria-label="Job 상태 전이">
+<defs><marker id="ah13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ahf"/></marker></defs>
+<rect class="box" x="20" y="55" width="140" height="56" rx="8"/><text class="bt" x="90" y="88">QUEUED</text>
+<rect class="box" x="250" y="55" width="140" height="56" rx="8"/><text class="bt" x="320" y="88">RUNNING</text>
+<rect class="box ok" x="500" y="10" width="160" height="56" rx="8"/><text class="bt" x="580" y="43">COMPLETED</text>
+<rect class="box bad" x="500" y="100" width="160" height="56" rx="8"/><text class="bt" x="580" y="133">FAILED</text>
+<rect class="box muted" x="740" y="100" width="140" height="56" rx="8"/><text class="bt" x="810" y="125">DLQ</text><text class="bs" x="810" y="143">기록 실패만</text>
+<path class="msg" d="M160 83 H248" marker-end="url(#ah13)"/><path class="msg" d="M390 75 L498 40" marker-end="url(#ah13)"/><path class="msg" d="M390 92 L498 126" marker-end="url(#ah13)"/><path class="msg ret" d="M660 128 H738" marker-end="url(#ah13)"/>
+<text class="el" x="445" y="40">조건부 쓰기 1회</text><text class="el" x="430" y="155">3번째 실패 / 4번째 배달</text>
+</svg></div>
+<div class="tw"><table>
+<tr><th>장치</th><th>동작</th><th>상태</th></tr>
+<tr><td>배달 횟수로 실패 확정</td><td>1·2번째 실패는 재시도, 3번째는 기록 후 소비, 4번째 배달은 일하지 않고 <code>RETRIES_EXHAUSTED</code>. 큐 <code>maxReceiveCount</code> 4, 가시성 960s</td><td><span class="pill ok">완료</span> <span class="pill todo">라이브 장애 주입 미실행</span></td></tr>
+<tr><td>대안 비교</td><td>DLQ 소비 Lambda(DLQ가 비어 알람 의미 상실), 알람 → Lambda(작업 번호 없음) 대신 Worker 판단 채택</td><td>DEC-0039</td></tr>
+<tr><td>성공 완료 기록</td><td>revision이 맞고 끝나지 않았을 때만 <code>QUEUED → RUNNING → COMPLETED</code>를 조건부 쓰기 한 번으로</td><td><span class="pill live">평가 Job 확인</span> <span class="pill todo">조치 Job 미확인</span></td></tr>
+<tr><td>Outbox</td><td>Job과 전송 의도를 함께 저장, Sweeper 1분</td><td><span class="pill ok">완료</span></td></tr>
+<tr><td>멱등 저장</td><td>재배달된 task가 처음부터 돌아도 결과 중복 없음(checkpoint 없음)</td><td><span class="pill ok">완료</span></td></tr>
+<tr><td>리소스 없음</td><td>평가 실패 대신 미판정·Drift 불일치</td><td><span class="pill live">실제 환경 확인</span></td></tr>
+<tr><td>Lambda 시간</td><td>최장 실측: 평가 154s · 배포 97s · 조치 45s · 정책 추출 299s(50KB). timeout 15분 유지</td><td><span class="pill lim">한계</span> 추출 약 150KB까지</td></tr>
+</table></div>
+</section>
+
+<!-- 14 -->
+<section id="cost">
+<h2><span class="n">14</span>비용<span class="roles"><span class="role">CE</span><span class="role">SA</span></span></h2>
+<div class="tw"><table>
+<tr><th>결정</th><th>비용 효과</th></tr>
+<tr><td>상시 컴퓨트 없음(Lambda·HTTP API·SQS·DynamoDB on-demand)</td><td>쉬는 동안 고정비 거의 0</td></tr>
+<tr><td>workload 매일 삭제, EC2·RDS·ALB 기본 꺼짐</td><td>평가 대상의 시간당 비용 제거(11-30 실수로 함께 생성된 뒤 스위치 도입)</td></tr>
+<tr><td>RDS 대신 DynamoDB</td><td>DB 상시 비용 없음</td></tr>
+<tr><td>비싼 모델은 조치에만</td><td>호출 수가 많은 평가·대화는 Haiku</td></tr>
+<tr><td>코드 판정 우선</td><td>점수 경계 측정에서 같은 Case 집합 Bedrock 호출 48 → 20</td></tr>
+</table></div>
+<p>실측된 사용량: 평가 1회 Assessment 호출 6·입력 토큰 47,460, 정책 추출(50KB) 입력 439,128·출력 78,798 토큰.</p>
+<p><span class="pill todo">미실행</span> 평가 1회 금액 환산, 월 실제 청구(Cost Explorer), 쉬는 날 비용. 배포 화면의 비용 항목(O-05)과 함께 채운다.</p>
+</section>
+
+<!-- 15 -->
+<section id="verification">
+<h2><span class="n">15</span>검증 전략과 결과<span class="roles"><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>층</th><th>수</th><th>무엇을</th></tr>
+<tr><td>unit</td><td class="num">1,730</td><td>술어, 어댑터, Worker 시도별 동작, 지표·추적 형식</td></tr>
+<tr><td>contract</td><td class="num">248</td><td>실행 가능한 Contract(<code>packages/contracts</code>)와 fixture</td></tr>
+<tr><td>integration</td><td class="num">23</td><td>Worker 흐름</td></tr>
+<tr><td>security</td><td class="num">134</td><td>템플릿 권한, 투영 필드, 배포 단계, 알람 커버리지</td></tr>
+<tr><td>Golden / 반복 측정</td><td>12장</td><td>실제 Bedrock</td></tr>
+<tr><td>라이브 E2E</td><td>05장</td><td>sandbox</td></tr>
+</table></div>
+<p>규칙: "코드·테스트 완료"와 "실제 환경에서 확인"을 작업 목록에서 다른 상태로 적는다. 라이브 확인이 남은 작업은 완료로 표시하지 않는다. 측정 결과에는 조건과 한계를 함께 남긴다.</p>
+</section>
+
+<!-- 16 -->
+<section id="operations">
+<h2><span class="n">16</span>운영 절차<span class="roles"><span class="role">CE</span><span class="role">DO</span></span></h2>
+<ol class="steps">
+<li><span><b>bootstrap</b>: OIDC Provider·배포 Role(저장소의 immutable OIDC subject prefix로 신뢰)</span></li>
+<li><span><b>Foundation</b>: 두 Environment 승인 뒤 CloudFormation</span></li>
+<li><span><b>onboarding</b>: 고객 계정에 state·lock·Role</span></li>
+<li><span><b>GitHub App</b> 설치와 Secret 등록, ISMS-P 기준선 게시</span></li>
+<li><span><b>일상</b>: workload 기준선 복원 → 시연 → 저장된 삭제 plan으로 teardown</span></li>
+<li><span><b>장애</b>: 알람 → <code>job_id</code>로 로그 → X-Ray → 재요청(정책 추출은 같은 실행 재개)</span></li>
+</ol>
+<p>문서 체계: PRD(약속) · DESIGN(구현) · DECISIONS/ADR(이유) · TASKS(남은 일) · PROGRESS(현재) · RUNBOOK(절차, 유일) · TROUBLESHOOTING · CHANGELOG · 날짜별 worklog. 같은 내용을 두 곳에 쓰지 않는 문서 책임 표를 둔다.</p>
+</section>
+
+<!-- 17 -->
+<section id="defects">
+<h2><span class="n">17</span>검증하면서 찾아 고친 결함<span class="roles"><span class="role">CE</span><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>#</th><th>증상</th><th>원인</th><th>고친 것</th></tr>
+<tr><td class="num">1</td><td>Foundation 배포가 OIDC AssumeRole에서 거부</td><td>저장소가 immutable OIDC subject를 쓰는데 trust는 이름 기반 prefix</td><td>prefix를 API로 읽어 설정, 배포 job이 자기 토큰 <code>sub</code>를 AWS 자격 증명 전에 대조</td></tr>
+<tr><td class="num">2</td><td>버킷이 없으면 첫 평가가 Lambda 실패</td><td>not-found 예외가 수집기에서 그대로 올라감</td><td>미판정·Drift 불일치로 처리(DEC-0038)</td></tr>
+<tr><td class="num">3</td><td>AI 조치가 <code>PATCH_GENERATION_FAILED</code></td><td>모델 출력 4,096 토큰에서 잘림</td><td>8,192로 상향, 기존 파일·스냅숏 검증</td></tr>
+<tr><td class="num">4</td><td>apply 후 재평가가 시작되지 않음</td><td>완료 신호를 만드는 쪽이 없음(<code>echo</code>만)</td><td>EventBridge 완료 Event + run 재조회 검증(V-14)</td></tr>
+<tr><td class="num">5</td><td>콘솔이 <code>APPLIED</code>에서 멈춰 보임</td><td>중간 상태에서 조회 종료</td><td>검증 완료까지 조회, 열 때 재조회</td></tr>
+<tr><td class="num">6</td><td>실행 이력 목록이 비거나 잘림</td><td>하위 레코드 919개 키에 limit 적용</td><td>본 레코드 필터 후 limit, 이어 읽기 커서</td></tr>
+<tr><td class="num">7</td><td>Deny만 있는 버킷 정책이 FAIL</td><td>술어 없이 모델 해석</td><td>코드 술어 + 해석 필요한 모양만 보류</td></tr>
+<tr><td class="num">8</td><td>판정 결과가 <code>EXECUTION_ERROR</code></td><td>모델이 Terraform 주소를 근거로 인용</td><td>파일 locator로 정규화</td></tr>
+<tr><td class="num">9</td><td>Policy Q&amp;A가 일부 Rule을 모름</td><td>문맥이 앞 40개</td><td>글자 예산 48k</td></tr>
+<tr><td class="num">10</td><td>3번 실패한 작업이 "진행 중"으로 남음</td><td>DLQ로 갈 때 상태를 바꾸는 쪽이 없음</td><td>배달 횟수로 <code>FAILED</code>(DEC-0039)</td></tr>
+<tr><td class="num">11</td><td>성공한 작업이 <code>QUEUED</code>로 남음</td><td>완료를 Job에 쓰지 않음</td><td>조건부 쓰기로 <code>COMPLETED</code></td></tr>
+<tr><td class="num">12</td><td>콘솔 정책 업로드 "Failed to fetch"</td><td>presigned PUT에 버킷 CORS 없음(preflight 403)</td><td>콘솔 origin만 허용하는 CORS</td></tr>
+<tr><td class="num">13</td><td>X-Ray에서 Worker가 API와 끊김</td><td>SQS 메시지에 trace header 없음</td><td>모든 send에 <code>AWSTraceHeader</code></td></tr>
+<tr><td class="num">14</td><td>자동 배포가 CloudFormation 전에 멈춤</td><td>재사용 workflow에 Environment secret 미전달</td><td><code>secrets: inherit</code></td></tr>
+<tr><td class="num">15</td><td>공인 IP 없는 EC2가 "판단 보류"</td><td>AWS가 없는 필드를 빼서 AI가 확인 불가로 읽음</td><td>공인 IP 목록을 코드가 명시</td></tr>
+</table></div>
+<p>팀 기간(M0–M4)의 결함 기록은 <a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/archive/PROGRESS-team-2026.md">archive</a>에 원문으로 보존했다.</p>
+</section>
+
+<!-- 18 -->
+<section id="limits">
+<h2><span class="n">18</span>한계와 다음 단계<span class="roles"><span class="role">SA</span></span></h2>
+<div class="tw"><table>
+<tr><th>한계</th><th>이유 / 영향</th></tr>
+<tr><td>단일 계정·단일 리전</td><td>비용. 고객 계정 배포형이라 멀티 리전은 고객 선택</td></tr>
+<tr><td>대상 리소스 S3·EC2·RDS·ALB + 계정 단위 7통제</td><td>MVP 범위. IAM 리소스 평가는 다음 단계</td></tr>
+<tr><td>EC2·RDS·ALB 라이브 평가 미실행</td><td>시간당 비용. 합성 Golden 27×5로만 확인</td></tr>
+<tr><td>정책 문서 약 150KB 한계</td><td>조각 순차 처리 15분. 업로드는 20MB까지 받음</td></tr>
+<tr><td>고객 데모 저장소 public</td><td>무료 플랜에서 승인자 기능 유지. 의도적 비준수 리소스는 매일 삭제</td></tr>
+<tr><td>알람 임계값 추정</td><td>실제 트래픽 없음</td></tr>
+</table></div>
+<h3>다음 단계</h3>
+<ul>
+<li>O-05: 배포 화면 관측·비용 7항목을 CloudWatch·CloudTrail·Cost Explorer 실제 값으로</li>
+<li>F-05: IAM 평가(미사용 자격·개인별 식별·Access Analyzer 권한 검토)</li>
+<li>장애 주입: Worker 강제 실패 → <code>FAILED</code>·알람 도착 시간 실측</li>
+<li>V-07: 출시 게이트 측정 도구 정비 후 실측</li>
+<li>EC2·RDS·ALB를 켜서 평가하고 바로 삭제하는 라이브 검증</li>
+</ul>
+</section>
+
+<!-- 19 -->
+<section id="evidence">
+<h2><span class="n">19</span>증빙과 화면 캡처<span class="roles"><span class="role">CE</span><span class="role">SA</span><span class="role">DO</span></span></h2>
+<div class="tw"><table>
+<tr><th>증빙</th><th>상태</th></tr>
+<tr><td>Govlens 콘솔 12장: 로그인, 평가 요약·상태별 분류·판정 주체, 조치 상세, 배포 전후 비교, 실행 이력, 사용자 관리, 정책 문서·후보, Policy Q&amp;A(05·06·10장)</td><td><span class="pill ok">반영</span></td></tr>
+<tr><td>Govlens 콘솔: 감사 이력(조회 결함 수정 후), 배포 승인 직전 화면</td><td><span class="pill todo">캡처 예정</span></td></tr>
+<tr><td>GitHub 공개 화면 11장: AI 조치 PR, plan·apply와 승인 기록, teardown·복원, 자동 배포 성공·실패, 브랜치 규칙 차단(05·08·09장)</td><td><span class="pill ok">반영</span></td></tr>
+<tr><td>GitHub 설정: Environment 승인 규칙, GitHub App 권한</td><td><span class="pill todo">캡처 예정</span></td></tr>
+<tr><td>AWS: 스택·Lambda·SQS, 읽기 전용 Role, 알람·발송 기록, 로그 추적, X-Ray, EMF 지표, 비용</td><td><span class="pill todo">캡처 예정</span></td></tr>
+</table></div>
+<h3>측정·기록 원본</h3>
+<ul>
+<li><a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/evaluations/data/model-reselection-20261201.md">역할별 모델 재측정 (2026-12-01)</a></li>
+<li><a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/evaluations/data/score-boundary-20261202-live.md">점수 경계 라이브 측정 (2026-12-02)</a></li>
+<li><a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/evaluations/data/resource-golden-20261201.json">리소스 Golden 27×5</a></li>
+<li><a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/evaluations/data/checklist-candidates-20261202.md">정책 원문 후보 추출</a></li>
+<li><a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/evaluations/BEDROCK_MODEL_SELECTION.md">Bedrock 45 모델 비교</a></li>
+<li><a href="https://github.com/a4527/GOVLENS-SERVICE/tree/main/docs/worklogs">날짜별 작업일지</a> · <a href="https://github.com/a4527/GOVLENS-SERVICE/tree/main/docs/adr">ADR</a> · <a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/docs/DECISIONS.md">DECISIONS</a></li>
+</ul>
+</section>
+</main>
+</div>
+<script>
+(function(){
+  var secs=[].slice.call(document.querySelectorAll('main section'));
+  var toc=document.getElementById('toc'), tocM=document.getElementById('toc-m');
+  secs.forEach(function(s){
+    var h=s.querySelector('h2'); var n=h.querySelector('.n'); var r=h.querySelector('.roles');
+    var t=h.textContent; if(n) t=t.replace(n.textContent,''); if(r) t=t.replace(r.textContent,''); t=t.trim();
+    var li=document.createElement('li'); var a=document.createElement('a');
+    a.href='#'+s.id; a.textContent=(n?n.textContent+' ':'')+t; li.appendChild(a); toc.appendChild(li);
+    tocM.appendChild(li.cloneNode(true));
+  });
+  var links=[].slice.call(toc.querySelectorAll('a'));
+  function mark(){
+    var y=window.scrollY+120, cur=secs[0].id;
+    secs.forEach(function(s){ if(s.offsetTop<=y) cur=s.id; });
+    links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href')==='#'+cur); });
+  }
+  window.addEventListener('scroll',mark,{passive:true}); mark();
+})();
+</script>
+<script>
+(function(){
+  var box=document.createElement('div'); box.className='shot-zoom'; box.hidden=true;
+  var big=document.createElement('img'); big.alt=''; box.appendChild(big);
+  var active=null;
+  function close(){ box.hidden=true; if(active) active.open.focus(); active=null; }
+  function sync(){ big.src=active.img.src; big.alt=active.img.alt; }
+  box.addEventListener('click',close);
+  document.addEventListener('keydown',function(e){
+    if(box.hidden) return;
+    if(e.key==='Escape') close();
+    else if(active&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ active.step(e.key==='ArrowRight'?1:-1); sync(); e.preventDefault(); }
+  });
+  document.body.appendChild(box);
+
+  [].slice.call(document.querySelectorAll('.shots')).forEach(function(root){
+    var figs=[].slice.call(root.children).filter(function(el){ return el.matches('figure.shot'); });
+    if(!figs.length) return;
+    var stage=document.createElement('figure'); stage.className='shot shot-stage';
+    var open=document.createElement('button'); open.type='button'; open.className='shot-open'; open.setAttribute('aria-label','크게 보기');
+    var img=document.createElement('img'); img.decoding='async'; open.appendChild(img);
+    var cap=document.createElement('figcaption'); cap.setAttribute('aria-live','polite');
+    stage.appendChild(open); stage.appendChild(cap);
+    var rail=document.createElement('div'); rail.className='shot-thumbs';
+    var g={img:img,open:open,i:0};
+    function show(k){
+      g.i=(k+figs.length)%figs.length;
+      var f=figs[g.i], src=f.querySelector('img'), c=f.querySelector('figcaption');
+      img.src=src.src; img.alt=src.alt; cap.innerHTML=c?c.innerHTML:'';
+      figs.forEach(function(x,n){ x.classList.toggle('on',n===g.i); x.querySelector('.shot-open').setAttribute('aria-pressed',n===g.i?'true':'false'); });
+    }
+    g.step=function(d){ show(g.i+d); };
+    figs.forEach(function(f,k){
+      var b=f.querySelector('.shot-open'), sid=f.querySelector('.sid'), c=f.querySelector('figcaption'), label='캡처 '+(k+1);
+      if(c){ var t=c.cloneNode(true), s=t.querySelector('.sid'); if(s) s.remove(); label=(sid?sid.textContent+' · ':'')+t.textContent.trim(); }
+      if(sid) b.setAttribute('data-sid',sid.textContent);
+      b.setAttribute('aria-label',label+' — 미리 보기로 선택'); b.title=label;
+      b.addEventListener('click',function(){ show(k); });
+      rail.appendChild(f);
+    });
+    open.addEventListener('click',function(){ active=g; sync(); box.hidden=false; });
+    var tog=document.createElement('button'); tog.type='button'; tog.className='shots-toggle';
+    tog.innerHTML='<span class="chev" aria-hidden="true">▶</span><span></span><span class="act"></span>';
+    tog.children[1].textContent='화면 캡처 '+(root.getAttribute('data-count')||figs.length+'장')+' · '+(root.getAttribute('data-for')||'');
+    function setOpen(on){ root.classList.toggle('collapsed',!on); tog.setAttribute('aria-expanded',on?'true':'false'); tog.lastChild.textContent=on?'접기':'펼쳐 보기'; }
+    tog.addEventListener('click',function(){ setOpen(root.classList.contains('collapsed')); });
+    root.classList.add('gallery'); if(figs.length===1) root.classList.add('single');
+    root.appendChild(tog); root.appendChild(stage); root.appendChild(rail);
+    setOpen(false);
+    show(0);
+  });
+})();
+</script>
+</body>
+</html>

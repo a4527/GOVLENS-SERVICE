@@ -49,7 +49,9 @@ body {
 .topbar .brand { font-weight: 700; }
 .topbar .role-chip { font-size: 11px; padding: 3px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
 .topbar .role-chip.admin { color: var(--accent); border-color: var(--accent); }
-.topbar nav { display: flex; gap: 6px; margin-left: 10px; }
+.topbar nav { display: flex; gap: 6px; margin-left: 10px; min-width: 0; overflow-x: auto; }
+/* 메뉴·브랜드·버튼은 줄지 않는다. 좁으면 메뉴만 가로 스크롤한다(글자가 세로로 꺾이지 않게). */
+.topbar .brand, .topbar .role-chip, .topbar nav button, .topbar .who, .topbar .logout-btn, .topbar .profile-pick { white-space: nowrap; flex-shrink: 0; }
 .topbar nav button { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
 .topbar nav button.active, .topbar nav button:hover { color: var(--text); background: var(--panel-2); border-color: var(--line); }
 .topbar .spacer { flex: 1; }
@@ -168,7 +170,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .candidate.non-approvable.rejected { border-left: 3px solid var(--err); }
 .candidate.non-approvable .candidate-fields.compact { margin-left: 0; }
 table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 9px; border-bottom: 1px solid var(--line); font-size: 13px; }
+th, td { text-align: left; padding: 9px; border-bottom: 1px solid var(--line); font-size: 13px; word-break: keep-all; } /* 한글 단어("코드", "충족")가 글자 단위로 꺾이지 않게 */
 th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
 code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
 
