@@ -8,7 +8,7 @@ Assessment가 이미 사용한 정책을 바꾸지 않고 fail-closed한다.
 이 경로는 고객 정책 업로드 기능이 아니다. 검토·커밋된 Registry만 게시하며, 고객 업로드
 경로는 `docs/design/POLICY_INGESTION.md`의 별도 Delivery gate를 따른다.
 
-Registry는 둘이다(`--registry`). `legacy`는 `fixtures/rules/`의 자동 평가 Rule 16개이고,
+Registry는 둘이다(`--registry`). `legacy`는 `fixtures/rules/`의 자동 평가 Rule 19개(seed 16 + V-09 계정 단위 3)이고,
 `isms-p-2023`은 `fixtures/baselines/isms-p-2023/`의 ISMS-P 인증기준 기준선이다 — 101개 항목
 전부가 MANUAL Rule이며 `profile-isms-p-baseline@v1`로 게시된다(ADR-0026). 고객은 ISMS-P를
 업로드하지 않는다. 게시된 기준선을 Profile 게시 때 `baseline`으로 고른다.

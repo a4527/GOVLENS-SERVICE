@@ -406,9 +406,14 @@ class IacHintTest(unittest.TestCase):
 class CatalogScopeTest(unittest.TestCase):
     def test_the_catalog_covers_every_shipped_fixture_rule_exactly_once(self) -> None:
         registry = load_rule_registry(RULES_PATH)
-        rule_ids = sorted(rule.rule_id for rule in registry.rules)
+        rule_ids = sorted(rule.rule_id for rule in registry.rules if rule.is_legacy)
 
         self.assertEqual(rule_ids, sorted(LEGACY_RULE_CONTROL_KEYS))
+        # 체크리스트 후보 추출(V-09)로 추가한 Rule은 control_key를 스스로 갖는다.
+        for rule in registry.rules:
+            if not rule.is_legacy:
+                with self.subTest(rule=rule.rule_id):
+                    self.assertIsNotNone(MVP_CONTROL_CATALOG.control(rule.control_key or ""))
         for rule_id, control_key in LEGACY_RULE_CONTROL_KEYS.items():
             with self.subTest(rule=rule_id):
                 self.assertIsNotNone(MVP_CONTROL_CATALOG.control(control_key))

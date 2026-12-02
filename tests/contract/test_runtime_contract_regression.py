@@ -115,7 +115,7 @@ class LegacyRuleBehaviourTest(unittest.TestCase):
     def test_every_committed_fixture_rule_still_loads(self) -> None:
         registry = load_rule_registry(RULES_PATH)
 
-        self.assertEqual(len(registry.rules), 16)
+        self.assertEqual(len([rule for rule in registry.rules if rule.is_legacy]), 16)
 
     def test_a_legacy_rule_keeps_the_three_original_perspectives(self) -> None:
         """`evaluation_type is None`인 Rule의 실행 계획은 이 변경으로 바뀌지 않는다."""
@@ -128,7 +128,7 @@ class LegacyRuleBehaviourTest(unittest.TestCase):
             derive_drift=True,
         )
 
-        for rule in registry.rules:
+        for rule in (rule for rule in registry.rules if rule.is_legacy):
             with self.subTest(rule=rule.rule_id):
                 self.assertTrue(rule.is_legacy)
                 self.assertEqual(
@@ -151,7 +151,8 @@ class LegacyRuleBehaviourTest(unittest.TestCase):
             derive_drift=True,
         )
 
-        self.assertEqual(len(planner.drift_rules(registry.rules)), len(registry.rules))
+        legacy = tuple(rule for rule in registry.rules if rule.is_legacy)
+        self.assertEqual(len(planner.drift_rules(legacy)), len(legacy))
 
 
 if __name__ == "__main__":

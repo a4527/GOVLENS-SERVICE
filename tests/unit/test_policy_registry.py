@@ -19,6 +19,7 @@ S3 = "AWS::S3::Bucket"
 EC2 = "AWS::EC2::Instance"
 RDS = "AWS::RDS::DBInstance"
 ALB = "AWS::ElasticLoadBalancingV2::LoadBalancer"
+ACCOUNT = "AWS::Account::SecurityPosture"
 MULTIRESOURCE_PROFILE_ID = "profile-multiresource-baseline"
 
 
@@ -381,7 +382,7 @@ class MultiResourceProfileTest(unittest.TestCase):
 
         reachable = {
             rule_id
-            for resource_type in (S3, EC2, RDS, ALB)
+            for resource_type in (S3, EC2, RDS, ALB, ACCOUNT)
             for rule_id in self._rule_ids(resource_type, AssessmentPhase.INITIAL)
         }
 
@@ -483,11 +484,11 @@ class ControlMappingTest(unittest.TestCase):
         partial = coverage["ISMS-P-2.6.2"]
         self.assertEqual((partial.evaluated_rules, partial.total_rules), (2, 5))
         self.assertFalse(partial.is_complete)
-        # 2.9.4도 RDS/ALB 로깅 Rule을 얻었으므로 S3 Context만으로는 더 이상 완전하지 않다.
+        # 2.9.4도 RDS/ALB 로깅·CloudTrail Rule을 얻었으므로 S3 Context만으로는 완전하지 않다.
         self.assertFalse(coverage["ISMS-P-2.9.4"].is_complete)
         self.assertEqual(
             (coverage["ISMS-P-2.9.4"].evaluated_rules, coverage["ISMS-P-2.9.4"].total_rules),
-            (1, 3),
+            (1, 4),
         )
 
     def test_rejects_an_unknown_control(self) -> None:

@@ -2,6 +2,10 @@
 
 사용자에게 의미 있는 제품 요구사항과 프로젝트 문서·구조의 변경을 날짜별로 기록한다.
 
+## 2026-12-02
+
+- 로컬 정책 원문을 업로드와 같은 정규화·후보 추출 경로로 처리하는 `scripts/extract_policy_candidates.py`를 추가했다. 사내 체크리스트에서 후보 139개를 뽑았고, 사람이 만든 seed Rule 16개 중 14개와 같은 항목·Control이 나왔다. 체크리스트 원문의 기록 digest를 현재 파일 기준으로 갱신했다. 후보에서 나온 계정 단위 Rule 3개(CloudTrail·IAM 비밀번호 정책·루트 액세스 키)를 추가해 `profile-multiresource-baseline`이 v2(18 Rule)가 됐다. (V-09)
+
 ## 2026-12-01
 
 - 시나리오별 흐름 그림(`scenario-*.svg`) 왼쪽 아래에 그 시나리오가 DynamoDB에 만들고(생성)·바꾸고(변경)·읽는 item을 단계 번호와 함께 표시한다. `scripts/generate_scenario_diagrams.py`가 생성한다.

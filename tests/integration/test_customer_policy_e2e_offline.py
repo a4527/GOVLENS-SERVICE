@@ -998,7 +998,7 @@ class CustomerPolicyEndToEndTest(unittest.TestCase):
         assessment, report = self._run_assessment(
             "profile-multiresource-baseline", aws_tool=aws_tool, github_tool=github_tool
         )
-        self.assertEqual(assessment.policy_profile_version, "v1")
+        self.assertEqual(assessment.policy_profile_version, "v2")
         self.assertEqual(report.coverage.percentage, 100.0)
         # 15 legacy rules × 3 perspectives, each resource only sees its own rules.
         self.assertEqual(report.coverage.planned_evaluations, 15 * 3)

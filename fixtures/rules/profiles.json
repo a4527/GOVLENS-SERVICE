@@ -13,7 +13,7 @@
   },
   {
     "policy_profile_id": "profile-multiresource-baseline",
-    "version": "v1",
+    "version": "v2",
     "rule_references": [
       {"rule_id": "S3-PUBLIC-001", "version": "2026-08-31"},
       {"rule_id": "S3-ACL-001", "version": "2026-08-31"},
@@ -29,7 +29,10 @@
       {"rule_id": "RDS-ENCRYPT-001", "version": "2026-09-03"},
       {"rule_id": "RDS-LOGGING-001", "version": "2026-09-03"},
       {"rule_id": "ALB-HTTPS-001", "version": "2026-09-03"},
-      {"rule_id": "ALB-LOGGING-001", "version": "2026-09-03"}
+      {"rule_id": "ALB-LOGGING-001", "version": "2026-09-03"},
+      {"rule_id": "ACCOUNT-CLOUDTRAIL-001", "version": "2026-12-02"},
+      {"rule_id": "IAM-PASSWORD-001", "version": "2026-12-02"},
+      {"rule_id": "IAM-ROOT-KEY-001", "version": "2026-12-02"}
     ]
   }
 ]

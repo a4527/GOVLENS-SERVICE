@@ -45,7 +45,8 @@
     "rule_references": [
       {"rule_id": "S3-LOGGING-001", "version": "2026-08-31"},
       {"rule_id": "RDS-LOGGING-001", "version": "2026-09-03"},
-      {"rule_id": "ALB-LOGGING-001", "version": "2026-09-03"}
+      {"rule_id": "ALB-LOGGING-001", "version": "2026-09-03"},
+      {"rule_id": "ACCOUNT-CLOUDTRAIL-001", "version": "2026-12-02"}
     ]
   },
   {
@@ -78,6 +79,32 @@
     "rule_references": [
       {"rule_id": "S3-PUBLIC-001", "version": "2026-08-31"},
       {"rule_id": "ALB-HTTPS-001", "version": "2026-09-03"}
+    ]
+  },
+  {
+    "control_id": "ISMS-P-2.5.4",
+    "title": "비밀번호 관리",
+    "source_reference": {
+      "source_id": "isms-p-2023",
+      "source_version": "2023-10-31",
+      "locator": "control/2.5.4",
+      "content_sha256": "66b6f62f99aa5d7e4c5f7fe13ee45b600e82f4e7663523b1f48ca40ab5c5b45e"
+    },
+    "rule_references": [
+      {"rule_id": "IAM-PASSWORD-001", "version": "2026-12-02"}
+    ]
+  },
+  {
+    "control_id": "ISMS-P-2.5.5",
+    "title": "특수 계정 및 권한 관리",
+    "source_reference": {
+      "source_id": "isms-p-2023",
+      "source_version": "2023-10-31",
+      "locator": "control/2.5.5",
+      "content_sha256": "3537ec8f8f3acdd08b1f7301df701c7512c5140888bf428940fef5d2c5986eff"
+    },
+    "rule_references": [
+      {"rule_id": "IAM-ROOT-KEY-001", "version": "2026-12-02"}
     ]
   }
 ]
