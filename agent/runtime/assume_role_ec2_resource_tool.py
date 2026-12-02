@@ -56,6 +56,12 @@ _SECURITY_GROUP_FIELDS = ("GroupId", "GroupName", "VpcId", "IpPermissions")
 #: public addresses is the one fact that says which tier the instance is in; without it the
 #: model answered OUT_OF_SCOPE 5/5 on both the public and the private fixture.
 _SUBNET_FIELDS = ("SubnetId", "VpcId", "MapPublicIpOnLaunch")
+#: `DescribeInstances` omits `PublicIpAddress` and `Association` when no public address
+#: exists, so an instance without one looks like an instance whose address was not read. On
+#: the private fixture the model answered INSUFFICIENT_EVIDENCE 5/5 for that reason (V-06,
+#: 2026-12-02). This code-derived list states the absence: empty means no public IPv4 address
+#: on the instance or any of its interfaces.
+PUBLIC_IPV4_ADDRESSES_KEY = "public_ipv4_addresses"
 
 
 class Ec2Client(Protocol):
@@ -110,6 +116,7 @@ class AssumeRoleEc2ResourceTool(AwsResourceTool):
                 "volumes": self._describe_volumes(ec2, instance),
                 "security_groups": self._describe_security_groups(ec2, instance),
                 "subnet": self._describe_subnet(ec2, instance),
+                PUBLIC_IPV4_ADDRESSES_KEY: _public_ipv4_addresses(instance),
             },
         )
 
@@ -248,6 +255,21 @@ def _require_complete(*, requested: list[str], returned: list[object], message: 
     described = {value for value in returned if isinstance(value, str)}
     if not set(requested).issubset(described):
         raise AwsResourceToolError(message)
+
+
+def _public_ipv4_addresses(instance: Mapping[str, object]) -> list[str]:
+    """Every public IPv4 address on the instance or its interfaces, sorted and unique."""
+    addresses = set()
+    instance_address = instance.get("PublicIpAddress")
+    if isinstance(instance_address, str) and instance_address:
+        addresses.add(instance_address)
+    for interface in _sequence(instance.get("NetworkInterfaces")):
+        association = interface.get("Association")
+        if isinstance(association, Mapping):
+            interface_address = association.get("PublicIp")
+            if isinstance(interface_address, str) and interface_address:
+                addresses.add(interface_address)
+    return sorted(addresses)
 
 
 def _sequence(value: object) -> list[Mapping[str, object]]:

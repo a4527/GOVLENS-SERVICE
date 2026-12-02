@@ -156,6 +156,7 @@ class Ec2AdapterTest(unittest.TestCase):
 
         self.assertEqual(view.resource_id, INSTANCE_ID)
         self.assertEqual(view.attributes["instance"]["PublicIpAddress"], "203.0.113.10")
+        self.assertEqual(list(view.attributes["public_ipv4_addresses"]), ["203.0.113.10"])
         self.assertIs(view.attributes["volumes"][0]["Encrypted"], False)
         self.assertEqual(
             view.attributes["security_groups"][0]["IpPermissions"][0]["IpRanges"][0]["CidrIp"],
@@ -164,6 +165,40 @@ class Ec2AdapterTest(unittest.TestCase):
         # The instance's own volumes and groups are the only ones read.
         self.assertEqual(client.volume_ids, ["vol-1"])
         self.assertEqual(client.group_ids, ["sg-1"])
+
+    def test_states_absent_public_address_as_empty_list(self):
+        """공인 IP가 없으면 AWS 응답에 필드가 없으므로, 빈 목록으로 '없음'을 적는다(V-06)."""
+
+        class PrivateEc2(Ec2):
+            def describe_instances(self, **kwargs):
+                response = super().describe_instances(**kwargs)
+                instance = response["Reservations"][0]["Instances"][0]
+                del instance["PublicIpAddress"]
+                del instance["NetworkInterfaces"][0]["Association"]
+                return response
+
+        view = self._tool(PrivateEc2()).read_resource(
+            query(EC2_INSTANCE_RESOURCE_TYPE, AwsResourceOperation.READ_RESOURCE, INSTANCE_ID)
+        )
+
+        self.assertEqual(list(view.attributes["public_ipv4_addresses"]), [])
+
+    def test_collects_interface_only_public_address(self):
+        """시작 뒤 인터페이스에만 붙은 공인 IP도 목록에 들어간다."""
+
+        class InterfaceOnlyEc2(Ec2):
+            def describe_instances(self, **kwargs):
+                response = super().describe_instances(**kwargs)
+                instance = response["Reservations"][0]["Instances"][0]
+                del instance["PublicIpAddress"]
+                instance["NetworkInterfaces"][0]["Association"] = {"PublicIp": "198.51.100.7"}
+                return response
+
+        view = self._tool(InterfaceOnlyEc2()).read_resource(
+            query(EC2_INSTANCE_RESOURCE_TYPE, AwsResourceOperation.READ_RESOURCE, INSTANCE_ID)
+        )
+
+        self.assertEqual(list(view.attributes["public_ipv4_addresses"]), ["198.51.100.7"])
 
     def test_does_not_project_user_data_key_material_or_tags(self):
         """평가 근거가 아닌 필드는 evidence 문서에 들어가지 않는다."""

@@ -360,6 +360,9 @@ def _ec2_actual(*, public: bool) -> dict[str, object]:
                 "VpcId": "vpc-1",
                 "MapPublicIpOnLaunch": False,
             },
+            # The adapter's code-derived list; empty states that no public address exists.
+            # Without it the model answered INSUFFICIENT_EVIDENCE 5/5 on the private fixture.
+            "public_ipv4_addresses": ["3.3.3.3"] if public else [],
         },
     }
 

@@ -1,6 +1,6 @@
 # Govlens 진행 현황
 
-마지막 갱신: 2026-12-02 · 관측 라이브 확인(O-02·O-03 완료), V-19 평가 라이브 확인
+마지막 갱신: 2026-12-02 · V-06 점수 경계 라이브 측정 완료, D-04 완료
 
 현재 단계: MVP 폐루프(평가 → Finding → 조치 PR → plan → 사람 승인 → apply → 재평가)는 fixture·단위·통합 테스트로 검증했다. 2026-11-30 sandbox에서 조치 apply와 배포 후 검증 Assessment까지 실행했다. 완료 신호 자동화와 배포의 전후 비교 완료를 라이브에서 확인하는 작업이 남았다.
 
@@ -18,7 +18,7 @@
 | 감사·실행 이력 (F-03, F-11) | DONE | 재로그인 후 이력·비교 조회와 권한 경계를 확인했다. [worklog](worklogs/2026-12-01.md#f-03f-04f-11-감사실행-이력과-관측비용-화면) |
 | 관측·비용 화면 (F-04) | IN PROGRESS | UI 구현과 fixture 검증 완료, O-05 live source 대기 |
 | IAM 리소스 평가 (F-05) | TODO | 선행 작업 F-01·V-05 완료 |
-| 품질 실측 (V-06, V-07) | TODO | 점수 경계 라이브 측정과 Golden release gate 실측 |
+| 품질 실측 (V-06, V-07) | IN PROGRESS | V-06 DONE: 라이브 24 Case × 5에서 CODE 14/14, MODEL 9/10 → EC2 공인 IP 없음 명시 뒤 10/10([기록](evaluations/data/score-boundary-20261202-live.md)). V-07은 snapshot·도구 준비가 필요해 보류 |
 | 관측 구현 (O-01–O-05) | IN PROGRESS | O-01 구조화 로그·API 요청 로그, O-02 알람, O-03 지표, O-04 추적(API → Worker 링크)은 2026-12-02 라이브 확인으로 DONE. O-05 데모 관측 live source만 남았다 |
 | 체크리스트 원문 후보 추출 (V-09) | DONE | 운영 경로로 원문 전체에서 후보 139개를 뽑았고 seed Rule 16개 중 14개와 일치했다. 기록 digest를 현재 원문 기준으로 고쳤고, seed 16개는 유지하면서 새 후보 Control 3개(CloudTrail·IAM 비밀번호 정책·루트 액세스 키)를 Rule로 추가했다. [worklog](worklogs/2026-12-02.md#v-09-사내-체크리스트-원문-후보-추출) |
 | 리소스 없음 평가 (V-15) | DONE | 승인된 리소스가 AWS에 없어도 평가가 실패하지 않고 AWS_ACTUAL은 미판정, DRIFT는 불일치로 남긴다([DEC-0038](DECISIONS.md#dec-0038)). sandbox 라이브 확인 |
