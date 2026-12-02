@@ -23,6 +23,8 @@ from packages.contracts.policy import (
 )
 
 RULES_PATH = Path(__file__).parents[2] / "fixtures" / "rules"
+#: V-09 체크리스트 후보 추출로 추가한 계정 단위 Rule (새 형식).
+V09_ACCOUNT_RULE_IDS = ("ACCOUNT-CLOUDTRAIL-001", "IAM-PASSWORD-001", "IAM-ROOT-KEY-001")
 
 REFERENCE = SourceReference(
     source_id="internal-policy",
@@ -49,11 +51,17 @@ def _rule(**overrides: object) -> PolicyRule:
 class LegacyRuleCompatibilityTest(unittest.TestCase):
     def test_every_committed_fixture_rule_still_loads_as_legacy(self) -> None:
         registry = load_rule_registry(RULES_PATH)
+        legacy = [rule for rule in registry.rules if rule.is_legacy]
 
-        self.assertEqual(len(registry.rules), 16)
-        for rule in registry.rules:
+        # 16개는 업로드 경로 이전의 seed다. V-09에서 체크리스트 후보로 추가한 계정 단위 Rule
+        # 3개는 새 형식(control_key·evaluation_type)이며, 그 외의 새 형식 Rule은 없어야 한다.
+        self.assertEqual(len(legacy), 16)
+        self.assertEqual(
+            sorted(rule.rule_id for rule in registry.rules if not rule.is_legacy),
+            sorted(V09_ACCOUNT_RULE_IDS),
+        )
+        for rule in legacy:
             with self.subTest(rule=rule.rule_id):
-                self.assertTrue(rule.is_legacy)
                 self.assertIsNone(rule.evaluation_type)
                 self.assertEqual(rule.required_evidence, ())
                 self.assertEqual(rule.optional_evidence, ())

@@ -478,13 +478,14 @@ ControlMapping)를 만든다.
 `(source_id, version)`으로 유일한지 교차 검증한다. Registry에 정의됐지만
 Profile allow-list에 없는 Rule은 어떤 Resource 유형으로도 Policy Context에 들어가지 않는다.
 
-Registry는 S3·EC2·RDS·ALB 네 Resource 범위의 Rule을 담는다 (`rules.s3.json`, `rules.ec2.json`,
-`rules.rds.json`, `rules.alb.json`). Profile은 둘이다.
+Registry는 S3·EC2·RDS·ALB 네 Resource 범위의 Rule(`rules.s3.json`, `rules.ec2.json`,
+`rules.rds.json`, `rules.alb.json`)과 계정 단위 Rule(`rules.account.json`)을 담는다. 계정 단위 Rule 3개는
+사내 체크리스트 후보 추출(V-09)에서 나온 것이며 `control_key`·`evaluation_type`을 갖는 새 형식이다. Profile은 둘이다.
 
 | Policy Profile | 범위 | 비고 |
 | --- | --- | --- |
 | `profile-mvp-baseline` (`v2`) | S3 6 Rule | 승인된 MVP allow-list. 신규 유형 Rule을 넣지 않는다 |
-| `profile-multiresource-baseline` (`v1`) | S3 6 + EC2 3 + RDS 4 + ALB 2 = 15 Rule | 4종 확장 범위 |
+| `profile-multiresource-baseline` (`v2`) | S3 6 + EC2 3 + RDS 4 + ALB 2 + 계정 3 = 18 Rule | 4종 확장 범위와 계정 단위 통제(CloudTrail·IAM 비밀번호 정책·루트 액세스 키). `v1`(15 Rule)을 대체 |
 
 승인된 Profile에 신규 Rule을 끼워 넣지 않는 것은 `docs/design/POLICY_INGESTION.md`의 승인 경계를 우회하지
 않기 위해서다. 어느 Profile로 평가할지는 고객 승인 시점에 정한다.

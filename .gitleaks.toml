@@ -4,6 +4,7 @@
 # Governance Control Catalog (ADR-0023) that the `generic-api-key` rule mistakes for credentials:
 #
 #   control_key="S3_BUCKET_ACL_DISABLED"            catalog control keys
+#   "mapped_control_key": "S3_BUCKET_ACL_DISABLED"  the same keys in JSON (registry, measurements)
 #   required_evidence=("S3.PUBLIC_ACCESS_BLOCK",)   evidence capability keys
 #
 # Both are upper-case symbolic names committed on purpose; neither is a secret. The patterns are
@@ -19,5 +20,6 @@ description = "Governance Control Catalog identifiers are symbolic names, not cr
 regexTarget = "line"
 regexes = [
   '''control_key="[A-Z][A-Z0-9_]*"''',
+  '''"(mapped_)?control_key": "[A-Z][A-Z0-9_]*"''',
   '''"[A-Z][A-Z0-9]*\.[A-Z][A-Z0-9_]*"''',
 ]

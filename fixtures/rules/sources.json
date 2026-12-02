@@ -5,7 +5,7 @@
     "title": "클라우드 보안 체크리스트 (통합)",
     "version": "2026-08-24",
     "artifact_id": "art-policy-internal-cloud-security-checklist",
-    "content_sha256": "510ad275a7abde2c74f941fce4bf8e15105dbda7f8165c871ccd2d3af3bbc30a"
+    "content_sha256": "58af84eab24f405f5d94100853c62e9280119c00d1045ef863b1bff147fff304"
   },
   {
     "source_id": "isms-p-2023",

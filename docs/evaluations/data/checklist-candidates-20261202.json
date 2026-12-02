@@ -1,0 +1,2166 @@
+{
+  "source_sha256": "58af84eab24f405f5d94100853c62e9280119c00d1045ef863b1bff147fff304",
+  "source_bytes": 50739,
+  "parser": "markdown-parser 1.1.0",
+  "units": 200,
+  "checklist_items": 128,
+  "model_profile_id": "policy-authoring-claude-haiku-5-5-v1",
+  "model_id": "us.anthropic.claude-haiku-5-5",
+  "prompt_version": "policy-authoring/2026-09-04.5",
+  "outcome": "OK",
+  "error": null,
+  "wall_seconds": 299.3,
+  "metrics": {
+    "chunks": 40,
+    "model_calls": 40,
+    "retried_calls": 0,
+    "latency_ms_total": 299268.7,
+    "latency_ms_p50": 8026.8,
+    "latency_ms_p90": 9208.9,
+    "input_tokens_total": 439128,
+    "output_tokens_total": 78798,
+    "input_tokens_median": 10951.0,
+    "output_tokens_median": 2185.0
+  },
+  "candidate_count": 139,
+  "classifications": {
+    "MANUAL": 115,
+    "AUTOMATABLE": 23,
+    "UNSUPPORTED": 1
+  },
+  "controls": {
+    "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW": 27,
+    "TECHNICAL_CONTROL_NOT_YET_SUPPORTED": 88,
+    "EC2_SG_INGRESS_RESTRICTED": 2,
+    "ALB_HTTPS_ONLY": 1,
+    "RDS_ACCESS_RESTRICTED": 1,
+    "S3_SERVER_ACCESS_LOGGING": 2,
+    "CLOUDTRAIL_ENABLED": 4,
+    "IAM_ROOT_NO_ACCESS_KEYS": 1,
+    "RDS_NOT_PUBLIC": 1,
+    "RDS_LOG_EXPORTS": 2,
+    "IAM_PASSWORD_POLICY": 1,
+    "EC2_EBS_ENCRYPTION": 1,
+    "S3_BLOCK_PUBLIC_ACCESS": 1,
+    "RDS_ENCRYPTION_AT_REST": 1,
+    "S3_BUCKET_ACL_DISABLED": 1,
+    "None": 1,
+    "S3_BUCKET_POLICY_RESTRICTED": 1,
+    "EC2_NO_PUBLIC_IP": 1,
+    "S3_ENCRYPTION_AT_REST": 1,
+    "S3_TLS_ONLY": 1
+  },
+  "seed_comparison": {
+    "rows": [
+      {
+        "rule_id": "ALB-HTTPS-001",
+        "control_key": "ALB_HTTPS_ONLY",
+        "checklist_items": [
+          "part2/2.3-A"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          21
+        ],
+        "controls_from_item": [
+          "ALB_HTTPS_ONLY"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "ALB-LOGGING-001",
+        "control_key": "ALB_ACCESS_LOGGING",
+        "checklist_items": [],
+        "verdict": "NO_CHECKLIST_SOURCE",
+        "candidates_citing_item": [],
+        "controls_from_item": [],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "EC2-EBS-ENCRYPT-001",
+        "control_key": "EC2_EBS_ENCRYPTION",
+        "checklist_items": [
+          "part2/3.1-A"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          85
+        ],
+        "controls_from_item": [
+          "EC2_EBS_ENCRYPTION"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "EC2-SNAPSHOT-PUBLIC-001",
+        "control_key": "EC2_SNAPSHOT_NOT_PUBLIC",
+        "checklist_items": [
+          "part2/3.1-B"
+        ],
+        "verdict": "SAME_ITEM_OTHER_CONTROL",
+        "candidates_citing_item": [
+          7
+        ],
+        "controls_from_item": [
+          "TECHNICAL_CONTROL_NOT_YET_SUPPORTED"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "EC2-PUBLIC-IP-001",
+        "control_key": "EC2_NO_PUBLIC_IP",
+        "checklist_items": [
+          "part2/2.1-D"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          121
+        ],
+        "controls_from_item": [
+          "EC2_NO_PUBLIC_IP"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "EC2-SG-INGRESS-001",
+        "control_key": "EC2_SG_INGRESS_RESTRICTED",
+        "checklist_items": [
+          "part2/2.2-A"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          9
+        ],
+        "controls_from_item": [
+          "EC2_SG_INGRESS_RESTRICTED"
+        ],
+        "candidates_same_control_elsewhere": [
+          124
+        ]
+      },
+      {
+        "rule_id": "RDS-PUBLIC-001",
+        "control_key": "RDS_NOT_PUBLIC",
+        "checklist_items": [
+          "part2/4.1-A"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          53
+        ],
+        "controls_from_item": [
+          "RDS_NOT_PUBLIC"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "RDS-ACCESS-001",
+        "control_key": "RDS_ACCESS_RESTRICTED",
+        "checklist_items": [
+          "part2/4.2-A"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          27
+        ],
+        "controls_from_item": [
+          "RDS_ACCESS_RESTRICTED"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "RDS-ENCRYPT-001",
+        "control_key": "RDS_ENCRYPTION_AT_REST",
+        "checklist_items": [
+          "part2/4.2-D"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          88
+        ],
+        "controls_from_item": [
+          "RDS_ENCRYPTION_AT_REST"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "RDS-LOGGING-001",
+        "control_key": "RDS_LOG_EXPORTS",
+        "checklist_items": [
+          "part2/7.1-K"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          54,
+          65
+        ],
+        "controls_from_item": [
+          "RDS_LOG_EXPORTS"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "S3-PUBLIC-001",
+        "control_key": "S3_BLOCK_PUBLIC_ACCESS",
+        "checklist_items": [
+          "part2/5.1-B",
+          "part2/5.1-A"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          12,
+          86
+        ],
+        "controls_from_item": [
+          "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+          "S3_BLOCK_PUBLIC_ACCESS"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "S3-ACL-001",
+        "control_key": "S3_BUCKET_ACL_DISABLED",
+        "checklist_items": [
+          "part2/5.1-C"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          93
+        ],
+        "controls_from_item": [
+          "S3_BUCKET_ACL_DISABLED"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "S3-POLICY-001",
+        "control_key": "S3_BUCKET_POLICY_RESTRICTED",
+        "checklist_items": [
+          "part2/5.1-D"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          107
+        ],
+        "controls_from_item": [
+          "S3_BUCKET_POLICY_RESTRICTED"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "S3-ENCRYPT-001",
+        "control_key": "S3_ENCRYPTION_AT_REST",
+        "checklist_items": [
+          "part2/5.1-F"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          128
+        ],
+        "controls_from_item": [
+          "S3_ENCRYPTION_AT_REST"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "S3-TLS-001",
+        "control_key": "S3_TLS_ONLY",
+        "checklist_items": [
+          "part2/5.1-G"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          137
+        ],
+        "controls_from_item": [
+          "S3_TLS_ONLY"
+        ],
+        "candidates_same_control_elsewhere": []
+      },
+      {
+        "rule_id": "S3-LOGGING-001",
+        "control_key": "S3_SERVER_ACCESS_LOGGING",
+        "checklist_items": [
+          "part2/7.1-G"
+        ],
+        "verdict": "MATCH",
+        "candidates_citing_item": [
+          102
+        ],
+        "controls_from_item": [
+          "S3_SERVER_ACCESS_LOGGING"
+        ],
+        "candidates_same_control_elsewhere": [
+          34
+        ]
+      }
+    ],
+    "verdicts": {
+      "MATCH": 14,
+      "NO_CHECKLIST_SOURCE": 1,
+      "SAME_ITEM_OTHER_CONTROL": 1
+    },
+    "candidate_controls_without_seed": [
+      "CLOUDTRAIL_ENABLED",
+      "IAM_PASSWORD_POLICY",
+      "IAM_ROOT_NO_ACCESS_KEYS"
+    ],
+    "seed_controls_without_candidate": [
+      "ALB_ACCESS_LOGGING",
+      "EC2_SNAPSHOT_NOT_PUBLIC"
+    ]
+  },
+  "candidates": [
+    {
+      "candidate_index": 0,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-A"
+      ],
+      "source_locators": [
+        "part1/1-A"
+      ]
+    },
+    {
+      "candidate_index": 1,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.2-A"
+      ],
+      "source_locators": [
+        "part2/6.2-A"
+      ]
+    },
+    {
+      "candidate_index": 2,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/5-B"
+      ],
+      "source_locators": [
+        "part1/5-B"
+      ]
+    },
+    {
+      "candidate_index": 3,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-F"
+      ],
+      "source_locators": [
+        "part1/1-F"
+      ]
+    },
+    {
+      "candidate_index": 4,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.3-C"
+      ],
+      "source_locators": [
+        "part2/3.3-C"
+      ]
+    },
+    {
+      "candidate_index": 5,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.5-A"
+      ],
+      "source_locators": [
+        "part2/3.5-A"
+      ]
+    },
+    {
+      "candidate_index": 6,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.3-A"
+      ],
+      "source_locators": [
+        "part2/3.3-A"
+      ]
+    },
+    {
+      "candidate_index": 7,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.1-B"
+      ],
+      "source_locators": [
+        "part2/3.1-B"
+      ]
+    },
+    {
+      "candidate_index": 8,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.2-C"
+      ],
+      "source_locators": [
+        "part2/5.2-C"
+      ]
+    },
+    {
+      "candidate_index": 9,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "EC2_SG_INGRESS_RESTRICTED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::EC2::SecurityGroup"
+      ],
+      "checklist_items": [
+        "part2/2.2-A"
+      ],
+      "source_locators": [
+        "part2/2.2-A"
+      ]
+    },
+    {
+      "candidate_index": 10,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-D"
+      ],
+      "source_locators": [
+        "part1/3-D"
+      ]
+    },
+    {
+      "candidate_index": 11,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.1-C"
+      ],
+      "source_locators": [
+        "part2/6.1-C"
+      ]
+    },
+    {
+      "candidate_index": 12,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.1-A"
+      ],
+      "source_locators": [
+        "part2/5.1-A"
+      ]
+    },
+    {
+      "candidate_index": 13,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/7.1-I"
+      ],
+      "source_locators": [
+        "part2/7.1-I"
+      ]
+    },
+    {
+      "candidate_index": 14,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.2-B"
+      ],
+      "source_locators": [
+        "part2/5.2-B"
+      ]
+    },
+    {
+      "candidate_index": 15,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.4-C"
+      ],
+      "source_locators": [
+        "part2/1.4-C"
+      ]
+    },
+    {
+      "candidate_index": 16,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/2-A"
+      ],
+      "source_locators": [
+        "part1/2-A"
+      ]
+    },
+    {
+      "candidate_index": 17,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.2-C"
+      ],
+      "source_locators": [
+        "part2/2.2-C"
+      ]
+    },
+    {
+      "candidate_index": 18,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/7.1-E"
+      ],
+      "source_locators": [
+        "part2/7.1-E"
+      ]
+    },
+    {
+      "candidate_index": 19,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-A"
+      ],
+      "source_locators": [
+        "part1/3-A"
+      ]
+    },
+    {
+      "candidate_index": 20,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.1-D"
+      ],
+      "source_locators": [
+        "part2/6.1-D"
+      ]
+    },
+    {
+      "candidate_index": 21,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "ALB_HTTPS_ONLY",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::ElasticLoadBalancingV2::LoadBalancer"
+      ],
+      "checklist_items": [
+        "part2/2.3-A"
+      ],
+      "source_locators": [
+        "part2/2.3-A"
+      ]
+    },
+    {
+      "candidate_index": 22,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.2-D"
+      ],
+      "source_locators": [
+        "part2/5.2-D"
+      ]
+    },
+    {
+      "candidate_index": 23,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.1-A"
+      ],
+      "source_locators": [
+        "part2/6.1-A"
+      ]
+    },
+    {
+      "candidate_index": 24,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.1-E"
+      ],
+      "source_locators": [
+        "part2/6.1-E"
+      ]
+    },
+    {
+      "candidate_index": 25,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.3-A"
+      ],
+      "source_locators": [
+        "part2/1.3-A"
+      ]
+    },
+    {
+      "candidate_index": 26,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.4-A"
+      ],
+      "source_locators": [
+        "part2/4.4-A"
+      ]
+    },
+    {
+      "candidate_index": 27,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "RDS_ACCESS_RESTRICTED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::RDS::DBInstance"
+      ],
+      "checklist_items": [
+        "part2/4.2-A"
+      ],
+      "source_locators": [
+        "part2/4.2-A"
+      ]
+    },
+    {
+      "candidate_index": 28,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-D"
+      ],
+      "source_locators": [
+        "part2/3.2-D"
+      ]
+    },
+    {
+      "candidate_index": 29,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.3-D"
+      ],
+      "source_locators": [
+        "part2/3.3-D"
+      ]
+    },
+    {
+      "candidate_index": 30,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.2-E"
+      ],
+      "source_locators": [
+        "part2/5.2-E"
+      ]
+    },
+    {
+      "candidate_index": 31,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.3-A"
+      ],
+      "source_locators": [
+        "part2/0.3-A"
+      ]
+    },
+    {
+      "candidate_index": 32,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-A"
+      ],
+      "source_locators": [
+        "part2/3.2-A"
+      ]
+    },
+    {
+      "candidate_index": 33,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/5-C"
+      ],
+      "source_locators": [
+        "part1/5-C"
+      ]
+    },
+    {
+      "candidate_index": 34,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_SERVER_ACCESS_LOGGING",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/7.1-H"
+      ],
+      "source_locators": [
+        "part2/7.1-H"
+      ]
+    },
+    {
+      "candidate_index": 35,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.4-A"
+      ],
+      "source_locators": [
+        "part2/3.4-A"
+      ]
+    },
+    {
+      "candidate_index": 36,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.1-A"
+      ],
+      "source_locators": [
+        "part2/0.1-A"
+      ]
+    },
+    {
+      "candidate_index": 37,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/7.1-D"
+      ],
+      "source_locators": [
+        "part2/7.1-D"
+      ]
+    },
+    {
+      "candidate_index": 38,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.6-B"
+      ],
+      "source_locators": [
+        "part2/3.6-B"
+      ]
+    },
+    {
+      "candidate_index": 39,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.3-B"
+      ],
+      "source_locators": [
+        "part2/0.3-B"
+      ]
+    },
+    {
+      "candidate_index": 40,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.2-A"
+      ],
+      "source_locators": [
+        "part2/0.2-A"
+      ]
+    },
+    {
+      "candidate_index": 41,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.4-B"
+      ],
+      "source_locators": [
+        "part2/4.4-B"
+      ]
+    },
+    {
+      "candidate_index": 42,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "CLOUDTRAIL_ENABLED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::Account::SecurityPosture"
+      ],
+      "checklist_items": [
+        "part2/7.1-C"
+      ],
+      "source_locators": [
+        "part2/7.1-C"
+      ]
+    },
+    {
+      "candidate_index": 43,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.1-C"
+      ],
+      "source_locators": [
+        "part2/2.1-C"
+      ]
+    },
+    {
+      "candidate_index": 44,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.5-B"
+      ],
+      "source_locators": [
+        "part2/3.5-B"
+      ]
+    },
+    {
+      "candidate_index": 45,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-B"
+      ],
+      "source_locators": [
+        "part2/3.2-B"
+      ]
+    },
+    {
+      "candidate_index": 46,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/2-A"
+      ],
+      "source_locators": [
+        "part1/2-A"
+      ]
+    },
+    {
+      "candidate_index": 47,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.4-B"
+      ],
+      "source_locators": [
+        "part2/0.4-B"
+      ]
+    },
+    {
+      "candidate_index": 48,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/4-E"
+      ],
+      "source_locators": [
+        "part1/4-E"
+      ]
+    },
+    {
+      "candidate_index": 49,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/5-A"
+      ],
+      "source_locators": [
+        "part1/5-A"
+      ]
+    },
+    {
+      "candidate_index": 50,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.6-A"
+      ],
+      "source_locators": [
+        "part2/1.6-A"
+      ]
+    },
+    {
+      "candidate_index": 51,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "IAM_ROOT_NO_ACCESS_KEYS",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::Account::SecurityPosture"
+      ],
+      "checklist_items": [
+        "part2/1.1-C"
+      ],
+      "source_locators": [
+        "part2/1.1-C"
+      ]
+    },
+    {
+      "candidate_index": 52,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-C"
+      ],
+      "source_locators": [
+        "part2/3.2-C"
+      ]
+    },
+    {
+      "candidate_index": 53,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "RDS_NOT_PUBLIC",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::RDS::DBInstance"
+      ],
+      "checklist_items": [
+        "part2/4.1-A"
+      ],
+      "source_locators": [
+        "part2/4.1-A"
+      ]
+    },
+    {
+      "candidate_index": 54,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "RDS_LOG_EXPORTS",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::RDS::DBInstance"
+      ],
+      "checklist_items": [
+        "part2/7.1-K"
+      ],
+      "source_locators": [
+        "part2/7.1-K"
+      ]
+    },
+    {
+      "candidate_index": 55,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.4-C"
+      ],
+      "source_locators": [
+        "part2/4.4-C"
+      ]
+    },
+    {
+      "candidate_index": 56,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.2-C"
+      ],
+      "source_locators": [
+        "part2/6.2-C"
+      ]
+    },
+    {
+      "candidate_index": 57,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.3-B"
+      ],
+      "source_locators": [
+        "part2/4.3-B"
+      ]
+    },
+    {
+      "candidate_index": 58,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "CLOUDTRAIL_ENABLED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::Account::SecurityPosture"
+      ],
+      "checklist_items": [
+        "part2/7.1-B"
+      ],
+      "source_locators": [
+        "part2/7.1-B"
+      ]
+    },
+    {
+      "candidate_index": 59,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.2-C"
+      ],
+      "source_locators": [
+        "part2/4.2-C"
+      ]
+    },
+    {
+      "candidate_index": 60,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.1-B"
+      ],
+      "source_locators": [
+        "part2/1.1-B"
+      ]
+    },
+    {
+      "candidate_index": 61,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "CLOUDTRAIL_ENABLED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::Account::SecurityPosture"
+      ],
+      "checklist_items": [
+        "part2/7.1-A"
+      ],
+      "source_locators": [
+        "part2/7.1-A"
+      ]
+    },
+    {
+      "candidate_index": 62,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.1-E"
+      ],
+      "source_locators": [
+        "part2/5.1-E"
+      ]
+    },
+    {
+      "candidate_index": 63,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.1-B"
+      ],
+      "source_locators": [
+        "part2/6.1-B"
+      ]
+    },
+    {
+      "candidate_index": 64,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "IAM_PASSWORD_POLICY",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::Account::SecurityPosture"
+      ],
+      "checklist_items": [
+        "part2/1.4-A"
+      ],
+      "source_locators": [
+        "part2/1.4-A"
+      ]
+    },
+    {
+      "candidate_index": 65,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "RDS_LOG_EXPORTS",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::RDS::DBInstance"
+      ],
+      "checklist_items": [
+        "part2/7.1-K"
+      ],
+      "source_locators": [
+        "part2/7.1-K"
+      ]
+    },
+    {
+      "candidate_index": 66,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.1-A"
+      ],
+      "source_locators": [
+        "part2/2.1-A"
+      ]
+    },
+    {
+      "candidate_index": 67,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-C"
+      ],
+      "source_locators": [
+        "part1/1-C"
+      ]
+    },
+    {
+      "candidate_index": 68,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-G"
+      ],
+      "source_locators": [
+        "part1/3-G"
+      ]
+    },
+    {
+      "candidate_index": 69,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.3-C"
+      ],
+      "source_locators": [
+        "part2/1.3-C"
+      ]
+    },
+    {
+      "candidate_index": 70,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-H"
+      ],
+      "source_locators": [
+        "part2/3.2-H"
+      ]
+    },
+    {
+      "candidate_index": 71,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-F"
+      ],
+      "source_locators": [
+        "part2/3.2-F"
+      ]
+    },
+    {
+      "candidate_index": 72,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/2-B"
+      ],
+      "source_locators": [
+        "part1/2-B"
+      ]
+    },
+    {
+      "candidate_index": 73,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.2-D"
+      ],
+      "source_locators": [
+        "part2/1.2-D"
+      ]
+    },
+    {
+      "candidate_index": 74,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-F"
+      ],
+      "source_locators": [
+        "part1/3-F"
+      ]
+    },
+    {
+      "candidate_index": 75,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-E"
+      ],
+      "source_locators": [
+        "part1/3-E"
+      ]
+    },
+    {
+      "candidate_index": 76,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.2-C"
+      ],
+      "source_locators": [
+        "part2/1.2-C"
+      ]
+    },
+    {
+      "candidate_index": 77,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.5-E"
+      ],
+      "source_locators": [
+        "part2/3.5-E"
+      ]
+    },
+    {
+      "candidate_index": 78,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/7.1-J"
+      ],
+      "source_locators": [
+        "part2/7.1-J"
+      ]
+    },
+    {
+      "candidate_index": 79,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.6-A"
+      ],
+      "source_locators": [
+        "part2/3.6-A"
+      ]
+    },
+    {
+      "candidate_index": 80,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.3-B"
+      ],
+      "source_locators": [
+        "part2/1.3-B"
+      ]
+    },
+    {
+      "candidate_index": 81,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [],
+      "source_locators": [
+        "unit/12"
+      ]
+    },
+    {
+      "candidate_index": 82,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.5-B"
+      ],
+      "source_locators": [
+        "part2/1.5-B"
+      ]
+    },
+    {
+      "candidate_index": 83,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.6-B"
+      ],
+      "source_locators": [
+        "part2/1.6-B"
+      ]
+    },
+    {
+      "candidate_index": 84,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-B"
+      ],
+      "source_locators": [
+        "part1/3-B"
+      ]
+    },
+    {
+      "candidate_index": 85,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "EC2_EBS_ENCRYPTION",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::EC2::Volume"
+      ],
+      "checklist_items": [
+        "part2/3.1-A"
+      ],
+      "source_locators": [
+        "part2/3.1-A"
+      ]
+    },
+    {
+      "candidate_index": 86,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_BLOCK_PUBLIC_ACCESS",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/5.1-B"
+      ],
+      "source_locators": [
+        "part2/5.1-B"
+      ]
+    },
+    {
+      "candidate_index": 87,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-E"
+      ],
+      "source_locators": [
+        "part2/3.2-E"
+      ]
+    },
+    {
+      "candidate_index": 88,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "RDS_ENCRYPTION_AT_REST",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::RDS::DBInstance"
+      ],
+      "checklist_items": [
+        "part2/4.2-D"
+      ],
+      "source_locators": [
+        "part2/4.2-D"
+      ]
+    },
+    {
+      "candidate_index": 89,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.3-A"
+      ],
+      "source_locators": [
+        "part2/4.3-A"
+      ]
+    },
+    {
+      "candidate_index": 90,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.1-E"
+      ],
+      "source_locators": [
+        "part2/2.1-E"
+      ]
+    },
+    {
+      "candidate_index": 91,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/4-B"
+      ],
+      "source_locators": [
+        "part1/4-B"
+      ]
+    },
+    {
+      "candidate_index": 92,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.2-G"
+      ],
+      "source_locators": [
+        "part2/3.2-G"
+      ]
+    },
+    {
+      "candidate_index": 93,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_BUCKET_ACL_DISABLED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/5.1-C"
+      ],
+      "source_locators": [
+        "part2/5.1-C"
+      ]
+    },
+    {
+      "candidate_index": 94,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.2-A"
+      ],
+      "source_locators": [
+        "part2/5.2-A"
+      ]
+    },
+    {
+      "candidate_index": 95,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/7.1-F"
+      ],
+      "source_locators": [
+        "part2/7.1-F"
+      ]
+    },
+    {
+      "candidate_index": 96,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/6.2-B"
+      ],
+      "source_locators": [
+        "part2/6.2-B"
+      ]
+    },
+    {
+      "candidate_index": 97,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/4-A"
+      ],
+      "source_locators": [
+        "part1/4-A"
+      ]
+    },
+    {
+      "candidate_index": 98,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.4-D"
+      ],
+      "source_locators": [
+        "part2/4.4-D"
+      ]
+    },
+    {
+      "candidate_index": 99,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/7.1-L"
+      ],
+      "source_locators": [
+        "part2/7.1-L"
+      ]
+    },
+    {
+      "candidate_index": 100,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "CLOUDTRAIL_ENABLED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::Account::SecurityPosture"
+      ],
+      "checklist_items": [
+        "part1/4-D"
+      ],
+      "source_locators": [
+        "part1/4-D"
+      ]
+    },
+    {
+      "candidate_index": 101,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.2-B"
+      ],
+      "source_locators": [
+        "part2/0.2-B"
+      ]
+    },
+    {
+      "candidate_index": 102,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_SERVER_ACCESS_LOGGING",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/7.1-G"
+      ],
+      "source_locators": [
+        "part2/7.1-G"
+      ]
+    },
+    {
+      "candidate_index": 103,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-E"
+      ],
+      "source_locators": [
+        "part1/1-E"
+      ]
+    },
+    {
+      "candidate_index": 104,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.5-C"
+      ],
+      "source_locators": [
+        "part2/3.5-C"
+      ]
+    },
+    {
+      "candidate_index": 105,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.5-D"
+      ],
+      "source_locators": [
+        "part2/3.5-D"
+      ]
+    },
+    {
+      "candidate_index": 106,
+      "classification": "UNSUPPORTED",
+      "mapped_control_key": null,
+      "evaluation_type": null,
+      "resource_types": [],
+      "checklist_items": [
+        "part1/4-E"
+      ],
+      "source_locators": [
+        "part1/4-E"
+      ]
+    },
+    {
+      "candidate_index": 107,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_BUCKET_POLICY_RESTRICTED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/5.1-D"
+      ],
+      "source_locators": [
+        "part2/5.1-D"
+      ]
+    },
+    {
+      "candidate_index": 108,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/4-C"
+      ],
+      "source_locators": [
+        "part1/4-C"
+      ]
+    },
+    {
+      "candidate_index": 109,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.4-B"
+      ],
+      "source_locators": [
+        "part2/3.4-B"
+      ]
+    },
+    {
+      "candidate_index": 110,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.2-B"
+      ],
+      "source_locators": [
+        "part2/4.2-B"
+      ]
+    },
+    {
+      "candidate_index": 111,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.1-B"
+      ],
+      "source_locators": [
+        "part2/0.1-B"
+      ]
+    },
+    {
+      "candidate_index": 112,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.2-B"
+      ],
+      "source_locators": [
+        "part2/1.2-B"
+      ]
+    },
+    {
+      "candidate_index": 113,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-D"
+      ],
+      "source_locators": [
+        "part1/1-D"
+      ]
+    },
+    {
+      "candidate_index": 114,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.4-B"
+      ],
+      "source_locators": [
+        "part2/1.4-B"
+      ]
+    },
+    {
+      "candidate_index": 115,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.1-G"
+      ],
+      "source_locators": [
+        "part2/2.1-G"
+      ]
+    },
+    {
+      "candidate_index": 116,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.3-C"
+      ],
+      "source_locators": [
+        "part2/3.3-C"
+      ]
+    },
+    {
+      "candidate_index": 117,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.2-A"
+      ],
+      "source_locators": [
+        "part2/1.2-A"
+      ]
+    },
+    {
+      "candidate_index": 118,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.6-B"
+      ],
+      "source_locators": [
+        "part2/1.6-B"
+      ]
+    },
+    {
+      "candidate_index": 119,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-B"
+      ],
+      "source_locators": [
+        "part1/1-B"
+      ]
+    },
+    {
+      "candidate_index": 120,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-H"
+      ],
+      "source_locators": [
+        "part1/1-H"
+      ]
+    },
+    {
+      "candidate_index": 121,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "EC2_NO_PUBLIC_IP",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::EC2::Instance"
+      ],
+      "checklist_items": [
+        "part2/2.1-D"
+      ],
+      "source_locators": [
+        "part2/2.1-D"
+      ]
+    },
+    {
+      "candidate_index": 122,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.1-F"
+      ],
+      "source_locators": [
+        "part2/2.1-F"
+      ]
+    },
+    {
+      "candidate_index": 123,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.1-A"
+      ],
+      "source_locators": [
+        "part2/1.1-A"
+      ]
+    },
+    {
+      "candidate_index": 124,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "EC2_SG_INGRESS_RESTRICTED",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::EC2::SecurityGroup"
+      ],
+      "checklist_items": [
+        "part2/2.2-B"
+      ],
+      "source_locators": [
+        "part2/2.2-B"
+      ]
+    },
+    {
+      "candidate_index": 125,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.6-C"
+      ],
+      "source_locators": [
+        "part2/3.6-C"
+      ]
+    },
+    {
+      "candidate_index": 126,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.2-B"
+      ],
+      "source_locators": [
+        "part2/0.2-B"
+      ]
+    },
+    {
+      "candidate_index": 127,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-C"
+      ],
+      "source_locators": [
+        "part1/3-C"
+      ]
+    },
+    {
+      "candidate_index": 128,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_ENCRYPTION_AT_REST",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/5.1-F"
+      ],
+      "source_locators": [
+        "part2/5.1-F"
+      ]
+    },
+    {
+      "candidate_index": 129,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.5-A"
+      ],
+      "source_locators": [
+        "part2/1.5-A"
+      ]
+    },
+    {
+      "candidate_index": 130,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/1-G"
+      ],
+      "source_locators": [
+        "part1/1-G"
+      ]
+    },
+    {
+      "candidate_index": 131,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/0.4-A"
+      ],
+      "source_locators": [
+        "part2/0.4-A"
+      ]
+    },
+    {
+      "candidate_index": 132,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/2.1-B"
+      ],
+      "source_locators": [
+        "part2/2.1-B"
+      ]
+    },
+    {
+      "candidate_index": 133,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/4.2-C"
+      ],
+      "source_locators": [
+        "part2/4.2-C"
+      ]
+    },
+    {
+      "candidate_index": 134,
+      "classification": "MANUAL",
+      "mapped_control_key": "ORGANIZATIONAL_CONTROL_MANUAL_REVIEW",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part1/3-C"
+      ],
+      "source_locators": [
+        "part1/3-C"
+      ]
+    },
+    {
+      "candidate_index": 135,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/1.3-C"
+      ],
+      "source_locators": [
+        "part2/1.3-C"
+      ]
+    },
+    {
+      "candidate_index": 136,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/3.3-B"
+      ],
+      "source_locators": [
+        "part2/3.3-B"
+      ]
+    },
+    {
+      "candidate_index": 137,
+      "classification": "AUTOMATABLE",
+      "mapped_control_key": "S3_TLS_ONLY",
+      "evaluation_type": "AWS",
+      "resource_types": [
+        "AWS::S3::Bucket"
+      ],
+      "checklist_items": [
+        "part2/5.1-G"
+      ],
+      "source_locators": [
+        "part2/5.1-G"
+      ]
+    },
+    {
+      "candidate_index": 138,
+      "classification": "MANUAL",
+      "mapped_control_key": "TECHNICAL_CONTROL_NOT_YET_SUPPORTED",
+      "evaluation_type": "MANUAL",
+      "resource_types": [],
+      "checklist_items": [
+        "part2/5.2-B"
+      ],
+      "source_locators": [
+        "part2/5.2-B"
+      ]
+    }
+  ]
+}

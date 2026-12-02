@@ -128,7 +128,7 @@ def _table(assessment: dict[str, object], *, policy_profile_id: str = "profile-m
                     "policy_profile_id": policy_profile_id,
                     # 모든 phase가 Profile 판본을 고정한다. 없으면 Runtime이 최신 pointer로
                     # 조용히 대체하지 않고 실패한다.
-                    "policy_profile_version": "v1",
+                    "policy_profile_version": "v2",
                     **assessment,
                 }
             }
@@ -256,9 +256,12 @@ class M1MultiResourceTargetTest(unittest.TestCase):
                 "customer-test-bucket",
                 "i-0123456789abcdef0",
                 "demo-db-001",
+                # V-09의 계정 단위 Rule 3개가 계정 좌표를 평가 계획에 넣는다.
+                "123456789012",
             },
         )
-        self.assertEqual(len(plan), 39)
+        # 리소스 Rule 39개 좌표 + 계정 Rule 3개(AWS 관점 하나씩).
+        self.assertEqual(len(plan), 42)
 
         class PlanStore:
             def __init__(self) -> None:

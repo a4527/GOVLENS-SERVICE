@@ -78,5 +78,20 @@
     "rule_id": "ALB-LOGGING-001",
     "version": "2026-09-03",
     "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "ACCOUNT-CLOUDTRAIL-001",
+    "version": "2026-12-02",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "IAM-PASSWORD-001",
+    "version": "2026-12-02",
+    "eligibility": "MANUAL_ONLY"
+  },
+  {
+    "rule_id": "IAM-ROOT-KEY-001",
+    "version": "2026-12-02",
+    "eligibility": "MANUAL_ONLY"
   }
 ]
