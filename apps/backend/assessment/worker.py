@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -16,11 +17,13 @@ from apps.backend.assessment.model_profiles import ModelProfileRegistry
 from apps.backend.assessment.reporting import AssessmentEvaluationPlan
 from apps.backend.assessment.runner import AssessmentRunner
 from apps.backend.policy import PolicyContext, PolicyContextResolver
+from packages.common.metrics import count
 from packages.common.structured_logging import bind_log_context, log_context
 from packages.contracts import (
     AssessmentPhase,
     EvaluationPerspective,
     EvaluationResult,
+    EvaluationStatus,
     ModelProfile,
     PlannedEvaluation,
     PolicyRule,
@@ -262,6 +265,7 @@ class AssessmentWorker:
             assessment_id=work.assessment_id,
             results=results,
         )
+        _record_decisions(results)
         return results
 
     def _derived_coordinates(
@@ -373,3 +377,31 @@ class AssessmentWorker:
                     if not context.allows_evidence(reference):
                         raise ValueError("derived result cites evidence outside the policy context")
         return results
+
+
+def _record_decisions(results: tuple[EvaluationResult, ...]) -> None:
+    """판정 분포를 EMF 지표로 남긴다(O-03).
+
+    저장이 끝난 뒤에 센다. 같은 task가 다시 배달되면 저장은 멱등이지만 지표는 한 번 더 늘어난다 —
+    재배달 횟수는 `TaskRedeliveries`로 따로 보이므로 둘을 함께 읽는다. 차원은 Perspective·Status·
+    DecidedBy뿐이고 리소스·Rule 식별자는 싣지 않는다.
+    """
+    counts = Counter(
+        (result.perspective.value, result.status.value, result.decided_by.value)
+        for result in results
+    )
+    for (perspective, status, decided_by), total in sorted(counts.items()):
+        count(
+            "EvaluationResults",
+            total,
+            Perspective=perspective,
+            Status=status,
+            DecidedBy=decided_by,
+        )
+    errors = Counter(
+        result.perspective.value
+        for result in results
+        if result.status is EvaluationStatus.EXECUTION_ERROR
+    )
+    for perspective, total in sorted(errors.items()):
+        count("EvaluationExecutionErrors", total, Perspective=perspective)

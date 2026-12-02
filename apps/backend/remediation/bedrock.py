@@ -180,6 +180,7 @@ class BedrockPatchGenerator:
         for _ in range(_PATCH_ATTEMPTS):
             response = bedrock_converse(
                 self._client,
+                role=self._model_profile.role.value,
                 model_id=self._model_profile.model_id,
                 max_tokens=_PATCH_MAX_TOKENS,
                 system=[{"text": _SYSTEM_PROMPT}],

@@ -79,6 +79,7 @@ class ParentOrchestrator:
 
         response = bedrock_converse(
             self._client,
+            role=model_profile.role.value,
             model_id=model_profile.model_id,
             max_tokens=1024,
             system=system,

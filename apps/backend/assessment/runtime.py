@@ -53,6 +53,7 @@ from apps.backend.policy import (
     load_rule_registry,
 )
 from apps.backend.policy.control_catalog import GOVERNANCE_ASSESSMENT_RESOURCE_TYPE
+from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
     bind_log_context,
     configure_logging,
@@ -808,6 +809,7 @@ def _tasks(event: Mapping[str, object]) -> tuple[WorkflowTask, ...]:
     records = event.get("Records")
     if not isinstance(records, list):
         raise ValueError("SQS Records are required")
+    record_sqs_deliveries(records, worker="Assessment")
     tasks: list[WorkflowTask] = []
     for record in records:
         if not isinstance(record, Mapping):
