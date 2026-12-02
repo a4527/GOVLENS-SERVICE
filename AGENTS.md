@@ -16,7 +16,7 @@
 - `main`에서 `type/kebab-case` 작업 브랜치(`feature/`, `fix/`, `docs/`, `refactor/`, `test/`, `chore/`)를 만들고 `main`으로 PR을 열어 CI 통과 후 병합한다. 상세는 [CONTRIBUTING.md](CONTRIBUTING.md).
 - 개발 환경: `uv venv .venv && uv pip install --python .venv/bin/python -r requirements-dev.txt -r apps/backend/requirements.txt` (이 머신의 시스템 Python에는 `ensurepip`이 없다).
 - Python 변경: `.venv/bin/python -m ruff check .`, `.venv/bin/python -m ruff format --check .`, 관련 `unittest discover -s tests/<unit|contract|integration|security>`.
-- Frontend 변경: `apps/frontend`에서 `npm ci && npm run build`.
+- Frontend 변경: `apps/frontend`에서 `npm ci && npm run build && npm test`.
 - Terraform/CloudFormation 변경: `fmt`·`validate`, `cfn-lint`, `tests/security/test_cloudformation_security.py`.
 - CI: `python-checks`, `frontend-checks`, `cloudformation-checks`, `lambda-package`, `secret-scan`, `validate-pr-source`(`.github/workflows/`).
 
