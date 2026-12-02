@@ -461,11 +461,34 @@ td .pill{margin-right:4px}
 </table></div>
 <ul>
 <li><b>재실행 가능한 bootstrap</b>: 빈 계정에서 스크립트 하나로 bootstrap → Foundation → onboarding. 이미 있으면 건너뛴다. 고객 onboarding도 수동 체크리스트가 아닌 CloudFormation 템플릿.</li>
-<li><b>teardown·복원</b> <span class="pill live">실제 환경 확인</span>: 저장된 삭제 plan을 보호 workflow로 적용해 workload 5개 삭제, state lineage·잠금 테이블·Foundation 유지 확인. 고정 태그 <code>sandbox-s3-baseline-v1</code>로 비준수 기준선 복원.</li>
 <li><b>공통 태그</b> <code>Owner</code>·<code>Project</code>·<code>Layer</code>: 스택과 Terraform <code>default_tags</code>, Tagging API로 계층별 조회 확인.</li>
 <li><b>검사</b>: cfn-lint, 템플릿 보안 테스트(알람 연결·권한 범위·큐 설정 고정), Terraform fmt·validate, 저장된 plan hash 재검증.</li>
 </ul>
-<div class="shots" data-count="3장" data-for="teardown·복원"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G04-teardown-plan.png" alt="G04-teardown-plan 저장된 삭제 plan(mode=destroy): S3 workload 리소스 5개 삭제만" loading="lazy" decoding="async"></button><figcaption><span class="sid">G04</span>저장된 삭제 plan(mode=destroy): S3 workload 리소스 5개 삭제만</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G05-teardown-apply.png" alt="G05-teardown-apply 삭제 apply: 보호 Environment 승인 뒤 저장된 plan 적용" loading="lazy" decoding="async"></button><figcaption><span class="sid">G05</span>삭제 apply: 보호 Environment 승인 뒤 저장된 plan 적용</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G06-restore-apply.png" alt="G06-restore-apply 고정 태그 기준선으로 복원 apply" loading="lazy" decoding="async"></button><figcaption><span class="sid">G06</span>고정 태그 기준선으로 복원 apply</figcaption></figure></div>
+<div class="subsec"><h3>매일 지우고 다시 만드는 workload (teardown·복원) <span class="pill live">실제 환경 확인</span></h3>
+<p>개인 계정이라 평가 대상 리소스는 시연할 때만 띄운다. 지우는 것은 평가 대상뿐이고, 서비스와 Terraform의 기록은 남긴다. 그래서 다음 날 같은 코드로 같은 상태(의도된 위반 포함)를 그대로 재현한다.</p>
+<div class="flow"><svg viewBox="0 0 1100 250" role="img" aria-label="유지 계층과 매일 지우는 계층">
+<defs><marker id="ah8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ahf"/></marker></defs>
+<text class="grp" x="10" y="20">유지 · 지우지 않음</text>
+<rect class="box ok" x="10" y="30" width="1080" height="56" rx="8"/>
+<text class="bt" x="200" y="63">Govlens 서비스(Foundation)</text><text class="bt" x="520" y="63">Terraform state 버킷</text><text class="bt" x="790" y="63">자물쇠 테이블(tflock)</text><text class="bt" x="990" y="63">고객 Role</text>
+<text class="grp" x="10" y="122">workload · 시연할 때만</text>
+<rect class="box" x="10" y="134" width="230" height="70" rx="8"/><text class="bt" x="125" y="163">복원 apply</text><text class="bs" x="125" y="185">추가 5 · 공개 차단 false</text>
+<rect class="box ok" x="290" y="134" width="250" height="70" rx="8"/><text class="bt" x="415" y="163">평가 · 조치 · 시연</text><text class="bs" x="415" y="185">폐루프</text>
+<rect class="box bad" x="590" y="134" width="230" height="70" rx="8"/><text class="bt" x="705" y="163">삭제 apply</text><text class="bs" x="705" y="185">삭제 5 · 버킷 0개</text>
+<rect class="box muted" x="870" y="134" width="220" height="70" rx="8"/><text class="bt" x="980" y="163">다음 시연</text><text class="bs" x="980" y="185">같은 코드로 다시 복원</text>
+<path class="msg" d="M240 169 H288" marker-end="url(#ah8)"/><path class="msg" d="M540 169 H588" marker-end="url(#ah8)"/><path class="msg" d="M820 169 H868" marker-end="url(#ah8)"/>
+<text class="el" x="550" y="236">state lineage가 끊기지 않는다 → 삭제·복원 뒤에도 같은 Terraform 기록이 이어진다</text>
+</svg></div>
+<div class="tw"><table>
+<tr><th>2026-12-02 실측</th><th>결과</th></tr>
+<tr><td>삭제 plan (<code>mode=destroy</code>)</td><td>추가 0 · 변경 0 · 삭제 5, state lineage <code>bac25f2b…</code> serial 5</td></tr>
+<tr><td>삭제 apply (승인 후)</td><td><code>0 added, 0 changed, 5 destroyed</code> → AWS CLI로 workload 버킷 0개 확인</td></tr>
+<tr><td>복원 plan</td><td>추가 5, state lineage <code>bac25f2b…</code>(같음) serial 6</td></tr>
+<tr><td>복원 apply (승인 후)</td><td>버킷 생성, 공개 차단 네 값 <code>false</code>(의도된 위반 기준선) 확인</td></tr>
+<tr><td>plan 해시 재현성</td><td>다른 commit에서 같은 삭제를 다시 계획해도 plan_hash가 같았다(<code>4c4682e5…</code>)</td></tr>
+</table></div>
+<div class="shots" data-count="2장" data-for="teardown·복원"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G12-plan-summary.png" alt="G12 삭제 plan 요약" loading="lazy" decoding="async"></button><figcaption><span class="sid">G12</span>삭제 plan의 Summary: 삭제 5, plan_hash와 state lineage/serial(5)을 함께 표시</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G13-restore-plan-summary.png" alt="G13 복원 plan 요약" loading="lazy" decoding="async"></button><figcaption><span class="sid">G13</span>복원 plan의 Summary: 추가 5, <b>같은 lineage</b>에 serial 6 — 지웠다 만들어도 기록이 이어진다</figcaption></figure></div>
+</div>
 </section>
 
 <!-- 09 -->
@@ -763,7 +786,7 @@ td .pill{margin-right:4px}
 <tr><th>증빙</th><th>상태</th></tr>
 <tr><td>Govlens 콘솔 12장: 로그인, 평가 요약·상태별 분류·판정 주체, 조치 상세, 배포 전후 비교, 실행 이력, 사용자 관리, 정책 문서·후보, Policy Q&amp;A(05·06·10장)</td><td><span class="pill ok">반영</span></td></tr>
 <tr><td>Govlens 콘솔: 감사 이력(조회 결함 수정 후), 배포 승인 직전 화면</td><td><span class="pill todo">캡처 예정</span></td></tr>
-<tr><td>GitHub 공개 화면 11장: AI 조치 PR, plan·apply와 승인 기록, teardown·복원, 자동 배포 성공·실패, 브랜치 규칙 차단(05·08·09장)</td><td><span class="pill ok">반영</span></td></tr>
+<tr><td>GitHub 화면: AI 조치 PR, plan·apply와 승인 기록, teardown·복원 plan 요약, 자동 배포 성공·실패, 브랜치 규칙 차단(05·08·09장)</td><td><span class="pill ok">반영</span></td></tr>
 <tr><td>GitHub 설정: Environment 승인 규칙, GitHub App 권한</td><td><span class="pill todo">캡처 예정</span></td></tr>
 <tr><td>AWS: 스택·Lambda·SQS, 읽기 전용 Role, 알람·발송 기록, 로그 추적, X-Ray, EMF 지표, 비용</td><td><span class="pill todo">캡처 예정</span></td></tr>
 </table></div>
