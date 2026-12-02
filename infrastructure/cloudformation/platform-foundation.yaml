@@ -316,6 +316,18 @@ Resources:
         RestrictPublicBuckets: true
       VersioningConfiguration:
         Status: Enabled
+      # 콘솔이 정책 원문을 presigned URL로 직접 PUT한다. CORS가 없으면 브라우저 preflight가
+      # 403으로 막혀 "Failed to fetch"가 난다. 허용 origin은 HTTP API CORS와 같고, 메서드는
+      # PUT 하나다 — 읽기(GET)는 열지 않는다. 쓰기 권한은 여전히 서명된 URL에만 있다.
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: !If
+              - LocalDevelopmentOriginAllowed
+              - [!Ref FrontendCallbackUrl, "http://localhost:5173"]
+              - [!Ref FrontendCallbackUrl]
+            AllowedMethods: [PUT]
+            AllowedHeaders: [content-type]
+            MaxAge: 300
       Tags:
         - Key: Project
           Value: !Ref ProjectName

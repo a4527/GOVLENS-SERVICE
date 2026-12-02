@@ -18,9 +18,10 @@ X-Ray SDK 대신 두 곳만 감싼다.
 2. HTTP 호출: 메서드, `scheme://host`, 상태. 경로·쿼리(저장소 이름·커밋·토큰)는 남기지 않는다.
 3. 예외: 종류 이름만. 예외 메시지는 남기지 않는다.
 
-API → Queue → Worker 연결은 이 모듈이 하지 않는다. Lambda 안의 botocore가 `_X_AMZN_TRACE_ID`를
-`X-Amzn-Trace-Id` 헤더로 실어 보내고, SQS가 그것을 `AWSTraceHeader`로 Worker Lambda에 넘겨 X-Ray가
-두 추적을 잇는다.
+API → Queue → Worker 연결: SQS로 보내는 쪽이 `sqs_trace_attributes()`로 현재 추적 헤더를 message
+시스템 속성 `AWSTraceHeader`에 직접 싣는다. Worker Lambda는 SQS 소비자라 새 trace로 시작하고, X-Ray가
+그 trace를 보낸 쪽 trace에 링크한다(trace map의 점선). 2026-12-02 라이브에서 botocore의 HTTP 헤더에만
+맡겼을 때는 링크가 생기지 않았다.
 
 기록 실패는 업무 처리를 멈추지 않는다. 테스트는 `set_trace_sink`로 수집기를 꽂는다.
 """
@@ -70,6 +71,15 @@ def current_trace_header() -> TraceHeader | None:
     if not _ROOT.match(root) or not _PARENT.match(parent):
         return None
     return TraceHeader(root=root, parent=parent, sampled=fields.get("Sampled") == "1")
+
+
+def sqs_trace_attributes() -> dict[str, dict[str, str]]:
+    """SQS `MessageSystemAttributes`에 넣을 `AWSTraceHeader`. 추적 중이 아니면 빈 dict다."""
+    header = current_trace_header()
+    if header is None:
+        return {}
+    value = f"Root={header.root};Parent={header.parent};Sampled={1 if header.sampled else 0}"
+    return {"AWSTraceHeader": {"DataType": "String", "StringValue": value}}
 
 
 def current_trace_id() -> str | None:

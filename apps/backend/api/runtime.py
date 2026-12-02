@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime
@@ -68,6 +69,7 @@ from apps.backend.repositories.history import DynamoDbHistoryRepository
 from apps.backend.repositories.policy_ingestion import DynamoDbPolicySourceUploadRepository
 from apps.backend.repositories.remediation_read import DynamoDbRemediationReadRepository
 from packages.common.structured_logging import (
+    bind_log_context,
     configure_logging,
     lambda_request_id,
     log_context,
@@ -114,7 +116,46 @@ def lambda_handler(event: Mapping[str, object], context: object) -> dict[str, ob
     """API Gateway proxy entrypoint; Cognito JWT claims are validated by the HTTP handler."""
     configure_logging()
     with log_context(request_id=_api_request_id(event, context)):
-        return _http_handler().handle(event)
+        started = time.monotonic()
+        response = _http_handler().handle(event)
+        _log_request(event, response, started)
+        return response
+
+
+_REQUEST_LOGGER = logging.getLogger("governance.api")
+
+
+def _log_request(
+    event: Mapping[str, object], response: Mapping[str, object], started: float
+) -> None:
+    """요청마다 한 줄: route 템플릿·상태·소요 시간, 응답이 만든 Job이 있으면 `job_id`(O-01).
+
+    Worker 로그는 같은 `job_id`를 담으므로 이 줄에서 Worker까지 이어 찾을 수 있다. route는
+    API Gateway의 `routeKey` 템플릿(`POST /assessments`, `GET /jobs/{jobId}`)이라 경로 안의
+    식별자·query string·본문은 남지 않는다.
+    """
+    job_id = _response_job_id(response)
+    if job_id is not None:
+        bind_log_context(job_id=job_id)
+    route = event.get("routeKey")
+    _REQUEST_LOGGER.info(
+        "api request route=%s status=%s duration_ms=%d",
+        route if isinstance(route, str) and route else "unknown",
+        response.get("statusCode"),
+        round((time.monotonic() - started) * 1000),
+    )
+
+
+def _response_job_id(response: Mapping[str, object]) -> str | None:
+    body = response.get("body")
+    if not isinstance(body, str) or '"job_id"' not in body:
+        return None
+    try:
+        parsed = json.loads(body)
+    except ValueError:
+        return None
+    job_id = parsed.get("job_id") if isinstance(parsed, Mapping) else None
+    return job_id if isinstance(job_id, str) and job_id else None
 
 
 def _api_request_id(event: Mapping[str, object], context: object) -> str | None:

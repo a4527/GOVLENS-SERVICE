@@ -1,7 +1,9 @@
 """Unit tests for queue-specific SQS WorkflowTask dispatchers."""
 
 import json
+import os
 import unittest
+import unittest.mock
 
 from apps.backend.jobs import (
     SqsDeploymentWorkflowDispatcher,
@@ -31,6 +33,23 @@ class SqsWorkflowDispatcherTest(unittest.TestCase):
         self.assertEqual(
             json.loads(client.calls[0]["MessageBody"]),
             {"job_id": "job-001", "expected_revision": 0, "command": "ASSESS_RESOURCE"},
+        )
+
+    def test_carries_the_current_trace_so_the_worker_trace_is_linked(self) -> None:
+        header = "Root=1-6b0f90c7-41d76b4705fb82e2396b7020;Parent=3b1d9479e3c8bda5;Sampled=1"
+        client = Client()
+        with unittest.mock.patch.dict(os.environ, {"_X_AMZN_TRACE_ID": header}):
+            SqsRemediationWorkflowDispatcher(client, queue_url="https://sqs.example/r").dispatch(
+                WorkflowTask(
+                    job_id="job-001",
+                    expected_revision=0,
+                    command=WorkflowCommand.GENERATE_REMEDIATION,
+                )
+            )
+
+        self.assertEqual(
+            client.calls[0]["MessageSystemAttributes"],
+            {"AWSTraceHeader": {"DataType": "String", "StringValue": header}},
         )
 
     def test_assessment_dispatcher_rejects_a_remediation_task(self) -> None:
