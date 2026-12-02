@@ -172,6 +172,8 @@ class RemediationWorkflowRepositoryTest(unittest.TestCase):
         # decided RemediationAction.  Unifying them on `action` would lose one.
         self.assertEqual(audit["event_type"], "REMEDIATION_DECIDED")
         self.assertEqual(audit["action"], "TERRAFORM_PATCH")
+        # 감사 조회는 event_id가 없으면 거부한다(V-20).
+        self.assertEqual(audit["event_id"], f"audit-{remediation['remediation_id']}")
 
     def test_non_actionable_transaction_has_no_job_or_outbox(self):
         self.repository.record_remediation_decision(

@@ -8,7 +8,7 @@ partition의 `AUDIT#` prefix를 최신순으로 훑는 단일 query다. scan은 
 from collections.abc import Mapping
 
 from apps.backend.repositories.cursors import decode_cursor, encode_cursor
-from apps.backend.repositories.dynamodb import DynamoTable
+from apps.backend.repositories.dynamodb import DynamoTable, remediation_audit_event_id
 from apps.backend.repositories.dynamodb_values import plain_value
 from apps.backend.repositories.ports import RepositoryError, StoredDataError
 from packages.contracts import AuditEvent, AuditEventPage, AuditEventType, audit_event_details
@@ -91,7 +91,7 @@ def _event_from_item(item: object, customer_id: str) -> AuditEvent:
         raise StoredDataError("stored audit event is outside the customer scope")
     try:
         return AuditEvent(
-            event_id=_string(item.get("event_id"), "event_id"),
+            event_id=_string(_event_id(item), "event_id"),
             event_type=AuditEventType(item.get("event_type")),
             occurred_at=_string(item.get("occurred_at"), "occurred_at"),
             customer_id=customer_id,
@@ -101,6 +101,20 @@ def _event_from_item(item: object, customer_id: str) -> AuditEvent:
         raise
     except (TypeError, ValueError):
         raise StoredDataError("stored audit event is invalid") from None
+
+
+def _event_id(item: Mapping[str, object]) -> object:
+    """`REMEDIATION_DECIDED` items written before 2026-12-02 carry no `event_id` (V-20).
+
+    Their id is the one the writer now stores, derived from `remediation_id`, so the same event
+    reads with the same id before and after the fix. Other event types still need a stored id.
+    """
+    event_id = item.get("event_id")
+    if event_id is None and item.get("event_type") == AuditEventType.REMEDIATION_DECIDED.value:
+        remediation_id = item.get("remediation_id")
+        if isinstance(remediation_id, str) and remediation_id.strip():
+            return remediation_audit_event_id(remediation_id)
+    return event_id
 
 
 def _string(value: object, name: str) -> str:

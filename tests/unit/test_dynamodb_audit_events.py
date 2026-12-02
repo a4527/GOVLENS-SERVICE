@@ -102,6 +102,29 @@ class AuditEventRepositoryTest(unittest.TestCase):
         for stripped in ("PK", "SK", "entity_type", "version", "event_id", "event_type"):
             self.assertNotIn(stripped, details)
 
+    def test_reads_a_remediation_decision_written_without_event_id(self) -> None:
+        """V-20: 2026-12-02 이전 조치 결정 기록에는 event_id가 없다. 목록 전체가 503이 되면 안 된다."""
+        legacy = _audit_item(
+            event_id="unused",
+            occurred_at="2026-12-01T07:08:50+00:00",
+            event_type=AuditEventType.REMEDIATION_DECIDED,
+            remediation_id="rem-001",
+        )
+        del legacy["event_id"]
+        legacy["SK"] = "AUDIT#2026-12-01T07:08:50+00:00#REMEDIATION#rem-001"
+        page = DynamoDbAuditEventRepository(FakeTable([legacy])).list_events(
+            customer_id=CUSTOMER_ID, limit=10
+        )
+        self.assertEqual(page.events[0].event_id, "audit-rem-001")
+
+    def test_still_rejects_other_events_without_event_id(self) -> None:
+        item = _audit_item(event_id="unused", occurred_at="2026-09-01T10:00:00Z")
+        del item["event_id"]
+        with self.assertRaises(StoredDataError):
+            DynamoDbAuditEventRepository(FakeTable([item])).list_events(
+                customer_id=CUSTOMER_ID, limit=10
+            )
+
     def test_rejects_a_stored_event_from_another_customer(self) -> None:
         table = FakeTable(
             [_audit_item(event_id="a1", occurred_at="2026-09-01T10:00:00Z", customer_id="cust-002")]
