@@ -75,7 +75,7 @@ Customer Workload (EC2 / RDS / ALB / S3)
 
 ## 정책 문서와 평가 Rule
 
-![정책 문서 파싱과 Rule 연결, Catalog의 AWS 제어 항목, 문서 형식별 locator와 Evidence 예시](design/architecture/policy-rule-flow.svg)
+![가상의 XLSX 정책 행이 Domain API에서 정규화되고, Policy Authoring Worker와 Bedrock에서 Rule 후보로 매핑된 뒤, 관리자 승인과 Profile 게시를 거쳐 Assessment Worker의 AWS 판정과 Evidence에 쓰이는 과정](design/architecture/policy-rule-flow.svg)
 
 지원 형식과 참조 계약은 [POLICY_INGESTION.md](design/POLICY_INGESTION.md), ISMS-P 기준선은 [ADR-0026](adr/ADR-0026-isms-p-as-operator-baseline.md)과 [ADR-0030](adr/ADR-0030-account-level-technical-controls.md)에서 정의한다. 그림은 `scripts/generate_policy_rule_diagram.py`로 생성한다.
 
@@ -337,7 +337,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 
 - Worker가 고객 AWS에 닿는 방법은 customer-read Role AssumeRole 하나이고, 그 trust는 Worker Role ARN 하나만 믿는다. External ID는 쓰지 않는다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)). 고객 GitHub에는 Secrets Manager의 App 자격으로 발급한 installation token으로만 닿으며, token은 저장소 하나·용도 하나로 좁힌다(읽기 `contents: read`, 조치 PR `contents`·`pull_requests` write, plan/apply 실행 `actions: write`).
 - CloudTrail은 Artifact 버킷의 객체 단위 읽기·쓰기를 별도 감사 버킷에 남긴다. 감사 기록에는 객체 key가 남으므로 key에 비밀값·정책 원문·prompt를 넣지 않는다([DATABASE](design/DATABASE.md#security-and-tenant-isolation)).
-- CloudWatch는 Lambda 로그와 Policy Authoring DLQ 알람 하나가 현재 구현의 전부다. 나머지 알람·지표·추적은 O-01–O-05다.
+- CloudWatch는 Lambda 구조화 로그, 핵심 알람, EMF 지표(Bedrock·판정·재배달)가 현재 구현이다. 분산 추적과 데모 관측 live source는 O-04·O-05다.
 - 그림에서 Frontend 호스팅(`frontend-spa.yaml`) 스택은 bootstrap 순서에 없어 생략했다. 배포 절차는 [RUNBOOK](RUNBOOK.md)이 정본이다.
 
 - `AgentRuntimeRole`: Customer Workload 읽기 전용 및 필요한 App Data
@@ -418,7 +418,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 
 CloudWatch Metrics/Logs, CloudTrail, X-Ray 또는 OpenTelemetry를 사용한다. 구조화 로그의 상관 키는 `request_id`, `job_id`, `assessment_id`, `rule_id`다. Assessment 성공률, 판정 분포, Lambda 오류/throttle, Bedrock 지연·토큰, Agent Workflow와 Tool 호출, Job 적체, Queue age/DLQ depth, checkpoint·재개 횟수, plan/apply 실패를 관측하고 민감한 Prompt·정책 원문·IaC 전체는 로그에서 마스킹하거나 제외한다. ArtifactBucket의 S3 object read/write는 별도 retained CloudTrail data-event trail과 audit bucket에 기록하며, selector는 artifact bucket만 포함하고 audit destination은 제외한다. Audit event에는 object-key metadata가 남을 수 있으므로 object key에 민감 원문을 넣지 않는다. 실제 고객 배포 전에는 승인된 sandbox에서 controlled artifact Get/Put과 delivered CloudTrail record/log-file validation을 확인한다. 평가마다 Evidence, Tool 호출, Model/Prompt/Rubric/Rule Version, Score, Coverage, Token/Latency/Retry/Validation 결과를 보존한다. Golden 릴리스 게이트의 관측·비용 기록(ADR-0021 §3)은 A가 소유하며, 데모 폐루프 1회 실행의 일곱 항목을 durable 사실에서 조립하는 read-only 경계(`packages/contracts/observability.py`, `DemoRunObservabilityService`)로 제공한다. 이 경계는 값을 지어내지 않고 주입된 source가 돌려준 사실만 묶으며, 값이 비어 있으면 게이트를 미충족으로 판정한다(fail-closed). live CloudWatch/CloudTrail/Cost Explorer adapter는 배포 통합에서 주입한다.
 
-현재 구현은 Artifact 버킷 CloudTrail, DLQ 깊이·큐 대기 시간·Worker 오류·throttle 알람(SNS `OperationsAlarmTopic`), Lambda 구조화 로그(JSON·상관 키 네 개, LogGroup 보관 기간은 `LogRetentionDays`)다. 로그는 고정 필드만 출력하고 `extra=` 필드와 긴 메시지를 막아 정책 원문·Prompt·IaC 본문이 남지 않게 한다(`packages/common/structured_logging.py`). 데모 관측 route `GET /deployments/{id}/observability`는 코드·계약·테스트가 있지만 live metric source가 주입되지 않아 배포된 API에서는 늘 404다. 콘솔의 배포 상세는 응답의 일곱 항목과 미수집 상태를 표시한다. live 연결은 O-05에서 한다([TASKS](TASKS.md#관측)).
+현재 구현은 Artifact 버킷 CloudTrail, DLQ 깊이·큐 대기 시간·Worker 오류·throttle 알람(SNS `OperationsAlarmTopic`), Lambda 구조화 로그(JSON·상관 키 네 개, LogGroup 보관 기간은 `LogRetentionDays`)다. 로그는 고정 필드만 출력하고 `extra=` 필드와 긴 메시지를 막아 정책 원문·Prompt·IaC 본문이 남지 않게 한다(`packages/common/structured_logging.py`). 지표는 같은 로그 그룹에 EMF로 쓴다(namespace `Govlens`, `packages/common/metrics.py`). Bedrock 호출은 역할별 호출 수·지연·입출력 토큰·오류, Assessment는 Perspective·Status·DecidedBy별 결과 수와 `EXECUTION_ERROR` 수, SQS Worker는 배달·재배달 수를 남긴다. Worker는 task 중간 checkpoint 없이 멱등 저장으로 재실행하므로 checkpoint·재개 횟수는 SQS 재배달 수로 본다. 차원은 고정 목록이고 고객·리소스·Rule 식별자는 차원이 될 수 없다. 데모 관측 route `GET /deployments/{id}/observability`는 코드·계약·테스트가 있지만 live metric source가 주입되지 않아 배포된 API에서는 늘 404다. 콘솔의 배포 상세는 응답의 일곱 항목과 미수집 상태를 표시한다. live 연결은 O-05에서 한다([TASKS](TASKS.md#관측)).
 
 ## Evaluation quality gate
 

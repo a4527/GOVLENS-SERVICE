@@ -26,6 +26,7 @@ from apps.backend.policy.authoring.bedrock_extractor import BedrockPolicyCandida
 from apps.backend.policy.authoring.extractor import PolicyCandidateExtractor
 from apps.backend.policy.authoring.pipeline import extract_policy_candidates
 from apps.backend.policy.control_catalog import MVP_CONTROL_CATALOG
+from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
     configure_logging,
     lambda_request_id,
@@ -137,6 +138,7 @@ def parse_requests(event: Mapping[str, object]) -> tuple[PolicyAuthoringRequest,
     records = event.get("Records")
     if not isinstance(records, list):
         raise ValueError("SQS Records are required")
+    record_sqs_deliveries(records, worker="PolicyAuthoring")
     requests: list[PolicyAuthoringRequest] = []
     for record in records:
         if not isinstance(record, Mapping):

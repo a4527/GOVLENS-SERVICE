@@ -1,93 +1,200 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1297" viewBox="0 0 980 1297" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1671" viewBox="0 0 1120 1671" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
 <defs>
 <marker id="m0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0E7490"/></marker>
-<marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7350A5"/></marker>
-<marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+<marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+<marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#01A88D"/></marker>
+<marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7350A5"/></marker>
+<marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1D4ED8"/></marker>
+<marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16A34A"/></marker>
 </defs>
-<rect width="980" height="1297" fill="#FFFFFF"/>
+<rect width="1120" height="1671" fill="#FFFFFF"/>
+<title>고객 정책 문서가 Assessment에 쓰이는 과정</title>
+<desc>가상의 S3 요구사항이 파서에서 정규화되고, Bedrock과 Catalog를 거쳐 승인된 Rule이 된 다음 AWS 실제 설정을 평가하는 흐름</desc>
 <g font-family="Malgun Gothic, Noto Sans CJK KR, Apple SD Gothic Neo, Inter, sans-serif">
-<text x="24" y="39" font-size="28" font-weight="800" fill="#1F2937" text-anchor="start">정책 문서에서 평가 Rule과 Evidence까지</text>
-<text x="24" y="78" font-size="19" font-weight="800" fill="#0E7490" text-anchor="start">고객 사내 정책</text>
-<text x="508" y="78" font-size="19" font-weight="800" fill="#7350A5" text-anchor="start">ISMS-P 운영자 기준선</text>
-<rect x="24" y="92" width="448" height="92" rx="10" fill="#F0F9FC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="119" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">원본 업로드·검증</text>
-<text x="40" y="143" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown · TXT(UTF-8) · CSV · XLSX · DOCX</text>
-<text x="40" y="164" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">형식·크기·체크섬 검증 후 S3 원본 판본을 고정</text>
-<rect x="508" y="92" width="448" height="92" rx="10" fill="#F7F3FC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="524" y="119" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">공식 XLSX 원본</text>
-<text x="524" y="143" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">운영자가 2023-10-31 판본을 로컬에 보관</text>
-<text x="524" y="164" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">저장소에는 항목 메타데이터·Rule·해시를 등록</text>
-<rect x="24" y="205" width="448" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="232" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">형식별 파싱 → 문서 단위 정규화</text>
-<text x="40" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown·DOCX의 제목과 문단·표, TXT의 블록을 읽음</text>
-<text x="40" y="277" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">CSV·XLSX는 행 단위로 읽음</text>
-<text x="40" y="298" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">각 단위에 locator·원본 위치·정규화 텍스트 해시를 기록</text>
-<text x="40" y="319" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">형식별 locator 예시는 아래 표 참조</text>
-<rect x="508" y="205" width="448" height="140" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="524" y="232" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">항목 번호로 파싱 → 기준선 생성</text>
-<text x="524" y="256" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">엑셀에서 항목 번호·항목명·상세 내용을 읽음</text>
-<text x="524" y="277" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">항목 2.11.2 → locator  control/2.11.2</text>
-<text x="524" y="298" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">해당 항목의 발췌문으로 content_sha256 계산</text>
-<text x="524" y="319" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">build_isms_p_baseline.py</text>
-<rect x="24" y="366" width="448" height="116" rx="10" fill="#F0F9FC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="393" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">AI 후보 추출 → Catalog 검증 → 사람 승인</text>
-<text x="40" y="417" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AI는 정규화 단위를 인용해 요구사항과 통제를 제안</text>
-<text x="40" y="438" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">코드는 적용 리소스·평가 유형·수집 가능 근거를 검증</text>
-<text x="40" y="459" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">검토자가 선택한 후보를 승인해 Rule로 게시</text>
-<rect x="508" y="366" width="448" height="116" rx="10" fill="#F7F3FC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="524" y="393" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">사람이 정의한 매핑 → 운영자 게시</text>
-<text x="524" y="417" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">모든 항목에 사람 검토 Rule을 등록</text>
-<text x="524" y="438" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">자동화 가능한 부분은 Catalog 통제와 항목을 연결</text>
-<text x="524" y="459" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">예  Inspector 활성화 → 2.11.2 취약점 점검 및 조치</text>
-<path d="M248.0,184 L248.0,205" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
-<path d="M248.0,345 L248.0,366" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
-<path d="M248.0,482 L248.0,503" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
-<path d="M732.0,184 L732.0,205" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m1)"/>
-<path d="M732.0,345 L732.0,366" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m1)"/>
-<path d="M732.0,482 L732.0,503" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m1)"/>
-<rect x="24" y="503" width="932" height="116" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="530" font-size="18" font-weight="700" fill="#334155" text-anchor="start">게시된 Policy Profile → Assessment</text>
-<text x="40" y="554" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Rule의 source_references에 문서 ID·판본·locator·content_sha256이 함께 들어감</text>
-<text x="40" y="575" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Profile은 승인된 Rule과 그 판본을 지정하고, Assessment는 시작 시 Profile 판본을 고정</text>
-<text x="40" y="596" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">평가기는 선택된 Rule과 필요한 AWS·IaC 근거로 판정하고 결과에 참조를 기록</text>
-<path d="M490,619 L490,640" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m2)"/>
-<rect x="24" y="640" width="932" height="157" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="668" font-size="18" font-weight="700" fill="#1F2937" text-anchor="start">Evidence에 표시되는 정책 참조</text>
-<text x="40" y="695" font-size="16" font-weight="400" fill="#4B5563" text-anchor="start">{source_id}@{source_version}#{locator}</text>
-<text x="40" y="724" font-size="20" font-weight="700" fill="#7350A5" text-anchor="start">isms-p-2023@2023-10-31#control/2.11.2</text>
-<text x="40" y="751" font-size="15" font-weight="400" fill="#1F2937" text-anchor="start">문서와 판본을 찾은 뒤, 원문에서 2.11.2 항목을 확인</text>
-<text x="40" y="775" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AWS ARN·계정 ID는 같은 결과에서 관측한 리소스나 계정을 가리킴</text>
-<rect x="24" y="822" width="448" height="314" rx="10" fill="#F0F9FC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="849" font-size="18" font-weight="700" fill="#0E7490" text-anchor="start">Governance Control Catalog</text>
-<text x="40" y="873" font-size="15" font-weight="700" fill="#0E7490" text-anchor="start">자동 판정 24개 · 적용 대상과 필수 근거를 정의</text>
-<text x="40" y="894" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">S3 6개   공개 접근 차단 · 저장 암호화 · 버킷 정책 제한</text>
-<text x="40" y="915" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">              ACL 비활성화 · TLS 전용 · 액세스 로깅</text>
-<text x="40" y="936" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">EC2 3개   프라이빗 계층 공인 IPv4 제한</text>
-<text x="40" y="957" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">                 EBS 암호화 · 인바운드 제한</text>
-<text x="40" y="978" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">RDS 6개   비공개 · 접근 제한 · 저장 암호화</text>
-<text x="40" y="999" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">                 로그 내보내기 · 다중 AZ · 백업 보존</text>
-<text x="40" y="1020" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">ALB 2개   HTTPS 전용 · 액세스 로깅</text>
-<text x="40" y="1041" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">AWS 계정 7개   루트 MFA · 루트 키 없음 · 비밀번호 정책</text>
-<text x="40" y="1062" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">                          CloudTrail · GuardDuty · Inspector · KMS 키 교체</text>
-<text x="40" y="1083" font-size="15" font-weight="700" fill="#0E7490" text-anchor="start">그 외</text>
-<text x="40" y="1104" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">사람 검토 2종   조직 통제 · 지원 예정 기술 통제</text>
-<text x="40" y="1125" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">자동화 미지원   EBS 스냅샷 공개 공유</text>
-<rect x="508" y="822" width="448" height="314" rx="10" fill="#F7F3FC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="524" y="849" font-size="18" font-weight="700" fill="#7350A5" text-anchor="start">문서 안 위치를 가리키는 locator</text>
-<text x="524" y="873" font-size="15" font-weight="700" fill="#7350A5" text-anchor="start">형식별 파서가 만든 위치</text>
-<text x="524" y="894" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown·DOCX 제목   heading/access-control</text>
-<text x="524" y="915" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Markdown 항목·DOCX 문단   heading/access-control/item/5</text>
-<text x="524" y="936" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">TXT 블록   block/3</text>
-<text x="524" y="957" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">CSV 행   row/12</text>
-<text x="524" y="978" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">XLSX 시트와 행   sheet/security/row/27</text>
-<text x="524" y="999" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">DOCX 표와 행   table/2/row/8</text>
-<text x="524" y="1020" font-size="15" font-weight="700" fill="#7350A5" text-anchor="start">등록된 정책 원본에 쓰는 위치</text>
-<text x="524" y="1041" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">ISMS-P 공식 기준선 항목   control/2.11.2</text>
-<text x="524" y="1062" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">기존 사내 체크리스트 항목   part2/5.1-B</text>
-<rect x="24" y="1157" width="932" height="116" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
-<text x="40" y="1184" font-size="18" font-weight="700" fill="#334155" text-anchor="start">EC2_NO_PUBLIC_IP의 적용 범위</text>
-<text x="40" y="1208" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">프라이빗 계층의 인스턴스에 공인 IPv4가 할당됐는지 평가하는 규칙</text>
-<text x="40" y="1229" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">현재 AWS 근거는 인스턴스 주소·ENI 연결 정보·서브넷 자동 할당 설정이며, 계층은 모델이 해석</text>
-<text x="40" y="1250" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">인터넷 경로를 확인하려면 서브넷 라우팅을, 공개가 의도됐는지 판단하려면 워크로드 용도를 확인</text>
+<text x="24" y="40" font-size="28" font-weight="800" fill="#1F2937" text-anchor="start">정책 문서에서 평가 Rule과 Evidence까지</text>
+<text x="24" y="67" font-size="16" font-weight="400" fill="#1F2937" text-anchor="start">가상의 S3 공개 접근 차단 요구사항 한 줄을 예로 든 고객 정책 처리 경로</text>
+<rect x="24" y="90" width="1072" height="271" rx="16" fill="#F0F9FC" stroke="#0E7490" stroke-width="1.7"/>
+<circle cx="48" cy="117" r="11" fill="#111827"/>
+<text x="48" y="121.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="69" y="124" font-size="20" font-weight="800" fill="#0E7490" text-anchor="start">문서 검증과 파싱</text>
+<rect x="46" y="138" width="310" height="112" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<g transform="translate(72,163) scale(0.38)">
+<g fill="none" stroke="#6D4AFF" stroke-width="3">
+<ellipse cx="0" cy="0" rx="32" ry="12" transform="rotate(0 0 0)"/>
+<ellipse cx="0" cy="0" rx="32" ry="12" transform="rotate(60 0 0)"/>
+<ellipse cx="0" cy="0" rx="32" ry="12" transform="rotate(120 0 0)"/>
+<circle cx="0" cy="0" r="6" fill="#6D4AFF"/></g>
+</g>
+<text x="93" y="169" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">관리자 콘솔</text>
+<text x="60" y="195" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">업로드 세션과 처리 요청</text>
+<text x="60" y="216" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">서명 URL로 원본을 S3에 직접 업로드</text>
+<rect x="405" y="138" width="310" height="112" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="418.0" y="150.0" width="26" height="26" rx="4.16" fill="#ED7100"/>
+<g transform="translate(418.0,150.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<text x="452" y="169" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Domain API · 형식별 파서</text>
+<text x="419" y="195" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">형식·크기·체크섬 검증, 원본 판본 고정</text>
+<text x="419" y="216" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">제목·문단·블록·표/시트 행을 단위로 분리</text>
+<rect x="764" y="138" width="310" height="112" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="777.0" y="150.0" width="26" height="26" rx="4.16" fill="#7AA116"/>
+<g transform="translate(777.0,150.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
+</g>
+<text x="811" y="169" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">S3 · 고객별 Artifact</text>
+<text x="778" y="195" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">원본과 정규화본을 별도 저장</text>
+<text x="778" y="216" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">정규화 단위 = 텍스트 + 위치 + 해시</text>
+<path d="M356,194 L405,194" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<path d="M715,194 L764,194" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)" marker-start="url(#m0)"/>
+<rect x="46" y="264" width="1028" height="92" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="60" y="289" font-size="16" font-weight="800" fill="#0E7490" text-anchor="start">가상 XLSX 행 → 정규화 단위</text>
+<text x="60" y="312" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Security 시트 27행  “모든 S3 버킷에서 공개 접근 차단을 활성화해야 한다.”</text>
+<text x="60" y="334" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">locator = sheet/security/row/27   ·   행의 정규화 텍스트로 content_sha256 계산</text>
+<path d="M560,361 L560,409" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#m0)"/>
+<text x="574" y="390.0" font-size="14" font-weight="700" fill="#0E7490" text-anchor="start">정규화가 완료된 문서의 추출 요청</text>
+<rect x="24" y="409" width="1072" height="428" rx="16" fill="#F0F9FC" stroke="#0E7490" stroke-width="1.7"/>
+<circle cx="48" cy="436" r="11" fill="#111827"/>
+<text x="48" y="440.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="69" y="443" font-size="20" font-weight="800" fill="#0E7490" text-anchor="start">요구사항 추출과 Control 매핑</text>
+<rect x="46" y="457" width="310" height="114" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="59.0" y="469.0" width="26" height="26" rx="4.16" fill="#E7157B"/>
+<g transform="translate(59.0,469.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<rect x="24" y="32" width="52" height="36" rx="4"/><path d="M24,34 L50,54 L76,34"/>
+</g>
+<text x="93" y="488" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">정책 추출 SQS</text>
+<text x="60" y="514" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Domain API가 추출 요청을 기록</text>
+<text x="60" y="535" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">고객·문서·판본을 담은 작업 전달</text>
+<rect x="405" y="457" width="310" height="195" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="418.0" y="469.0" width="26" height="26" rx="4.16" fill="#ED7100"/>
+<g transform="translate(418.0,469.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<text x="452" y="488" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Policy Authoring Worker</text>
+<text x="419" y="514" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">S3 정규화본을 읽어 청크로 나눔</text>
+<text x="419" y="535" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">텍스트·locator·Catalog를 Bedrock에 전달</text>
+<text x="419" y="556" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">누락·중복된 locator가 있는지 확인</text>
+<text x="419" y="577" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">build_candidate가 매핑과 필수 근거 검증</text>
+<text x="419" y="598" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">DynamoDB에 후보·미지원·거부 기록</text>
+<rect x="764" y="457" width="310" height="96" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="777.0" y="469.0" width="26" height="26" rx="4.16" fill="#01A88D"/>
+<g transform="translate(777.0,469.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="50" cy="50" r="9"/><circle cx="24" cy="28" r="6"/><circle cx="76" cy="28" r="6"/><circle cx="24" cy="72" r="6"/><circle cx="76" cy="72" r="6"/><path d="M29,32 L43,44 M71,32 L57,44 M29,68 L43,56 M71,68 L57,56"/>
+</g>
+<text x="811" y="488" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Amazon Bedrock</text>
+<text x="778" y="514" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">요구사항·위치·매핑 이유와 평가안 제안</text>
+<text x="778" y="535" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">자동 평가 · 사람 검토 · 미지원으로 분류</text>
+<rect x="764" y="562" width="310" height="90" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="777.0" y="574.0" width="26" height="26" rx="4.16" fill="#E7157B"/>
+<g transform="translate(777.0,574.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M44,22 L68,34 L68,60 L44,72 L20,60 L20,34 Z M20,34 L44,46 L68,34 M44,46 L44,72"/><circle cx="70" cy="68" r="10"/><path d="M77,75 L85,83"/>
+</g>
+<text x="811" y="593" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Governance Control Catalog</text>
+<text x="778" y="619" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">코드가 지원 대상·평가 방식·근거 정의</text>
+<text x="778" y="640" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">기본 필수 근거와 심각도 제공</text>
+<path d="M356,502 L405,502" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m1)"/>
+<path d="M715,502 L764,502" fill="none" stroke="#01A88D" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m2)" marker-start="url(#m2)"/>
+<path d="M764,608 L715,608" fill="none" stroke="#0E7490" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m0)"/>
+<rect x="46" y="667" width="500" height="158" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="60" y="692" font-size="16" font-weight="800" fill="#0E7490" text-anchor="start">Bedrock 제안 · 같은 XLSX 행에서 추출</text>
+<text x="60" y="715" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">요구사항  모든 S3 버킷의 공개 접근 차단   ·   27행 인용</text>
+<text x="60" y="737" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">mapped_control_key = S3_BLOCK_PUBLIC_ACCESS</text>
+<text x="60" y="759" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">평가 유형 AWS   ·   리소스 AWS::S3::Bucket</text>
+<text x="60" y="781" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">필수 근거 S3.PUBLIC_ACCESS_BLOCK</text>
+<text x="60" y="803" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">평가 기준  공개 접근 차단 설정이 모두 켜져야 함</text>
+<rect x="568" y="667" width="506" height="158" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="582" y="692" font-size="16" font-weight="800" fill="#0E7490" text-anchor="start">Worker 검증 · Catalog 기준으로 Rule 후보 구성</text>
+<text x="582" y="715" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Control에 등록된 리소스·평가 유형·근거인지 확인</text>
+<text x="582" y="737" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Catalog 기본 필수 근거를 합치고 기본 심각도를 적용</text>
+<text x="582" y="759" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">문서 ID·판본·locator·해시로 SourceReference 생성</text>
+<text x="582" y="781" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">MANUAL은 사람 검토로 연결 · UNSUPPORTED는 기록</text>
+<text x="582" y="803" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Catalog 검증을 통과하지 못한 매핑은 거부 결과로 기록</text>
+<path d="M560,837 L560,885" fill="none" stroke="#7350A5" stroke-width="2" stroke-linejoin="round" marker-end="url(#m3)"/>
+<text x="574" y="866.0" font-size="14" font-weight="700" fill="#7350A5" text-anchor="start">저장된 후보를 검토</text>
+<rect x="24" y="885" width="1072" height="274" rx="16" fill="#F7F3FC" stroke="#7350A5" stroke-width="1.7"/>
+<circle cx="48" cy="912" r="11" fill="#111827"/>
+<text x="48" y="916.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="69" y="919" font-size="20" font-weight="800" fill="#7350A5" text-anchor="start">사람 승인과 Policy Profile 게시</text>
+<rect x="46" y="933" width="310" height="113" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<g transform="translate(72,958) scale(0.38)">
+<g fill="none" stroke="#6D4AFF" stroke-width="3">
+<ellipse cx="0" cy="0" rx="32" ry="12" transform="rotate(0 0 0)"/>
+<ellipse cx="0" cy="0" rx="32" ry="12" transform="rotate(60 0 0)"/>
+<ellipse cx="0" cy="0" rx="32" ry="12" transform="rotate(120 0 0)"/>
+<circle cx="0" cy="0" r="6" fill="#6D4AFF"/></g>
+</g>
+<text x="93" y="964" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">관리자 콘솔</text>
+<text x="60" y="990" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">후보·원문 위치·평가 기준을 검토</text>
+<text x="60" y="1011" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">선택한 후보를 승인하고 Profile 게시</text>
+<rect x="405" y="933" width="310" height="113" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="418.0" y="945.0" width="26" height="26" rx="4.16" fill="#ED7100"/>
+<g transform="translate(418.0,945.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<text x="452" y="964" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Domain API · 승인 및 게시</text>
+<text x="419" y="990" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">승인된 문서 판본과 후보를 확인</text>
+<text x="419" y="1011" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Profile에 Rule ID와 version을 고정</text>
+<rect x="764" y="933" width="310" height="113" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="777.0" y="945.0" width="26" height="26" rx="4.16" fill="#2E73B8"/>
+<g transform="translate(777.0,945.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="28" rx="24" ry="8"/><path d="M26,28 L26,72 C26,82 74,82 74,72 L74,28"/><path d="M26,43 C26,53 74,53 74,43 M26,58 C26,68 74,68 74,58"/>
+<path d="M58,40 L50,54 L60,54 L52,68" stroke-width="4"/>
+</g>
+<text x="811" y="964" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">DynamoDB · Policy Catalog</text>
+<text x="778" y="990" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">승인된 Source·Rule 판본 저장</text>
+<text x="778" y="1011" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">게시된 Profile 판본에 Rule 참조 목록 저장</text>
+<path d="M356,986 L405,986" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m3)"/>
+<circle cx="380" cy="986" r="9" fill="#B45309" stroke="#FFFFFF" stroke-width="2"/>
+<circle cx="380" cy="983.4" r="2.6" fill="#FFFFFF"/>
+<path d="M375.4,991 C375.4,986.6 384.6,986.6 384.6,991 Z" fill="#FFFFFF"/>
+<path d="M715,986 L764,986" fill="none" stroke="#7350A5" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m3)"/>
+<rect x="46" y="1060" width="1028" height="92" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="60" y="1085" font-size="16" font-weight="800" fill="#7350A5" text-anchor="start">게시된 고객 Rule · SourceReference로 문서까지 추적</text>
+<text x="60" y="1108" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Rule에는 Control 키·AWS 평가 유형·필수 근거·평가 기준이 있고, Profile은 그 Rule 판본을 참조</text>
+<text x="60" y="1130" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">운영자 ISMS-P 기준선도 게시 시 함께 포함할 수 있음  ·  기준선 locator 예  control/2.11.2</text>
+<path d="M560,1159 L560,1207" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-linejoin="round" marker-end="url(#m4)"/>
+<text x="574" y="1188.0" font-size="14" font-weight="700" fill="#1D4ED8" text-anchor="start">게시된 Profile을 선택해 평가 요청</text>
+<rect x="24" y="1207" width="1072" height="440" rx="16" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.7"/>
+<circle cx="48" cy="1234" r="11" fill="#111827"/>
+<text x="48" y="1238.5" font-size="12.649999999999999" font-weight="800" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="69" y="1241" font-size="20" font-weight="800" fill="#1D4ED8" text-anchor="start">Assessment에서 Rule 실행과 Evidence 기록</text>
+<rect x="46" y="1255" width="310" height="138" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="59.0" y="1267.0" width="26" height="26" rx="4.16" fill="#ED7100"/>
+<g transform="translate(59.0,1267.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<text x="93" y="1286" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Domain API → 평가 SQS</text>
+<text x="60" y="1312" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">요청의 고객·Repository 범위 확인</text>
+<text x="60" y="1333" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Assessment 생성 시 Profile 판본 고정</text>
+<text x="60" y="1354" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">고정된 판본으로 비동기 평가 요청</text>
+<rect x="405" y="1255" width="310" height="138" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="418.0" y="1267.0" width="26" height="26" rx="4.16" fill="#ED7100"/>
+<g transform="translate(418.0,1267.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M30,80 L50,42 M38,22 L48,22 L72,80 L82,80" stroke-width="7"/>
+</g>
+<text x="452" y="1286" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">Assessment Worker</text>
+<text x="419" y="1312" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Policy Context가 고정 Profile·Rule을 읽음</text>
+<text x="419" y="1333" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">단계·리소스 유형으로 적용 Rule 선택</text>
+<text x="419" y="1354" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">평가 유형(AWS·IaC·HYBRID)별 근거 수집</text>
+<text x="419" y="1375" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">필수 근거 확인 후 판정</text>
+<rect x="764" y="1255" width="310" height="138" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<rect x="777.0" y="1267.0" width="26" height="26" rx="4.16" fill="#7AA116"/>
+<g transform="translate(777.0,1267.0) scale(0.26)" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="50" cy="30" rx="26" ry="8"/><path d="M24,30 L32,74 C34,82 66,82 68,74 L76,30"/>
+</g>
+<text x="811" y="1286" font-size="17" font-weight="700" fill="#1F2937" text-anchor="start">평가 대상 · 읽기 전용</text>
+<text x="778" y="1312" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">Customer AWS → AWS Resource Tool</text>
+<text x="778" y="1333" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">GitHub → IaC 구성 (IaC 평가 시)</text>
+<text x="778" y="1354" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">DynamoDB → 고정 Profile과 Rule 판본</text>
+<path d="M356,1304 L405,1304" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m1)"/>
+<path d="M764,1304 L715,1304" fill="none" stroke="#16A34A" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#m5)"/>
+<rect x="46" y="1408" width="1028" height="136" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="60" y="1433" font-size="16" font-weight="800" fill="#1D4ED8" text-anchor="start">AWS 실제 판정 · Rule의 필수 근거를 버킷 관측값과 대조</text>
+<text x="60" y="1456" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">S3.PUBLIC_ACCESS_BLOCK → BlockPublicAcls · IgnorePublicAcls · BlockPublicPolicy · RestrictPublicBuckets</text>
+<text x="60" y="1478" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">모두 true → PASS   ·   값이 모두 있고 하나라도 false → FAIL   ·   필수 값 누락 → INSUFFICIENT_EVIDENCE</text>
+<text x="60" y="1500" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">예  실제 버킷에서 BlockPublicPolicy만 false이고 나머지 세 값이 true이면 FAIL</text>
+<text x="60" y="1522" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">이 Rule은 코드로 판정  ·  해석이 필요한 Rule은 Bedrock에 평가 기준과 관측 근거를 전달</text>
+<text x="46" y="1570" font-size="16" font-weight="800" fill="#1D4ED8" text-anchor="start">DynamoDB · 판정과 Evidence 저장</text>
+<text x="46" y="1595" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">정책 위치  demo-policy@v1#sheet/security/row/27   ·   문서 ID와 판본, 원문 행을 식별</text>
+<text x="46" y="1617" font-size="15" font-weight="400" fill="#4B5563" text-anchor="start">관측 대상  aws:s3:bucket/demo-bucket#read-resource   ·   설정을 조회한 버킷 식별</text>
 </g>
 </svg>

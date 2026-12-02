@@ -16,7 +16,10 @@ reasoning 블록은 모델의 사고 과정이지 답이 아니므로 버리고,
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Mapping
+
+from packages.common.metrics import put_metrics
 
 #: reasoning 계열 model ID. 리전 접두사(`us.`, `global.` …)는 무시한다.
 _REASONING_MODEL = re.compile(
@@ -61,11 +64,44 @@ def without_reasoning(response: object) -> object:
     return {**response, "output": {**output, "message": {**message, "content": kept}}}
 
 
-def converse(client: object, *, model_id: str, max_tokens: int, **request: object) -> object:
-    """Call `client.converse` with the model-appropriate inference config and answer shape."""
-    response = client.converse(  # type: ignore[attr-defined]
-        modelId=model_id,
-        inferenceConfig=inference_config(model_id, max_tokens=max_tokens),
-        **request,
-    )
+def converse(
+    client: object, *, role: str, model_id: str, max_tokens: int, **request: object
+) -> object:
+    """Call `client.converse` with the model-appropriate inference config and answer shape.
+
+    호출마다 역할(`ModelProfileRole` 값)별 호출 수·지연·입출력 토큰을 EMF 지표로 남긴다(O-03).
+    호출이 예외로 끝나면 같은 역할의 `BedrockErrors`를 남기고 예외는 그대로 올린다. 재시도는 각
+    어댑터가 다시 부르므로 시도 하나가 호출 하나로 집계된다.
+    """
+    started = time.perf_counter()
+    try:
+        response = client.converse(  # type: ignore[attr-defined]
+            modelId=model_id,
+            inferenceConfig=inference_config(model_id, max_tokens=max_tokens),
+            **request,
+        )
+    except Exception as error:
+        put_metrics(
+            {"BedrockErrors": (1, "Count")},
+            dimensions={"Role": role, "ErrorType": type(error).__name__},
+        )
+        raise
+    _record_invocation(role, response, elapsed_ms=(time.perf_counter() - started) * 1000)
     return without_reasoning(response)
+
+
+def _record_invocation(role: str, response: object, *, elapsed_ms: float) -> None:
+    values: dict[str, tuple[float, str]] = {
+        "BedrockInvocations": (1, "Count"),
+        "BedrockLatency": (round(elapsed_ms, 1), "Milliseconds"),
+    }
+    usage = response.get("usage") if isinstance(response, Mapping) else None
+    if isinstance(usage, Mapping):
+        for source, name in (
+            ("inputTokens", "BedrockInputTokens"),
+            ("outputTokens", "BedrockOutputTokens"),
+        ):
+            value = usage.get(source)
+            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                values[name] = (value, "Count")
+    put_metrics(values, dimensions={"Role": role})

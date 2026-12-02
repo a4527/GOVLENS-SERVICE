@@ -321,6 +321,7 @@ class BedrockPolicyCandidateExtractor:
     ) -> tuple[ExtractedRequirement, ...]:
         response = bedrock_converse(
             self._client,
+            role=self._model_profile.role.value,
             model_id=self._model_profile.model_id,
             max_tokens=8192,
             system=[{"text": _SYSTEM_PROMPT}],

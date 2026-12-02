@@ -125,6 +125,8 @@ REPO_NODE = (IX, REPO_Y, 210, 54)
 ACTIONS = (IX, R4, 210, 54)
 GITHUB_APP = (IX, R3, 210, 54)
 AWS_TOOL = (IX, R2 + 10, 200, 112)
+S3_ARTIFACT = (170, 728, 284, 72)
+R1 = 320  # Policy Authoring lane
 
 
 def queue_worker(row: int):
@@ -319,6 +321,57 @@ def flow_verification(f: Flow) -> None:
     f.num(11, 344, 490, anchor="end")
 
 
+def flow_policy_authoring(f: Flow) -> None:
+    """Lane order (left → right: 8, 7, 3) and the worker's S3 read entering S3 from below keep
+    the lines to DynamoDB and S3 down to one crossing (7 over 3, drawn with a halo)."""
+    # 1 every admin request (upload · process · extract · approve) takes the same API path
+    ask(f, 1)
+    # 2 the browser PUTs the original straight to S3 with the one-time presigned URL
+    f.line(2, [(197, 177), (32, 177), (32, 712), (36, 712)])
+    f.num(2, 44, 300, anchor="start")
+    # 3 Domain API re-reads the original (checksum · version), parses, stores the normalized doc
+    f.line(3, [(402, 428), (363, 428), (363, 745), (DB_TIP, 745)], start=True)
+    f.num(3, 375, 700, anchor="start")
+    # 4 the extraction request is recorded, then sent to the Policy Authoring queue
+    to_worker(f, 4, R1)
+    # 5 the worker reads the normalized units (not the original): down the queue side, under the
+    #   workflow group, up into S3 from below
+    f.line(
+        5,
+        [
+            (WX + 10, R1 + 28),
+            (WX + 10, 396),
+            (646, 396),
+            (646, 880),
+            (290, 880),
+            (290, 764),
+        ],
+    )
+    f.num(5, 520, 872)
+    # 6 Bedrock proposes candidates inside the code-owned Control Catalog
+    f.line(6, [(WX + 36, R1 - 8), (BX - 30, R1 - 8), (BX - 30, 244)])
+    f.num(6, 1014, R1 - 2, anchor="start")
+    # 7 candidates · unsupported · rejected and the run manifest -> DynamoDB
+    f.line(
+        7,
+        [
+            (WX - 10, R1 + 28),
+            (WX - 10, 384),
+            (634, 384),
+            (634, 524),
+            (352, 524),
+            (352, 610),
+            (DB_TIP, 610),
+        ],
+        halo=True,
+    )
+    f.num(7, 560, 516)
+    # 8 a person approves: Rules · approval · Profile version -> DynamoDB
+    f.line(8, [(402, 412), (341, 412), (341, 580), (DB_TIP, 580)])
+    f.gate(341, 465)
+    f.num(8, 331, 515, anchor="end")
+
+
 @dataclass(frozen=True)
 class Scenario:
     file: str
@@ -334,6 +387,47 @@ class Scenario:
 
 
 SCENARIOS = (
+    Scenario(
+        "scenario-0-policy-authoring.svg",
+        "시나리오 0 · 정책 등록 (Policy Authoring)",
+        (
+            (
+                "관리자가 콘솔에서 요청 (업로드 · 처리 · 추출 · 승인 모두 이 경로)",
+                "API Gateway JWT 검증 → Domain API · 정책 관리 권한 필요",
+            ),
+            (
+                "브라우저가 서명 URL로 원본을 S3에 직접 업로드",
+                "판본 ID · S3 key는 서버가 발급 · URL은 1회용 · 15분",
+            ),
+            (
+                "Domain API가 원본을 다시 읽어 검증하고 형식별로 파싱",
+                "checksum · S3 version 고정 → 정규화본(문단·표·행 단위)을 S3에 따로 저장",
+            ),
+            (
+                "추출 요청을 DynamoDB에 먼저 기록하고 정책 추출 큐로 보냄",
+                "큐 → Policy Authoring Worker Lambda",
+            ),
+            (
+                "Worker가 S3에서 정규화본을 읽음",
+                "원본 파일이 아니라 정규화 unit(텍스트 · 위치 · 해시)",
+            ),
+            (
+                "Bedrock이 Catalog 안에서 Rule 후보를 제안",
+                "청크마다 최대 3회 · 판정·점수는 만들지 않음",
+            ),
+            (
+                "후보 · 미지원 · 거절 결과를 DynamoDB에 저장",
+                "청크 하나라도 실패하면 문서 전체 실패 (부분 결과 없음)",
+            ),
+            (
+                "사람이 후보를 검토 · 승인하고 Profile 판본을 게시",
+                "승인 전 후보는 평가에 쓰이지 않음 · 평가는 게시된 판본을 고정",
+            ),
+        ),
+        (REACT, APIGW, DOMAIN, *queue_worker(R1), BEDROCK, DYNAMO, S3_ARTIFACT),
+        flow_policy_authoring,
+        "Catalog(평가 가능한 통제 목록)는 코드에 있어 DB를 읽지 않아요. 다음: 시나리오 2 평가는 게시된 Profile로 시작해요.",
+    ),
     Scenario(
         "scenario-1-orchestrate.svg",
         "시나리오 1 · 자연어 질문 (/orchestrate)",
@@ -534,6 +628,48 @@ SCENARIOS = (
 # ---- DynamoDB data per scenario ---------------------------------------------------------------
 # (step, kind, key, what). Keys are the SK of `docs/design/DATABASE.md`; {…} is an id.
 DB_DATA: dict[str, tuple[tuple[tuple[int, str, str, str], ...], str]] = {
+    "scenario-0-policy-authoring.svg": (
+        (
+            (
+                1,
+                "생성",
+                "POLICY_INGESTION#{sid}#VERSION#{ver}",
+                "업로드 세션 · UPLOAD_PENDING · 같은 판본은 다시 못 만듦",
+            ),
+            (
+                3,
+                "변경",
+                "POLICY_INGESTION#{sid}#VERSION#{ver}",
+                "S3 version · checksum 고정 · READY 또는 REVIEW_REQUIRED",
+            ),
+            (
+                4,
+                "생성",
+                "POLICY_SOURCE#{sid}#VERSION#{ver}#REQUEST",
+                "authoring_run_id 고정 (재시도가 같은 실행이 됨)",
+            ),
+            (
+                7,
+                "생성",
+                "POLICY_SOURCE#…#CANDIDATE# · #UNSUPPORTED#",
+                "결과마다 한 item · key는 요구사항 digest (#REJECTED# 포함)",
+            ),
+            (7, "생성", "POLICY_SOURCE#…#AUTHORING", "실행 manifest · 검토와 승인은 READY만 읽음"),
+            (
+                8,
+                "생성",
+                "RULE#{rule}#VERSION#{v} · …#APPROVAL · AUDIT#",
+                "승인한 Rule · 승인 기록 (검증된 판본에만 조건부)",
+            ),
+            (
+                8,
+                "생성",
+                "POLICY_PROFILE#{p}#VERSION#{v}",
+                "불변 판본 + 현재 판본 포인터 POLICY_PROFILE#{p} 변경",
+            ),
+        ),
+        "",
+    ),
     "scenario-1-orchestrate.svg": (
         (
             (

@@ -20,6 +20,7 @@ DEPLOYMENT_SVGS = ("deployment-path.svg", "runtime-security.svg")
 POLICY_SCRIPT = REPO_ROOT / "scripts" / "generate_policy_rule_diagram.py"
 SCENARIO_SCRIPT = REPO_ROOT / "scripts" / "generate_scenario_diagrams.py"
 SCENARIO_SVGS = (
+    "scenario-0-policy-authoring.svg",
     "scenario-1-orchestrate.svg",
     "scenario-2-assessment.svg",
     "scenario-3-remediation.svg",
