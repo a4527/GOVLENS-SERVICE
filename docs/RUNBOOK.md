@@ -349,6 +349,8 @@ gh variable set TF_APPLY_ROLE_ARN --repo <owner>/<repository> --env workload-app
 
 ## 7. foundation 재배포 (`live`)
 
+첫 배포 뒤의 재배포는 main 병합이 자동으로 시작한다([DEC-0040](DECISIONS.md#dec-0040)). `deploy-on-main.yml`이 Lambda 코드(`agent/`·`apps/backend/`·`packages/`·`fixtures/`)·Foundation 템플릿·배포 workflow가 바뀐 push에서 §4.2와 같은 workflow를 부르고, 두 Environment 승인을 기다린다. 입력은 repository Variable에서 읽는다(공개 저장소라 파일에 쓰지 않는다): `AUTO_DEPLOY_ENABLED`=`true`, `FOUNDATION_STACK_NAME`, `FOUNDATION_PROJECT_NAME`, `FOUNDATION_STACK_ENVIRONMENT`, `FOUNDATION_AWS_REGION`, `FOUNDATION_DEPLOY_ROLE_ARN`, `FOUNDATION_EXECUTION_ROLE_ARN`, `FOUNDATION_LAMBDA_CODE_BUCKET`, `FOUNDATION_ASSESSMENT_SCOPE_JSON`(§4.2의 같은 이름 입력과 같은 값). `AUTO_DEPLOY_ENABLED`가 없으면 아무것도 하지 않으므로 수동 dispatch만 쓰는 계정은 설정하지 않는다. bootstrap이 바뀐 변경은 병합 **전에** bootstrap을 먼저 적용한다(§3).
+
 > **주의:** 실제 고객 대상으로 `live`를 배포하기 전에 Golden release gate 승인이 필요하다([GOLDEN-RELEASE-GATE](evaluations/GOLDEN-RELEASE-GATE.md)). 승인된 dataset·prompt·rubric 버전과 정리된 gate 결과를 남긴 뒤 진행한다. 일반 벤치마크 dry-run은 모델 선택 근거일 뿐 이 승인이 아니다.
 
 `platform-deploy` Environment에 Secret 다섯 개를 넣고 `ASSESSMENT_MODE`를 `live`로 바꾼다. Secret은 workflow 입력이 아니며 이슈·PR·로그·파일에 복사하지 않는다. `live`에서는 앞의 세 개가 모두 필수다.

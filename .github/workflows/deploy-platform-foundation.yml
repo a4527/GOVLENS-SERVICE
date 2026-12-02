@@ -47,6 +47,53 @@ on:
         default: '{}'
         type: string
 
+  # main 병합 자동 배포(`deploy-on-main.yml`)가 같은 단계·같은 두 승인을 거치도록 재사용한다.
+  workflow_call:
+    inputs:
+      stack_name:
+        description: CloudFormation stack name
+        required: true
+        type: string
+      project_name:
+        description: ProjectName CloudFormation parameter
+        required: true
+        type: string
+      environment:
+        description: Protected GitHub Environment for artifact preparation
+        required: true
+        type: string
+      stack_environment:
+        description: Short CloudFormation Environment parameter, for example sandbox
+        required: true
+        default: sandbox
+        type: string
+      artifact_approval_environment:
+        description: Separate protected Environment for approving the exact Lambda artifact binding
+        required: true
+        type: string
+      aws_region:
+        description: Customer deployment region
+        required: true
+        default: us-east-1
+        type: string
+      role_to_assume:
+        description: Customer-approved GitHub Actions OIDC deployment role ARN
+        required: true
+        type: string
+      cloudformation_execution_role_arn:
+        description: Customer bootstrap FoundationExecutionRole ARN passed only to CloudFormation
+        required: true
+        type: string
+      lambda_code_s3_bucket:
+        description: Versioned customer-owned bucket for the Lambda ZIP
+        required: true
+        type: string
+      assessment_scope_json:
+        description: Approved customer/repository selector map, with the console connection facts
+        required: true
+        default: '{}'
+        type: string
+
 permissions:
   contents: read
   id-token: write
