@@ -470,29 +470,104 @@ td .pill{margin-right:4px}
 
 <!-- 09 -->
 <section id="cicd">
-<h2><span class="n">09</span>CI/CD와 배포 통제<span class="roles"><span class="role">DO</span></span></h2>
+<h2><span class="n">09</span>CI/CD와 배포 통제<span class="roles"><span class="role">DO</span><span class="role">CE</span></span></h2>
+<p>파이프라인은 둘이다. <b>플랫폼 파이프라인</b>은 Govlens 자신(Lambda·CloudFormation)을 배포하고, <b>workload 파이프라인</b>은 AI가 연 조치 PR을 고객 인프라에 적용한다. 두 파이프라인 모두 "자동으로 시작하되, AWS를 바꾸는 순간에는 사람이 승인하고, 승인한 것과 실제로 적용하는 것이 같은지 기계가 다시 확인한다"는 같은 원칙을 따른다.</p>
+
+<div class="flow"><svg viewBox="0 0 1180 430" role="img" aria-label="플랫폼 파이프라인과 workload 파이프라인">
+<defs><marker id="ah9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ahf"/></marker></defs>
+<text class="grp" x="10" y="22">플랫폼 파이프라인 · GOVLENS-SERVICE</text>
+<rect class="box" x="10" y="36" width="150" height="70" rx="8"/><text class="bt" x="85" y="64">PR</text><text class="bs" x="85" y="86">type/ 브랜치 규칙</text>
+<rect class="box ok" x="190" y="36" width="170" height="70" rx="8"/><text class="bt" x="275" y="64">검사 6종</text><text class="bs" x="275" y="86">lint·테스트·cfn·비밀값·ZIP</text>
+<rect class="box" x="390" y="36" width="150" height="70" rx="8"/><text class="bt" x="465" y="64">main 병합</text><text class="bs" x="465" y="86">경로 필터 → 자동 시작</text>
+<rect class="box" x="570" y="36" width="170" height="70" rx="8"/><text class="bt" x="655" y="64">prepare-artifact</text><text class="bs" x="655" y="86">재현 ZIP · 덮어쓰기 금지</text>
+<rect class="box gate" x="770" y="36" width="170" height="70" rx="8"/><text class="bt" x="855" y="64">승인 ① ②</text><text class="bs" x="855" y="86">platform-artifact · deploy</text>
+<rect class="box ok" x="970" y="36" width="200" height="70" rx="8"/><text class="bt" x="1070" y="64">CloudFormation</text><text class="bs" x="1070" y="86">OIDC sub·ZIP 해시 재검증</text>
+<path class="msg" d="M160 71 H188" marker-end="url(#ah9)"/><path class="msg" d="M360 71 H388" marker-end="url(#ah9)"/><path class="msg" d="M540 71 H568" marker-end="url(#ah9)"/><path class="msg" d="M740 71 H768" marker-end="url(#ah9)"/><path class="msg" d="M940 71 H968" marker-end="url(#ah9)"/>
+<text class="el" x="465" y="128">문서·그림·frontend만 바뀌면 배포 안 함</text><text class="el" x="1070" y="128">연속 병합은 취소 없이 차례로</text>
+
+<text class="grp" x="10" y="182">workload 파이프라인 · 고객 저장소</text>
+<rect class="box" x="10" y="196" width="150" height="70" rx="8"/><text class="bt" x="85" y="224">AI 조치 PR</text><text class="bs" x="85" y="246">GitHub App token</text>
+<rect class="box gate" x="190" y="196" width="140" height="70" rx="8"/><text class="bt" x="260" y="224">사람 병합</text><text class="bs" x="260" y="246">PR 리뷰</text>
+<rect class="box" x="360" y="196" width="190" height="70" rx="8"/><text class="bt" x="455" y="224">terraform-plan</text><text class="bs" x="455" y="246">저장 plan · lineage 기록</text>
+<rect class="box ok" x="580" y="196" width="160" height="70" rx="8"/><text class="bt" x="660" y="224">plan_hash</text><text class="bs" x="660" y="246">canonical 투영 SHA-256</text>
+<rect class="box gate" x="770" y="196" width="170" height="70" rx="8"/><text class="bt" x="855" y="224">승인 ③ ④</text><text class="bs" x="855" y="246">Govlens · workload-apply</text>
+<rect class="box ok" x="970" y="196" width="200" height="70" rx="8"/><text class="bt" x="1070" y="224">terraform-apply</text><text class="bs" x="1070" y="246">hash·lineage 재검증 후 적용</text>
+<path class="msg" d="M160 231 H188" marker-end="url(#ah9)"/><path class="msg" d="M330 231 H358" marker-end="url(#ah9)"/><path class="msg" d="M550 231 H578" marker-end="url(#ah9)"/><path class="msg" d="M740 231 H768" marker-end="url(#ah9)"/><path class="msg" d="M940 231 H968" marker-end="url(#ah9)"/>
+<rect class="box" x="970" y="320" width="200" height="70" rx="8"/><text class="bt" x="1070" y="348">EventBridge</text><text class="bs" x="1070" y="370">완료 Event</text>
+<rect class="box ok" x="700" y="320" width="240" height="70" rx="8"/><text class="bt" x="820" y="348">배포 후 검증 평가</text><text class="bs" x="820" y="370">run 재조회 → 같은 배포·commit·hash</text>
+<path class="msg" d="M1070 266 V318" marker-end="url(#ah9)"/><path class="msg" d="M970 355 H942" marker-end="url(#ah9)"/>
+<text class="el" x="455" y="290">AWS는 읽기만(Plan Role)</text>
+</svg></div>
+<p class="flow-cap">노란 상자가 사람이 하는 일이다. 플랫폼 배포 1회에 승인 2번, 조치 적용 1회에 병합 1번과 승인 2번. AI와 자동화가 할 수 있는 최대치는 "PR을 열고 plan을 만드는 것"까지다.</p>
+
+<h3>실행 실적 (2026-11-23 개인 전환 이후, GitHub Actions 기록)</h3>
+<div class="kpis">
+<div class="kpi"><span class="k">병합된 PR</span><span class="v">50</span><span class="d">작업 브랜치 → main PR로만</span></div>
+<div class="kpi"><span class="k">Python 검사</span><span class="v">71/73</span><span class="d">lint·테스트 4계층</span></div>
+<div class="kpi"><span class="k">비밀값 검사</span><span class="v">74/74</span><span class="d">gitleaks 전체 기록</span></div>
+<div class="kpi"><span class="k">브랜치 규칙 차단</span><span class="v">2회</span><span class="d">82회 중 규칙 위반 PR을 막음</span></div>
+<div class="kpi"><span class="k">Foundation 배포</span><span class="v">9/9</span><span class="d">수동 dispatch + 자동 시작 포함</span></div>
+<div class="kpi"><span class="k">main 자동 배포</span><span class="v">3/4</span><span class="d">첫 실행 실패 → 원인 수정(결함 14)</span></div>
+<div class="kpi"><span class="k">고객 apply</span><span class="v">5/5</span><span class="d">조치·teardown·복원, 모두 승인 후</span></div>
+</div>
+
+<div class="subsec"><h3>1. PR 단계: 병합 전에 막는 것</h3>
 <div class="tw"><table>
-<tr><th>workflow</th><th>역할</th></tr>
-<tr><td><code>validate-pr-source</code></td><td>main 대상 PR의 브랜치 이름 규칙(<code>feature/</code>·<code>fix/</code>·<code>docs/</code>…)</td></tr>
-<tr><td><code>python-checks</code></td><td>Ruff lint·format, unit·contract·integration·security</td></tr>
-<tr><td><code>frontend-checks</code></td><td>npm ci, build, test</td></tr>
-<tr><td><code>cloudformation-checks</code></td><td>cfn-lint, 템플릿 보안 테스트</td></tr>
-<tr><td><code>secret-scan</code></td><td>gitleaks 전체 기록</td></tr>
-<tr><td><code>lambda-package</code></td><td>Lambda ZIP 재현성(두 번 빌드한 바이트 일치)</td></tr>
-<tr><td><code>deploy-platform-foundation</code></td><td>OIDC → 아티팩트 → 두 Environment 승인 → CloudFormation</td></tr>
-<tr><td><code>deploy-on-main</code></td><td>main 병합 시 Lambda·템플릿·배포 workflow가 바뀌었을 때만 위를 호출, 취소 없이 차례로</td></tr>
-<tr><td><code>deploy-frontend</code></td><td>SPA 배포</td></tr>
+<tr><th>workflow</th><th>검사</th><th>무엇을 막나</th></tr>
+<tr><td><code>validate-pr-source</code></td><td>main 대상 PR의 브랜치가 <code>feature/</code>·<code>fix/</code>·<code>docs/</code>·<code>refactor/</code>·<code>test/</code>·<code>chore/</code></td><td>규칙 밖 브랜치에서 온 병합(실제로 2회 차단, G09). PR 코드를 checkout하지 않는 <code>pull_request_target</code>으로 base의 신뢰된 정의만 실행</td></tr>
+<tr><td><code>python-checks</code></td><td>Ruff lint·format, unit 1,730 · contract 248 · integration 23 · security 134</td><td>회귀, 계약 위반, 권한·투영 경계 위반</td></tr>
+<tr><td><code>cloudformation-checks</code></td><td>cfn-lint, 템플릿 보안 테스트</td><td>알람 SNS 누락, 큐 <code>maxReceiveCount</code>·가시성 불일치, Role 권한 확대, 배포 workflow 단계 순서 변경</td></tr>
+<tr><td><code>lambda-package</code></td><td>같은 commit을 두 번 빌드해 <code>cmp</code></td><td>재현 불가능한 산출물(타임스탬프·바이트코드·빌드 호스트 차이)</td></tr>
+<tr><td><code>frontend-checks</code></td><td>npm ci · build · test</td><td>콘솔 빌드 깨짐</td></tr>
+<tr><td><code>secret-scan</code></td><td>gitleaks 전체 기록</td><td>키·토큰 커밋(로컬 pre-commit 훅이 한 번 더)</td></tr>
 </table></div>
-<h3>main 병합 자동 배포 (DEC-0040) <span class="pill live">실제 환경 확인</span></h3>
-<p>첫 자동 실행은 두 승인까지 통과한 뒤 "live mode requires protected value"로 CloudFormation 전에 멈췄다. 재사용 workflow는 호출자가 넘기지 않으면 Environment secret이 비어 있었다. <code>secrets: inherit</code>로 고친 다음 병합에서 자동 시작 → 두 승인 → 스택 갱신까지 성공했다. ArgoCD는 쿠버네티스용이라 서버리스 CloudFormation 구조에 맞지 않아 쓰지 않았다.</p>
-<h3>고객 쪽 파이프라인</h3>
-<ol class="steps">
-<li><span>AI가 연 PR을 사람이 검토·병합</span></li>
-<li><span><code>terraform-plan</code>(Plan Role, refresh) → plan 파일 hash 기록</span></li>
-<li><span>Govlens에서 승인 → <code>workload-apply</code> Environment 승인</span></li>
-<li><span><code>terraform-apply</code>가 저장된 plan의 hash를 다시 검증한 뒤 적용</span></li>
-<li><span>완료 Event 발행(Apply Role은 지정 bus·source·detail type에만 PutEvents)</span></li>
-</ol>
+<p>workflow의 외부 Action은 모두 commit SHA로 고정한다(<code>actions/checkout@&lt;sha&gt; # v5</code>). 태그가 바뀌어도 실행되는 코드는 바뀌지 않는다. job 권한은 기본 <code>contents: read</code>, AWS가 필요한 job만 <code>id-token: write</code>.</p>
+</div>
+
+<div class="subsec"><h3>2. 플랫폼 배포: 승인한 산출물만 배포된다</h3>
+<div class="tw"><table>
+<tr><th>단계</th><th>하는 일</th><th>보장</th></tr>
+<tr><td>경로 필터</td><td>Lambda 소스·Foundation 템플릿·배포 workflow가 바뀐 병합만 배포</td><td>문서 PR이 운영을 흔들지 않는다</td></tr>
+<tr><td>직렬화</td><td><code>concurrency: deploy-platform-foundation</code>, <code>cancel-in-progress: false</code></td><td>배포 중 취소로 스택이 중간 상태에 남지 않는다</td></tr>
+<tr><td>ZIP 고정</td><td>commit별 키 <code>lambda/foundation/&lt;sha&gt;.zip</code>에 <code>--if-none-match "*"</code>로 업로드, SHA-256 체크섬·메타데이터 기록. 이미 있으면 덮어쓰지 않고 기록된 해시와 비교</td><td>같은 commit의 산출물은 한 번 만들어지면 바뀌지 않는다</td></tr>
+<tr><td>승인 ①</td><td><code>platform-artifact</code> Environment</td><td>무엇을 배포할지(ZIP 해시가 job 요약에 표시)</td></tr>
+<tr><td>승인 ②</td><td><code>platform-deploy</code> Environment(비밀값은 여기에만)</td><td>어디에 배포할지</td></tr>
+<tr><td>OIDC 대조</td><td>자기 OIDC 토큰의 <code>sub</code>를 설정된 trust prefix와 AWS 자격 증명 <b>전에</b> 비교</td><td>trust가 맞지 않는 배포를 AWS 호출 전에 멈춤(결함 1 재발 방지)</td></tr>
+<tr><td>재검증</td><td>계정·버킷·객체 버전과 ZIP 해시를 승인 뒤 다시 확인</td><td>승인 후 바꿔치기 불가</td></tr>
+<tr><td>CloudFormation</td><td>템플릿을 S3로 올려 deploy, 실패 시 실패한 change set과 스택 이벤트를 자동 출력</td><td>실패 원인을 로그만으로 진단</td></tr>
+</table></div>
+</div>
+
+<div class="subsec"><h3>3. workload 적용: 승인한 plan과 적용하는 plan이 같다</h3>
+<div class="tw"><table>
+<tr><th>장치</th><th>동작</th><th>막는 것</th></tr>
+<tr><td>저장된 plan만</td><td>plan job이 binary plan을 artifact로 저장, apply는 <code>plan_run_id</code>의 artifact만 내려받아 <code>terraform apply tfplan</code></td><td>apply 시점에 다시 계획하며 내용이 바뀌는 것</td></tr>
+<tr><td>canonical plan_hash</td><td><code>terraform show -json</code>을 변경 필드만 남긴 정렬된 바이트로 투영해 SHA-256. 플랫폼과 고객이 같은 규칙(contract 테스트로 고정)</td><td>사람이 본 plan과 다른 plan 적용</td></tr>
+<tr><td>state lineage·serial</td><td>plan 시점의 lineage·serial을 저장하고 apply 직전에 다시 비교</td><td>그 사이 다른 apply나 state 재생성</td></tr>
+<tr><td>run 이름 = 증거</td><td><code>terraform-apply deployment=… plan_hash=…</code>, 플랫폼이 GitHub run을 재조회해 승인 사실과 대조</td><td>Event만 믿고 다른 run을 완료로 처리</td></tr>
+<tr><td>최소 권한 Role</td><td>Plan Role은 읽기, Apply Role은 지정 리소스와 지정 bus·source·detail type의 <code>PutEvents</code>만</td><td>파이프라인 탈취 시 피해 범위</td></tr>
+<tr><td>파괴적 변경</td><td>plan에 삭제·교체가 있으면 수동 검토로 멈춤</td><td>AI 조치가 리소스를 지우는 것</td></tr>
+</table></div>
+</div>
+
+<div class="subsec"><h3>4. CI/CD에서 난 실패와 대응</h3>
+<div class="tw"><table>
+<tr><th>실패</th><th>원인</th><th>대응</th></tr>
+<tr><td>Foundation 배포가 OIDC AssumeRole 거부</td><td>저장소가 immutable OIDC subject(<code>owner@id/name@id</code>)를 쓰는데 trust는 이름 기반</td><td>prefix를 API로 읽어 설정 + 배포 job이 자기 토큰 <code>sub</code>를 먼저 대조하는 단계 추가</td></tr>
+<tr><td>첫 자동 배포가 CloudFormation 전에 멈춤</td><td>재사용 workflow에 Environment secret이 전달되지 않음</td><td><code>secrets: inherit</code>, 다음 병합에서 성공(G07·G08)</td></tr>
+<tr><td>알람 추가 배포가 롤백(팀 기간)</td><td>실행 Role에 알람 관련 권한 누락</td><td>bootstrap Role을 먼저 갱신하는 순서를 RUNBOOK에 고정</td></tr>
+<tr><td>규칙 밖 브랜치 PR</td><td><code>eval/</code> 접두어</td><td>검사가 차단 → <code>fix/</code>로 다시 올림(G09)</td></tr>
+<tr><td>GitHub 경고</td><td>2026-12-02부터 public 저장소의 <code>pull_request_target</code> 기본 제한 예고</td><td><span class="pill todo">확인 필요</span> 브랜치 규칙 검사 실행 방식 재검토</td></tr>
+</table></div>
+</div>
+
+<div class="subsec"><h3>5. 고르지 않은 것</h3>
+<ul>
+<li><b>ArgoCD·Flux</b>: 쿠버네티스 리소스를 동기화하는 도구라 Lambda·CloudFormation 구조에는 대상이 없다(DEC-0040).</li>
+<li><b>CodePipeline</b>: PR·Environment 승인·OIDC가 이미 GitHub에 있고, 승인 기록이 PR과 같은 곳에 남는다.</li>
+<li><b>apply 자동화(승인 없는 GitOps)</b>: 이 제품의 약속이 "사람 승인 없이는 인프라가 바뀌지 않는다"이므로 의도적으로 넣지 않았다.</li>
+</ul>
+</div>
 
 <div class="shots" data-count="5장" data-for="CI/CD"><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G07-deploy-on-main-ok.png" alt="G07-deploy-on-main-ok main 병합 → 자동 배포: prepare-artifact → 두 Environment 승인 → deploy 성공" loading="lazy" decoding="async"></button><figcaption><span class="sid">G07</span>main 병합 → 자동 배포: prepare-artifact → 두 Environment 승인 → deploy 성공</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G08-deploy-on-main-fail.png" alt="G08-deploy-on-main-fail 첫 자동 배포: 두 승인 통과 뒤 secret 미전달로 deploy 실패(결함 14)" loading="lazy" decoding="async"></button><figcaption><span class="sid">G08</span>첫 자동 배포: 두 승인 통과 뒤 secret 미전달로 deploy 실패(결함 14)</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G09-branch-rule-fail.png" alt="G09-branch-rule-fail 브랜치 이름 규칙 위반 PR을 validate-pr-source가 차단" loading="lazy" decoding="async"></button><figcaption><span class="sid">G09</span>브랜치 이름 규칙 위반 PR을 validate-pr-source가 차단</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G10-pr-checks.png" alt="G10-pr-checks PR 병합 화면: 작업 브랜치 → main, 검사 통과 후 병합" loading="lazy" decoding="async"></button><figcaption><span class="sid">G10</span>PR 병합 화면: 작업 브랜치 → main, 검사 통과 후 병합</figcaption></figure><figure class="shot"><button type="button" class="shot-open" aria-label="크게 보기"><img src="captures/G11-workflows.png" alt="G11-workflows Actions workflow 목록" loading="lazy" decoding="async"></button><figcaption><span class="sid">G11</span>Actions workflow 목록</figcaption></figure></div>
 <p>로컬에서는 Git 훅이 민감 파일명과 gitleaks를 커밋 전에 검사한다.</p>
