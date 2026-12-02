@@ -23,7 +23,7 @@ Natural-language request
 
 Explicit Assessment / Remediation / Deployment request
 → API Lambda (single function for all routes; JWT/scope validation, Job + Outbox + WorkflowTask)
-→ corresponding SQS Standard Queue + DLQ (maxReceiveCount 3)
+→ corresponding SQS Standard Queue + DLQ (3 work attempts; maxReceiveCount 4)
 → corresponding Worker Lambda (plain Python, resumable via DynamoDB checkpoint)
 → Bedrock role-specific Model Profile + constrained tools (Deployment: no model)
 Outbox Sweeper (EventBridge rate 1 minute) → re-sends undelivered outbox WorkflowTasks
@@ -317,8 +317,13 @@ checkpoint를 조건부 저장한 뒤 다음 `WorkflowTask`를 Queue에 전송�
 
 Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 routing은 30초 이내의
 동기 응답 예산으로 제한하며, 이를 충족할 수 없는 질문에는 범위를 좁혀 달라고 요청한다.
-일시적인 AWS/Bedrock/GitHub 오류는 작업별로 총 세 번 시도한 뒤 DLQ와 `FAILED` Job으로
-전환한다. Contract·scope·권한 오류는 재시도하지 않는다. Terraform Apply는 자동 재시도하지
+일시적인 AWS/Bedrock/GitHub 오류는 작업별로 총 세 번 시도한다. Worker는 SQS
+`ApproximateReceiveCount`로 몇 번째 시도인지 보고, 세 번째 시도에서도 실패하면 `FAILED`를
+기록하고 message를 소비한다. 세 번째 시도 도중 Lambda가 시간 초과·메모리 부족으로 죽으면 네 번째
+배달에서 일을 하지 않고 `FAILED`(`RETRIES_EXHAUSTED`)만 기록한다. 기록 대상은 Assessment·Deployment는
+Job, Remediation은 record와 Job, 정책 추출은 추출 요청(후보 조회가 `FAILED`)이다. 그래서
+`maxReceiveCount`는 4이고 DLQ에는 실패 기록조차 못 한 message(저장소 장애, 깨진 payload)만
+간다(`apps/backend/jobs/attempts.py`). Contract·scope·권한 오류는 재시도하지 않는다. Terraform Apply는 자동 재시도하지
 않고, 결과가 불명확하면 AWS Actual과 Terraform 상태를 재조회한 뒤 `MANUAL_REVIEW`와 새
 승인으로 처리한다. Admin 재시도는 실패 이력을 보존한 새 Job revision과 Queue 메시지를 만든다.
 
@@ -337,6 +342,7 @@ Parent는 긴 Policy Q&A Job을 만들지 않는다. Policy Q&A와 자연어 rou
 
 - Worker가 고객 AWS에 닿는 방법은 customer-read Role AssumeRole 하나이고, 그 trust는 Worker Role ARN 하나만 믿는다. External ID는 쓰지 않는다([ADR-0029](adr/ADR-0029-no-external-id-in-customer-deployed-platform.md)). 고객 GitHub에는 Secrets Manager의 App 자격으로 발급한 installation token으로만 닿으며, token은 저장소 하나·용도 하나로 좁힌다(읽기 `contents: read`, 조치 PR `contents`·`pull_requests` write, plan/apply 실행 `actions: write`).
 - CloudTrail은 Artifact 버킷의 객체 단위 읽기·쓰기를 별도 감사 버킷에 남긴다. 감사 기록에는 객체 key가 남으므로 key에 비밀값·정책 원문·prompt를 넣지 않는다([DATABASE](design/DATABASE.md#security-and-tenant-isolation)).
+- Worker 실패는 SQS 배달 횟수로 끝맺는다. 세 번째 시도 실패·시도 초과 배달은 `FAILED`로 기록하고 DLQ에는 기록조차 못 한 message만 간다([DEC-0039](DECISIONS.md#dec-0039)).
 - CloudWatch는 Lambda 구조화 로그, 핵심 알람, EMF 지표(Bedrock·판정·재배달)가 현재 구현이다. 분산 추적과 데모 관측 live source는 O-04·O-05다.
 - 그림에서 Frontend 호스팅(`frontend-spa.yaml`) 스택은 bootstrap 순서에 없어 생략했다. 배포 절차는 [RUNBOOK](RUNBOOK.md)이 정본이다.
 

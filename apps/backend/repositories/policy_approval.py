@@ -620,7 +620,15 @@ class DynamoDbPolicyApprovalRepository:
         except RepositoryError:
             existing = None
         if existing is not None:
-            return _request_from_item(existing)
+            request = _request_from_item(existing)
+            if existing.get("failure_code") is not None:
+                # 실패로 끝난 실행을 다시 요청했다. 같은 실행(run id·요청 시각)을 다시 돌리므로
+                # 이미 써진 PROCESSING manifest·child item과 identity가 같아 재시도로 이어진다.
+                self._write(
+                    [self._request_failure_update(request, failure=None)],
+                    "policy authoring request retry",
+                )
+            return request
 
         request = PolicyAuthoringRequest(
             customer_id=customer_id,
@@ -644,6 +652,69 @@ class DynamoDbPolicyApprovalRepository:
             stored = self._read_item(customer_id, f"{prefix}#REQUEST")
             return _request_from_item(stored)
         return request
+
+    def record_authoring_failure(
+        self, *, request: PolicyAuthoringRequest, code: str, reason: str
+    ) -> bool:
+        """추출 요청에 실패를 적는다. 후보 조회는 이 요청을 `FAILED`로 보인다.
+
+        이미 `READY`인 실행이나 다른 실행(run id가 다른 요청)에는 적지 않고 False를 돌려준다.
+        """
+        if not isinstance(request, PolicyAuthoringRequest):
+            raise TypeError("request must be a PolicyAuthoringRequest")
+        _non_empty(code, "code")
+        prefix = f"POLICY_SOURCE#{request.source_id}#VERSION#{request.source_version}"
+        manifest = self._find_item(request.customer_id, f"{prefix}#AUTHORING")
+        if manifest is not None and manifest.get("status") == AuthoringRunStatus.READY.value:
+            return False
+        stored = self._find_item(request.customer_id, f"{prefix}#REQUEST")
+        if stored is None or stored.get("authoring_run_id") != request.authoring_run_id:
+            return False
+        failure = {"code": code, "reason": (reason or code)[:200], "failed_at": self._now_iso()}
+        self._write(
+            [self._request_failure_update(request, failure=failure)],
+            "policy authoring failure",
+        )
+        return True
+
+    def authoring_request_failure(
+        self, *, customer_id: str, source_id: str, source_version: str
+    ) -> str | None:
+        """요청에 적힌 실패 코드. 실패가 없거나 요청이 없으면 None이다."""
+        _non_empty(customer_id, "customer_id")
+        item = self._find_item(
+            customer_id, f"POLICY_SOURCE#{source_id}#VERSION#{source_version}#REQUEST"
+        )
+        code = item.get("failure_code") if item is not None else None
+        return code if isinstance(code, str) and code else None
+
+    def _request_failure_update(
+        self, request: PolicyAuthoringRequest, *, failure: Mapping[str, str] | None
+    ) -> dict[str, object]:
+        prefix = f"POLICY_SOURCE#{request.source_id}#VERSION#{request.source_version}"
+        values: dict[str, object] = {":run": request.authoring_run_id}
+        if failure is None:
+            expression = "REMOVE failure_code, failure_reason, failed_at"
+        else:
+            expression = "SET failure_code = :code, failure_reason = :reason, failed_at = :at"
+            values.update(
+                {
+                    ":code": failure["code"],
+                    ":reason": failure["reason"],
+                    ":at": failure["failed_at"],
+                }
+            )
+        return {
+            "Update": {
+                "TableName": self._table_name,
+                "Key": marshal_item(
+                    {"PK": f"CUSTOMER#{request.customer_id}", "SK": f"{prefix}#REQUEST"}
+                ),
+                "UpdateExpression": expression,
+                "ConditionExpression": "authoring_run_id = :run",
+                "ExpressionAttributeValues": marshal_item(values),
+            }
+        }
 
     def load_authoring_manifest(
         self, *, customer_id: str, source_id: str, source_version: str

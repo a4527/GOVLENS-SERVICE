@@ -55,6 +55,7 @@ from apps.backend.deployment.runtime_config import (
 )
 from apps.backend.deployment.verification import PostDeployVerificationService
 from apps.backend.deployment.worker import DeploymentWorker
+from apps.backend.jobs.attempts import JobFailures, fail_job, run_tasks_with_attempts
 from apps.backend.jobs.outbox import OutboxDispatcher, WorkflowDispatcher
 from apps.backend.jobs.sqs import SqsWorkflowDispatcher
 from apps.backend.policy import DynamoDbPolicyCatalog, PolicyContextResolver
@@ -69,6 +70,7 @@ from apps.backend.repositories import (
     DynamoDbPostDeployVerificationStore,
     DynamoDbVerificationSourceReader,
 )
+from apps.backend.repositories.job_failure import DynamoDbJobFailureRecorder
 from packages.common.metrics import record_sqs_deliveries
 from packages.common.structured_logging import (
     configure_logging,
@@ -111,10 +113,11 @@ def _run(event: Mapping[str, object]) -> None:
     # 설정 누락을 여기서 fail-closed로 잡는다.
     assessment_queue_url = _required_env("ASSESSMENT_QUEUE_URL")
     secret_reader = _live_secret_reader()
+    table = _metadata_table(table_name)
     worker = _live_worker(
         raw_configuration,
         plan_outputs_fetcher=_live_plan_outputs_fetcher(secret_reader),
-        table=_metadata_table(table_name),
+        table=table,
         table_name=table_name,
         transaction_client=_boto3_client("dynamodb"),
         secret_reader=secret_reader,
@@ -125,16 +128,28 @@ def _run(event: Mapping[str, object]) -> None:
         ),
         assessment_id_factory=lambda: f"asm-{uuid.uuid4()}",
     )
-    run_tasks(event, worker)
+    run_tasks(event, worker, DynamoDbJobFailureRecorder(table))
 
 
-def run_tasks(event: Mapping[str, object], worker: DeploymentWorker) -> None:
-    """파싱한 각 task를 주입된 Worker로 구동한다(mode와 무관한 구동 루프)."""
+def run_tasks(
+    event: Mapping[str, object],
+    worker: DeploymentWorker,
+    job_failures: JobFailures | None = None,
+) -> None:
+    """파싱한 각 task를 주입된 Worker로 구동한다(mode와 무관한 구동 루프).
+
+    `job_failures`가 있으면 마지막 시도의 실패와 시도 초과 배달을 Job `FAILED`로 끝맺는다
+    (`apps/backend/jobs/attempts.py`). 배포 화면은 `FAILED` Job을 `MANUAL_REVIEW`로 보인다.
+    """
     if not isinstance(worker, DeploymentWorker):
         raise TypeError("worker must be a DeploymentWorker")
-    for task in parse_tasks(event):
-        with log_context(job_id=task.job_id):
-            worker.handle(task)
+    tasks = parse_tasks(event)
+    if job_failures is None:
+        for task in tasks:
+            with log_context(job_id=task.job_id):
+                worker.handle(task)
+        return
+    run_tasks_with_attempts(event, tasks, worker.handle, record_failure=fail_job(job_failures))
 
 
 def parse_tasks(event: Mapping[str, object]) -> tuple[WorkflowTask, ...]:

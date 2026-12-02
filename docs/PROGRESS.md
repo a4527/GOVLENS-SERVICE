@@ -22,6 +22,7 @@
 | 관측 구현 (O-01–O-05) | IN PROGRESS | O-01 구조화 로그, O-02 핵심 알람, O-03 평가·모델 지표(EMF)는 코드·템플릿·테스트까지 마쳤고 배포 후 라이브 확인이 남았다. O-04·O-05는 TODO |
 | 체크리스트 원문 후보 추출 (V-09) | DONE | 운영 경로로 원문 전체에서 후보 139개를 뽑았고 seed Rule 16개 중 14개와 일치했다. 기록 digest를 현재 원문 기준으로 고쳤고, seed 16개는 유지하면서 새 후보 Control 3개(CloudTrail·IAM 비밀번호 정책·루트 액세스 키)를 Rule로 추가했다. [worklog](worklogs/2026-12-02.md#v-09-사내-체크리스트-원문-후보-추출) |
 | 리소스 없음 평가 (V-15) | DONE | 승인된 리소스가 AWS에 없어도 평가가 실패하지 않고 AWS_ACTUAL은 미판정, DRIFT는 불일치로 남긴다([DEC-0038](DECISIONS.md#dec-0038)). sandbox 라이브 확인 |
+| 실패한 작업의 상태 (V-17, V-19) | IN PROGRESS | 세 번 시도해도 실패하거나 시도 중 Lambda가 멈춘 작업을 Worker가 `FAILED`로 끝맺는다(코드·템플릿·테스트 완료, [DEC-0039](DECISIONS.md#dec-0039)). 재배포 뒤 sandbox 확인이 남았다. 성공한 평가·조치 Job이 `COMPLETED`가 되지 않는 문제(V-19)는 TODO |
 
 사용자 지정 순서의 D-06 → F-08 → F-09 → F-10은 2026-12-01에 코드·문서로 마쳤다.
 

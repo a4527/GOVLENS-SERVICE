@@ -65,6 +65,23 @@ class FakeTable:
                 key = _unmarshal(delete["Key"])
                 removed.append((str(key["PK"]), str(key["SK"])))
                 continue
+            update = entry.get("Update")
+            if update is not None:
+                # 추출 요청의 실패 기록·해제(`SET …`/`REMOVE …`). 조건은 run id 일치다.
+                self._require_condition(update)
+                key = _unmarshal(update["Key"])
+                target = (str(key["PK"]), str(key["SK"]))
+                item = dict(staged.get(target) or self.items[target])
+                values = _unmarshal(update.get("ExpressionAttributeValues") or {})
+                action, _, assignments = str(update["UpdateExpression"]).partition(" ")
+                for part in assignments.split(","):
+                    if action == "REMOVE":
+                        item.pop(part.strip(), None)
+                    else:
+                        field, _, placeholder = (p.strip() for p in part.partition("="))
+                        item[field] = values[placeholder]
+                staged[target] = item
+                continue
             put = entry.get("Put")
             if put is None:
                 continue

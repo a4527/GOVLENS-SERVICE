@@ -442,6 +442,17 @@ class CloudFormationSecurityTest(unittest.TestCase):
             # 부분 실패를 보고해야 성공한 message가 재전달되지 않는다.
             self.assertEqual(mapping["FunctionResponseTypes"], ["ReportBatchItemFailures"])
 
+    def test_queues_allow_one_delivery_beyond_the_worker_attempts(self) -> None:
+        """Worker는 3번 일하고 4번째 배달에서 실패만 기록한다. 3이면 그 기록 배달이 DLQ로 샌다."""
+        from apps.backend.jobs.attempts import MAX_RECEIVE_COUNT
+
+        for queue in ("Assessment", "Remediation", "Deployment", "PolicyAuthoring"):
+            with self.subTest(queue=queue):
+                properties = _properties(self.resources[f"{queue}Queue"])
+                self.assertEqual(properties["RedrivePolicy"]["maxReceiveCount"], MAX_RECEIVE_COUNT)
+                # 메시지가 처리 중일 때 다시 보이지 않도록 Lambda timeout(900)보다 길다.
+                self.assertEqual(properties["VisibilityTimeout"], 960)
+
     def test_deployment_worker_reads_github_tokens_only_when_configured(self) -> None:
         policies = _properties(self.resources["WorkflowRuntimeRole"])["Policies"]
         conditional = policies[2]
