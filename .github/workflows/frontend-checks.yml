@@ -24,3 +24,4 @@ jobs:
           cache-dependency-path: apps/frontend/package-lock.json
       - run: npm --prefix apps/frontend ci
       - run: npm --prefix apps/frontend run build
+      - run: npm --prefix apps/frontend test

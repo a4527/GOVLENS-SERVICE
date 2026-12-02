@@ -151,6 +151,7 @@ cd apps/frontend
 npm install
 npm run dev      # 개발 서버
 npm run build    # 프로덕션 빌드
+npm test         # 화면 smoke test (vitest, jsdom)
 ```
 
 환경 변수는 [`.env.example`](.env.example)을 참고하세요. 실제 값(토큰·시크릿)은 커밋하지 않습니다.
