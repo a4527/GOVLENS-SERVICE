@@ -322,35 +322,54 @@ def flow_verification(f: Flow) -> None:
 
 
 def flow_policy_authoring(f: Flow) -> None:
+    """Lane order (left → right: 8, 7, 3) and the worker's S3 read entering S3 from below keep
+    the lines to DynamoDB and S3 down to one crossing (7 over 3, drawn with a halo)."""
     # 1 every admin request (upload · process · extract · approve) takes the same API path
     ask(f, 1)
     # 2 the browser PUTs the original straight to S3 with the one-time presigned URL
     f.line(2, [(197, 177), (32, 177), (32, 712), (36, 712)])
     f.num(2, 44, 300, anchor="start")
     # 3 Domain API re-reads the original (checksum · version), parses, stores the normalized doc
-    f.line(3, [(402, 428), (352, 428), (352, 745), (DB_TIP, 745)], start=True)
-    f.num(3, 344, 690, anchor="end")
+    f.line(3, [(402, 428), (363, 428), (363, 745), (DB_TIP, 745)], start=True)
+    f.num(3, 375, 700, anchor="start")
     # 4 the extraction request is recorded, then sent to the Policy Authoring queue
     to_worker(f, 4, R1)
-    # 5 the worker reads the normalized units (not the original) from S3, over the top
+    # 5 the worker reads the normalized units (not the original): down the queue side, under the
+    #   workflow group, up into S3 from below
     f.line(
-        5, [(WX + 28, R1 - 22), (950, R1 - 22), (950, 256), (330, 256), (330, 722), (DB_TIP, 722)]
+        5,
+        [
+            (WX + 10, R1 + 28),
+            (WX + 10, 396),
+            (646, 396),
+            (646, 880),
+            (290, 880),
+            (290, 764),
+        ],
     )
-    f.num(5, 600, 250)
+    f.num(5, 520, 872)
     # 6 Bedrock proposes candidates inside the code-owned Control Catalog
     f.line(6, [(WX + 36, R1 - 8), (BX - 30, R1 - 8), (BX - 30, 244)])
     f.num(6, 1014, R1 - 2, anchor="start")
     # 7 candidates · unsupported · rejected and the run manifest -> DynamoDB
     f.line(
         7,
-        [(WX + 36, R1 + 16), (962, R1 + 16), (962, 514), (372, 514), (372, 580), (DB_TIP, 580)],
+        [
+            (WX - 10, R1 + 28),
+            (WX - 10, 384),
+            (634, 384),
+            (634, 524),
+            (352, 524),
+            (352, 610),
+            (DB_TIP, 610),
+        ],
         halo=True,
     )
-    f.num(7, 560, 506)
+    f.num(7, 560, 516)
     # 8 a person approves: Rules · approval · Profile version -> DynamoDB
-    f.line(8, [(402, 412), (363, 412), (363, 610), (DB_TIP, 610)], halo=True)
-    f.gate(363, 470)
-    f.num(8, 370, 640, anchor="start")
+    f.line(8, [(402, 412), (341, 412), (341, 580), (DB_TIP, 580)])
+    f.gate(341, 465)
+    f.num(8, 331, 515, anchor="end")
 
 
 @dataclass(frozen=True)
