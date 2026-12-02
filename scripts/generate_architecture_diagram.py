@@ -1,9 +1,8 @@
 """Generate docs/design/architecture/architecture.svg (README architecture diagram).
 
 Draws the target (completed) architecture described in docs/DESIGN.md, not only what
-infrastructure/cloudformation/platform-foundation.yaml deploys today. Icons are simplified
-glyphs in AWS category colours, not the official AWS icon set; drawing helpers and icons live in
-scripts/diagram_kit.py, shared with scripts/generate_deployment_diagrams.py.
+infrastructure/cloudformation/platform-foundation.yaml deploys today. AWS4 icons and drawing helpers come from scripts/diagram_kit.py, shared with the
+other architecture diagram generators.
 
 This is the structure view (C4 Container, summarised) for the README: what the system is made
 of and who calls whom. Step order and per-step store reads/writes live in the DESIGN.md
