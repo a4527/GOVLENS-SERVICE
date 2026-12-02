@@ -35,6 +35,9 @@ jobs:
   deploy:
     if: vars.AUTO_DEPLOY_ENABLED == 'true'
     uses: ./.github/workflows/deploy-platform-foundation.yml
+    # 재사용 workflow는 호출자가 넘기지 않으면 secrets가 비어 있다 — Environment secret도 그랬다
+    # (2026-12-02 첫 자동 실행이 `ASSESSMENT_RUNTIME_JSON` 등 없음으로 멈춤). 같은 저장소라 그대로 넘긴다.
+    secrets: inherit
     with:
       stack_name: ${{ vars.FOUNDATION_STACK_NAME }}
       project_name: ${{ vars.FOUNDATION_PROJECT_NAME }}
