@@ -29,7 +29,7 @@ class DynamoDbJobFailureRecorder:
         """Job을 `FAILED`로 바꾼다. 찾지 못했거나, 이미 끝났거나, task가 오래됐으면 False다."""
         if not isinstance(job_id, str) or not job_id.strip():
             raise ValueError("job_id must be a non-empty string")
-        customer_id = self._customer_of(job_id)
+        customer_id = customer_of_job(self._table, job_id)
         if customer_id is None:
             return False
         job = self._jobs.get_job(customer_id, job_id)
@@ -44,20 +44,22 @@ class DynamoDbJobFailureRecorder:
         self._jobs.update_job(failed, expected_revision=job.revision)
         return True
 
-    def _customer_of(self, job_id: str) -> str | None:
-        try:
-            response = self._table.query(
-                IndexName="GSI1",
-                KeyConditionExpression="GSI1PK = :job_id",
-                ExpressionAttributeValues={":job_id": f"JOB#{job_id}"},
-                Limit=2,
-            )
-        except Exception:
-            raise RepositoryError("job lookup failed") from None
-        items = response.get("Items", [])
-        if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], Mapping):
-            return None
-        customer_id = items[0].get("customer_id")
-        if items[0].get("job_id") != job_id or not isinstance(customer_id, str) or not customer_id:
-            return None
-        return customer_id
+
+def customer_of_job(table: DynamoTable, job_id: str) -> str | None:
+    """GSI1(`JOB#{job_id}` → `CUSTOMER#…`)로 Job의 customer를 찾는다. 없거나 모호하면 None."""
+    try:
+        response = table.query(
+            IndexName="GSI1",
+            KeyConditionExpression="GSI1PK = :job_id",
+            ExpressionAttributeValues={":job_id": f"JOB#{job_id}"},
+            Limit=2,
+        )
+    except Exception:
+        raise RepositoryError("job lookup failed") from None
+    items = response.get("Items", [])
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], Mapping):
+        return None
+    customer_id = items[0].get("customer_id")
+    if items[0].get("job_id") != job_id or not isinstance(customer_id, str) or not customer_id:
+        return None
+    return customer_id
