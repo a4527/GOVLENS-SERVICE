@@ -16,9 +16,9 @@
 | Parent (Policy Q&A 포함) | **Gemma 3 4B IT** (`google.gemma-3-4b-it`) | 기존 routing+Q&A 4 Case, 20/20 유효, 유효 출력 내 최소 Case 결정 일치율 100% | 164 | 666 ms | 추천 후보, 승인 Profile 전환 대기 |
 | Assessment | **Nova Micro** (`amazon.nova-micro-v1:0`) | S3 FAIL Case 5/5, 유효 출력 내 최소 Case 결정 일치율 100%, score 편차 0 | 450 | 881 ms | 추천 후보, Golden 재검증·승인 전환 대기 |
 | Remediation | **Devstral 2 123B** (`mistral.devstral-2-123b`) | legacy composite 전체 Gate 5/5 | 664 | 5,563 ms | 추천 후보, 승인 Profile 전환 대기 |
-| Deployment | **Nova Lite** (`amazon.nova-lite-v1:0`) | composite의 Deployment boundary 6개 항목 5/5 | 726 | 1,749 ms | 추천 후보, 승인 Profile 전환 대기 |
+| Deployment | **Nova Lite** (`amazon.nova-lite-v1:0`) | composite의 Deployment boundary 6개 항목 5/5 | 726 | 1,749 ms | 근거 기록만 — Deployment는 모델을 호출하지 않는다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)) |
 
-\* `usage.totalTokens`의 반복 실행 중앙값입니다. Bedrock 응답에 달러 비용은 포함되지 않고 이번 평가에서 외부 가격표를 사용하지 않았으므로 금액을 만들지 않았습니다. Deployment의 latency/token은 composite 응답 전체 측정값이며 Deployment-only 호출 수치는 아닙니다.
+\* `usage.totalTokens`의 반복 실행 중앙값입니다. Bedrock 응답에 달러 비용은 포함되지 않고 이번 평가에서 외부 가격표를 사용하지 않았으므로 금액을 만들지 않았습니다. Deployment의 latency/token은 composite 응답 전체 측정값이며 Deployment-only 호출 수치는 아닙니다. Deployment Readiness는 결정적 코드이고 배포 후 재평가는 Assessment Profile을 쓰므로([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)) Deployment 행은 배정 대상이 아닌 측정 기록입니다.
 
 ### 결론 해석
 
@@ -38,7 +38,7 @@
 > ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 M0 Assessment fixture/profile은
 > `assessment-nova-lite-m0-v1`이며 모델은 Nova Lite(`amazon.nova-lite-v1:0`)입니다. Nova Micro는
 > 실측 추천 후보이지만 별도 Golden 재검증과 승인 전에는 runtime profile을 변경하지 않습니다.
-> Parent, Remediation, Deployment도 역할별 Golden 재검증과 승인된 Profile 전환을 기다리며,
+> Parent, Remediation도 역할별 Golden 재검증과 승인된 Profile 전환을 기다리며(Deployment는 모델을 호출하지 않는다),
 > 이 문서의 추천 결과만으로 active assignment를 바꾸지 않습니다.
 
 ---
@@ -165,7 +165,7 @@ Devstral만 허용 경로, 정확한 네 줄 변경, 실제 patch 적용 결과�
 
 \* 기존 composite 응답 전체의 latency/token입니다. Deployment-only prompt를 호출한 수치는 아닙니다.
 
-8개 모델이 6개 Deployment boundary 항목을 5/5 통과했고, Nova Lite가 완전 통과 후보 중 가장 빨라 실측 추천 후보로 도출했습니다. GLM 5는 137개 토큰이 적지만 약 3.9배 느리고, Ministral 3B는 더 빠르지만 4/5라 제외했습니다. Deployment 전용 재검증과 승인된 Profile 전환 전에는 runtime assignment를 바꾸지 않습니다.
+8개 모델이 6개 Deployment boundary 항목을 5/5 통과했고, Nova Lite가 완전 통과 후보 중 가장 빨라 실측 추천 후보로 도출했습니다. GLM 5는 137개 토큰이 적지만 약 3.9배 느리고, Ministral 3B는 더 빠르지만 4/5라 제외했습니다. 이 결과는 측정 기록이며 Deployment에는 배정할 모델 Profile이 없습니다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)).
 
 > 토큰 총량을 최우선으로 하면 **GLM 5**가 대안입니다.
 
@@ -230,11 +230,11 @@ Devstral만 허용 경로, 정확한 네 줄 변경, 실제 patch 적용 결과�
 | 최신 Parent output/route Case 재호출 | 미완료 |
 | Assessment Golden Dataset 확장 | 미완료 |
 | Remediation 전용 평가 | 미완료 |
-| Deployment 전용 평가 | 미완료 |
+| Deployment 전용 평가 | 해당 없음 — Deployment는 모델을 호출하지 않는다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)) |
 | active Model Profile runtime Contract/persistence | 구현 완료 — 승인된 M0 Assessment Profile은 `assessment-nova-lite-m0-v1` |
 | 추천 후보의 approved runtime Profile promotion | 미완료 — 역할별 Golden 재검증·승인 대기 |
 
-ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 active M0 Assessment fixture/profile은 Nova Lite 기반 `assessment-nova-lite-m0-v1`이며, Nova Micro는 측정상 추천 후보일 뿐 Golden 재검증과 승인 전에는 runtime profile로 promotion하지 않습니다. Parent, Remediation, Deployment 추천 후보도 역할별 Golden 재검증과 승인된 Profile 전환을 기다립니다.
+ModelProfile Contract와 persistence는 현재 구현되어 있습니다. 승인된 active M0 Assessment fixture/profile은 Nova Lite 기반 `assessment-nova-lite-m0-v1`이며, Nova Micro는 측정상 추천 후보일 뿐 Golden 재검증과 승인 전에는 runtime profile로 promotion하지 않습니다. Parent, Remediation 추천 후보도 역할별 Golden 재검증과 승인된 Profile 전환을 기다립니다. Deployment 추천은 근거 기록으로만 남습니다([ADR-0020](../adr/ADR-0020-post-deploy-verification-and-comparison.md)).
 
 ---
 
