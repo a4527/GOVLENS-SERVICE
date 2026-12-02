@@ -127,6 +127,8 @@ class DeployOnMainTest(unittest.TestCase):
         self.assertEqual(job["with"]["environment"], "platform-artifact")
         self.assertEqual(job["with"]["artifact_approval_environment"], "platform-deploy")
         self.assertIn("AUTO_DEPLOY_ENABLED", job["if"])
+        # 없으면 live 배포가 보호 값(ASSESSMENT_RUNTIME_JSON 등) 없음으로 멈춘다.
+        self.assertEqual(job["secrets"], "inherit")
 
     def test_runs_only_on_main_and_never_cancels_a_running_deploy(self) -> None:
         triggers = self.on_main.get("on", self.on_main.get(True))
