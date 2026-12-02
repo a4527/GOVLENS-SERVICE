@@ -409,6 +409,11 @@ def _item_from_remediation(
     return item
 
 
+def remediation_audit_event_id(remediation_id: str) -> str:
+    """A remediation is decided once, so its audit event id follows from the remediation id."""
+    return f"audit-{remediation_id}"
+
+
 def _item_from_remediation_audit(
     *,
     customer_id: str,
@@ -423,6 +428,7 @@ def _item_from_remediation_audit(
         "SK": f"AUDIT#{occurred_at}#REMEDIATION#{remediation_id}",
         "entity_type": "AUDIT_EVENT",
         "customer_id": customer_id,
+        "event_id": remediation_audit_event_id(remediation_id),
         "event_type": AuditEventType.REMEDIATION_DECIDED.value,
         "remediation_id": remediation_id,
         "finding_id": decision.finding_id,
