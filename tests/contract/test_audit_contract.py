@@ -47,7 +47,7 @@ class AuditEventTypeContractTest(unittest.TestCase):
 
 
 class AuditEventReadContractTest(unittest.TestCase):
-    """`GET /audit-events`가 돌려주는 wire shape (M2 A)."""
+    """`GET /audit-events`가 돌려주는 wire shape."""
 
     def _event(self, **overrides: object) -> AuditEvent:
         values: dict[str, object] = {

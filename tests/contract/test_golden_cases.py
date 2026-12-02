@@ -1,4 +1,4 @@
-"""M1 IAC/DRIFT Golden fixtures remain executable contracts."""
+"""IAC/DRIFT Golden fixtures remain executable contracts."""
 
 import json
 import unittest
@@ -17,7 +17,7 @@ from packages.contracts import (
 from packages.contracts.model_profiles import ModelProfile, ModelProfileRole
 
 
-class M1GoldenCaseTest(unittest.TestCase):
+class GoldenCaseTest(unittest.TestCase):
     @staticmethod
     def _allowed_policy_evidence_references() -> set[str]:
         rules_root = Path(__file__).parents[2] / "fixtures" / "rules"
@@ -36,7 +36,7 @@ class M1GoldenCaseTest(unittest.TestCase):
 
     @staticmethod
     def _cases() -> list[GoldenDatasetCase]:
-        root = Path(__file__).parents[2] / "fixtures" / "m1"
+        root = Path(__file__).parents[2] / "fixtures" / "golden"
         cases = []
         for name in ("golden_dataset_iac_s3_public.json", "golden_dataset_drift_s3_public.json"):
             data = json.loads((root / name).read_text())
@@ -65,7 +65,7 @@ class M1GoldenCaseTest(unittest.TestCase):
         self.assertEqual({case.rubric_version for case in cases}, {"m1-three-perspective-v1"})
 
     def test_all_fixture_evidence_uses_an_allowed_resource_or_policy_reference(self) -> None:
-        root = Path(__file__).parents[2] / "fixtures" / "m1"
+        root = Path(__file__).parents[2] / "fixtures" / "golden"
         raw_cases = [
             json.loads((root / name).read_text())
             for name in (
@@ -88,8 +88,8 @@ class M1GoldenCaseTest(unittest.TestCase):
             "Golden evidence must be an allowed resource reference or a Rule fixture SourceReference",
         )
 
-    def test_m1_profile_pins_the_same_rebaselined_rubric_and_golden_version(self) -> None:
-        root = Path(__file__).parents[2] / "fixtures" / "m1"
+    def test_live_profile_pins_the_same_rebaselined_rubric_and_golden_version(self) -> None:
+        root = Path(__file__).parents[2] / "fixtures" / "model-profiles"
         data = json.loads((root / "assessment_model_profile.json").read_text())
         profile = ModelProfile(
             model_profile_id=data["model_profile_id"],
@@ -107,7 +107,7 @@ class M1GoldenCaseTest(unittest.TestCase):
         )
 
     def test_initial_fail_fail_pairs_are_aligned_not_drifted(self) -> None:
-        root = Path(__file__).parents[2] / "fixtures" / "m1"
+        root = Path(__file__).parents[2] / "fixtures" / "golden"
         cases = json.loads((root / "golden_dataset_cases.json").read_text())
         by_coordinate = {(case["rule_id"], case["perspective"]): case for case in cases}
         rules = {case["rule_id"] for case in cases}
@@ -139,10 +139,12 @@ class M1GoldenCaseTest(unittest.TestCase):
                 )
 
         for case in self._cases():
-            self.assertTrue(GoldenDatasetRunner(FixtureEvaluator()).evaluate(case).passes_m0_gate)
+            self.assertTrue(
+                GoldenDatasetRunner(FixtureEvaluator()).evaluate(case).passes_quality_gate
+            )
 
     def test_six_rules_have_all_three_perspective_cases_in_both_assessment_phases(self) -> None:
-        root = Path(__file__).parents[2] / "fixtures" / "m1"
+        root = Path(__file__).parents[2] / "fixtures" / "golden"
         initial_cases = json.loads((root / "golden_dataset_cases.json").read_text())
         verification_cases = json.loads(
             (root / "golden_dataset_post_deploy_cases.json").read_text()
@@ -179,7 +181,7 @@ class M1GoldenCaseTest(unittest.TestCase):
         )
 
     def test_all_six_by_three_by_two_phase_cases_pass_the_repeated_quality_gate(self) -> None:
-        root = Path(__file__).parents[2] / "fixtures" / "m1"
+        root = Path(__file__).parents[2] / "fixtures" / "golden"
         fixture_cases = [
             *json.loads((root / "golden_dataset_cases.json").read_text()),
             *json.loads((root / "golden_dataset_post_deploy_cases.json").read_text()),
@@ -216,4 +218,6 @@ class M1GoldenCaseTest(unittest.TestCase):
                 expected_score_max=raw["expected_score_max"],
                 expected_evidence_references=tuple(raw["expected_evidence_references"]),
             )
-            self.assertTrue(GoldenDatasetRunner(FixtureEvaluator()).evaluate(case).passes_m0_gate)
+            self.assertTrue(
+                GoldenDatasetRunner(FixtureEvaluator()).evaluate(case).passes_quality_gate
+            )

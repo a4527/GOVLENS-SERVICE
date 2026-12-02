@@ -1,4 +1,4 @@
-"""M3 A deployment creation from a stored remediation (ADR-0019 §4)."""
+"""Deployment creation from a stored remediation (ADR-0019 §4)."""
 
 import unittest
 

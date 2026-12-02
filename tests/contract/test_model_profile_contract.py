@@ -6,7 +6,9 @@ from pathlib import Path
 
 from packages.contracts import ModelProfile, ModelProfileRole
 
-FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "assessment_model_profile.json"
+FIXTURE_PATH = (
+    Path(__file__).parents[2] / "fixtures" / "synthetic" / "assessment_model_profile.json"
+)
 
 
 class ModelProfileContractTest(unittest.TestCase):

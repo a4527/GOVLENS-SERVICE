@@ -1,18 +1,18 @@
-"""The live M1 Runtime evaluates the customer's approved Rules, not committed fixtures.
+"""The live Runtime evaluates the customer's approved Rules, not committed fixtures.
 
 이것이 이 변경의 핵심이다. Runtime이 `fixtures/rules`를 읽으면, 고객이 업로드하고 사람이 승인한
 정책이 아니라 저장소에 커밋된 Rule로 평가하게 된다 — 업로드부터 승인까지의 경계 전체가 결과에
 아무 영향을 주지 않는다는 뜻이다.
 
-M0 synthetic 경로는 바뀌지 않는다. 그 경로는 고객 정책이 아니라 합성 fixture를 평가하는 데모다.
+synthetic fixture 경로는 바뀌지 않는다. 그 경로는 고객 정책이 아니라 합성 fixture를 평가하는 데모다.
 """
 
 import json
 import unittest
 from pathlib import Path
 
-from apps.backend.assessment.runtime import m1_context_resolver
-from apps.backend.assessment.runtime_config import M1RuntimeConfiguration
+from apps.backend.assessment.runtime import live_context_resolver
+from apps.backend.assessment.runtime_config import AssessmentRuntimeConfiguration
 from apps.backend.policy import PolicyNotFoundError
 from apps.backend.policy.registry import load_rule_registry
 from packages.contracts import AssessmentPhase, RuleEvaluationType, RuleLifecycle
@@ -40,7 +40,7 @@ TARGET = {
 
 
 def _target(customer_id: str = CUSTOMER):
-    configuration = M1RuntimeConfiguration.from_json(
+    configuration = AssessmentRuntimeConfiguration.from_json(
         json.dumps([{**TARGET, "customer_id": customer_id}])
     )
     return configuration.resolve(customer_id=customer_id, repository_id="repo-001")
@@ -74,7 +74,7 @@ class RuntimePolicySourceTest(unittest.TestCase):
         self.profile_id = _publish_customer_profile(self.table)
 
     def test_the_runtime_resolves_the_customers_own_approved_rules(self) -> None:
-        resolver = m1_context_resolver(self.table, target=_target())
+        resolver = live_context_resolver(self.table, target=_target())
 
         context = resolver.resolve(
             policy_profile_id=self.profile_id,
@@ -95,7 +95,7 @@ class RuntimePolicySourceTest(unittest.TestCase):
         Runtime이 fixture를 읽고 있었다면 이 Profile이 해석돼 버린다.
         """
         fixture_profile = load_rule_registry(RULES_PATH).profiles[0]
-        resolver = m1_context_resolver(self.table, target=_target())
+        resolver = live_context_resolver(self.table, target=_target())
 
         with self.assertRaises(PolicyNotFoundError):
             resolver.resolve(
@@ -105,7 +105,7 @@ class RuntimePolicySourceTest(unittest.TestCase):
             )
 
     def test_another_customer_sees_none_of_these_rules(self) -> None:
-        resolver = m1_context_resolver(self.table, target=_target("cust-002"))
+        resolver = live_context_resolver(self.table, target=_target("cust-002"))
 
         with self.assertRaises(PolicyNotFoundError):
             resolver.resolve(
@@ -138,7 +138,7 @@ class RuntimePolicySourceTest(unittest.TestCase):
             published_at="2026-09-03T01:00:00Z",
             expected_current_version="v1",
         )
-        resolver = m1_context_resolver(self.table, target=_target())
+        resolver = live_context_resolver(self.table, target=_target())
 
         pinned = resolver.resolve(
             policy_profile_id=self.profile_id,
@@ -153,7 +153,7 @@ class RuntimePolicySourceTest(unittest.TestCase):
         """승인 경계를 거치지 않은 item이 평가에 들어오면 검토 게이트가 형식이 된다."""
         rule_key = next(key for key in self.table.items if key[1].startswith("RULE#CUST-S3_BLOCK"))
         self.table.items[rule_key]["lifecycle"] = RuleLifecycle.CANDIDATE.value
-        resolver = m1_context_resolver(self.table, target=_target())
+        resolver = live_context_resolver(self.table, target=_target())
 
         with self.assertRaises(Exception) as caught:
             resolver.resolve(

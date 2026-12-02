@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail closed on inconsistent protected M1 deployment configuration.
+"""Fail closed on inconsistent protected live deployment configuration.
 
 The workflow passes only references and selector metadata to this process. Error
 messages intentionally identify fields, never protected values.
@@ -31,7 +31,9 @@ from apps.backend.api.scope import (
 )
 from apps.backend.assessment.runtime_config import assessment_resource_from_mapping
 
-MODEL_PROFILE_PATH = Path(__file__).parents[1] / "fixtures" / "m1" / "assessment_model_profile.json"
+MODEL_PROFILE_PATH = (
+    Path(__file__).parents[1] / "fixtures" / "model-profiles" / "assessment_model_profile.json"
+)
 #: 평가 대상 revision. `commit_sha`(고정) 또는 `branch`(시작 시 HEAD) 중 정확히 하나(ADR-0027).
 REVISION_FIELDS = frozenset({"commit_sha", "branch"})
 COMMON_TARGET_FIELDS = frozenset(
@@ -80,7 +82,7 @@ def validate_environment(environment: Mapping[str, str]) -> str:
     region = _required(environment.get("AWS_REGION"), "AWS_REGION")
     if mode == "live" and region != _approved_model_profile_region():
         raise DeploymentConfigurationError(
-            "AWS_REGION must match the approved M1 Model Profile region"
+            "AWS_REGION must match the approved Model Profile region"
         )
     scope = _scope(environment.get("ASSESSMENT_SCOPE_JSON"))
 
@@ -89,12 +91,12 @@ def validate_environment(environment: Mapping[str, str]) -> str:
     read_role_arns_raw = environment.get("ASSESSMENT_READ_ROLE_ARNS", "")
     protected_values = (runtime_raw, secret_arns_raw, read_role_arns_raw)
     if not all(isinstance(value, str) for value in protected_values):
-        raise DeploymentConfigurationError("M1 protected values must be strings")
+        raise DeploymentConfigurationError("Live protected values must be strings")
 
     if mode == "fixture":
         if any(protected_values):
             raise DeploymentConfigurationError(
-                "fixture mode requires all M1 protected values to be empty"
+                "fixture mode requires all live protected values to be empty"
             )
         return mode
 
@@ -118,7 +120,7 @@ def validate_environment(environment: Mapping[str, str]) -> str:
     }
     if set(targets_by_selector) != set(scope):
         raise DeploymentConfigurationError(
-            "assessment scope and M1 runtime selector sets must match exactly"
+            "assessment scope and live runtime selector sets must match exactly"
         )
 
     configured_secret_arns = _csv(secret_arns_raw, "ASSESSMENT_SECRET_ARNS")
@@ -174,7 +176,7 @@ def validate_environment(environment: Mapping[str, str]) -> str:
         for field_name, declared in declared_facts.items():
             if declared != target[field_name]:
                 raise DeploymentConfigurationError(
-                    f"assessment scope {field_name} must match the M1 runtime target"
+                    f"assessment scope {field_name} must match the live runtime target"
                 )
     return mode
 
@@ -184,11 +186,11 @@ def _approved_model_profile_region() -> str:
         profile = json.loads(MODEL_PROFILE_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise DeploymentConfigurationError(
-            "approved M1 Model Profile fixture is unreadable"
+            "approved Model Profile fixture is unreadable"
         ) from error
     if not isinstance(profile, Mapping):
-        raise DeploymentConfigurationError("approved M1 Model Profile must be an object")
-    return _required(profile.get("region"), "approved M1 Model Profile region")
+        raise DeploymentConfigurationError("approved Model Profile must be an object")
+    return _required(profile.get("region"), "approved Model Profile region")
 
 
 def _scope(raw: object) -> dict[tuple[str, str], dict[str, str]]:
@@ -220,7 +222,7 @@ def _connection_facts(entry: Mapping[str, object]) -> dict[str, str]:
     """Shape-check the console's connection facts.
 
     규칙은 값을 내보내는 서비스 모듈이 소유한다 — 필드가 늘면 검사가 함께 온다.
-    fixture 모드에는 대조할 M1 target이 없으므로 여기까지가 이 값들에 대한 유일한 검증이다.
+    fixture 모드에는 대조할 live target이 없으므로 여기까지가 이 값들에 대한 유일한 검증이다.
     live 모드는 `validate_environment`가 같은 selector의 target 값과 한 번 더 대조한다.
     """
     facts: dict[str, str] = {}
@@ -245,13 +247,13 @@ def _targets(raw: str) -> tuple[dict[str, str], ...]:
     targets: list[dict[str, str]] = []
     for value in parsed:
         if not isinstance(value, dict):
-            raise DeploymentConfigurationError("M1 runtime target fields are invalid")
+            raise DeploymentConfigurationError("Live runtime target fields are invalid")
         target = {name: _required(value.get(name), name) for name in _target_field_names(value)}
         _validate_resources(value)
         targets.append(target)
     selectors = {(target["customer_id"], target["repository_id"]) for target in targets}
     if len(selectors) != len(targets):
-        raise DeploymentConfigurationError("M1 runtime selectors must be unique")
+        raise DeploymentConfigurationError("Live runtime selectors must be unique")
     return tuple(targets)
 
 
@@ -261,14 +263,14 @@ def _target_field_names(value: Mapping[str, object]) -> frozenset[str]:
     revision = provided & REVISION_FIELDS
     if len(revision) != 1:
         raise DeploymentConfigurationError(
-            "M1 runtime target must declare exactly one of commit_sha or branch"
+            "Live runtime target must declare exactly one of commit_sha or branch"
         )
     rest = provided - revision
     if rest == COMMON_TARGET_FIELDS | {LEGACY_RESOURCE_FIELD}:
         return COMMON_TARGET_FIELDS | revision | {LEGACY_RESOURCE_FIELD}
     if rest == COMMON_TARGET_FIELDS | {RESOURCE_LIST_FIELD}:
         return COMMON_TARGET_FIELDS | revision
-    raise DeploymentConfigurationError("M1 runtime target fields are invalid")
+    raise DeploymentConfigurationError("Live runtime target fields are invalid")
 
 
 def _validate_resources(value: Mapping[str, object]) -> None:
@@ -277,14 +279,16 @@ def _validate_resources(value: Mapping[str, object]) -> None:
         return
     resources = value[RESOURCE_LIST_FIELD]
     if not isinstance(resources, list) or not resources:
-        raise DeploymentConfigurationError("M1 runtime target resources must be a non-empty array")
+        raise DeploymentConfigurationError(
+            "Live runtime target resources must be a non-empty array"
+        )
     try:
         parsed = [assessment_resource_from_mapping(resource) for resource in resources]
     except (TypeError, ValueError) as error:
         raise DeploymentConfigurationError(str(error)) from error
     coordinates = {(resource.resource_type, resource.resource_id) for resource in parsed}
     if len(coordinates) != len(resources):
-        raise DeploymentConfigurationError("M1 runtime resources must be unique")
+        raise DeploymentConfigurationError("Live runtime resources must be unique")
     addresses = [
         resource.terraform_address for resource in parsed if resource.terraform_address is not None
     ]
@@ -343,7 +347,7 @@ def main() -> int:
     try:
         mode = validate_environment(os.environ)
     except DeploymentConfigurationError as error:
-        print(f"M1 deployment configuration invalid: {error}", file=sys.stderr)
+        print(f"Live deployment configuration invalid: {error}", file=sys.stderr)
         return 2
     print(f"assessment deployment configuration validated for {mode} mode")
     return 0

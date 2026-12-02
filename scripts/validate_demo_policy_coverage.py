@@ -19,15 +19,15 @@ from apps.backend.policy.demo import (  # noqa: E402
 def main() -> int:
     try:
         report = validate_demo_policy_coverage(
-            load_demo_policy_coverage(ROOT / "fixtures" / "m4" / "demo_policy_coverage.json"),
+            load_demo_policy_coverage(ROOT / "fixtures" / "demo" / "demo_policy_coverage.json"),
             registry=load_rule_registry(ROOT / "fixtures" / "rules"),
-            initial_cases_path=ROOT / "fixtures" / "m1" / "golden_dataset_cases.json",
+            initial_cases_path=ROOT / "fixtures" / "golden" / "golden_dataset_cases.json",
             verification_cases_path=(
-                ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json"
+                ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json"
             ),
         )
     except DemoPolicyCoverageError as error:
-        print(f"M4 demo policy coverage: FAIL: {error}", file=sys.stderr)
+        print(f"Demo policy coverage: FAIL: {error}", file=sys.stderr)
         return 1
 
     print(

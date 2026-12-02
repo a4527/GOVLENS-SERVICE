@@ -10,7 +10,7 @@ from apps.backend.policy.authoring.bedrock_extractor import PROMPT_VERSION
 from apps.backend.policy.authoring.runtime import _model_profile
 
 REPO = Path(__file__).resolve().parents[2]
-PROFILE = REPO / "fixtures" / "m1" / "policy_authoring_model_profile.json"
+PROFILE = REPO / "fixtures" / "model-profiles" / "policy_authoring_model_profile.json"
 TEMPLATE = REPO / "infrastructure" / "cloudformation" / "platform-foundation.yaml"
 
 

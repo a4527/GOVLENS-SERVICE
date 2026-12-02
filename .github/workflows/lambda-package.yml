@@ -6,7 +6,7 @@ on:
     paths:
       - "apps/**"
       - "packages/**"
-      - "fixtures/m0/**"
+      - "fixtures/synthetic/**"
       - "scripts/package-lambda.sh"
       - ".gitattributes"
       - ".github/workflows/lambda-package.yml"

@@ -1,4 +1,4 @@
-"""M2 C context and readiness use immutable evidence without choosing an action."""
+"""Remediation context and readiness use immutable evidence without choosing an action."""
 
 import unittest
 

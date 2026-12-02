@@ -1,4 +1,4 @@
-"""M1 C consumes the read-only AWS Resource Tool for Actual evidence of every scoped type."""
+"""Assessment consumes the read-only AWS Resource Tool for Actual evidence of every scoped type."""
 
 import unittest
 

@@ -9,7 +9,7 @@
 평가에 쓰인 값이다. Assessment item의 pin을 대신 읽지 않는 이유는 둘이다:
 
 1. Initial Assessment에는 그 pin이 **없다**. pin은 검증 Assessment 전용이고, 없는 것이 규칙이다
-   (`DATABASE.md` M3 storage, ADR-0020 §3). 그래서 원 Assessment 쪽은 파생 말고는 방법이 없고,
+   (`DATABASE.md`, ADR-0020 §3). 그래서 원 Assessment 쪽은 파생 말고는 방법이 없고,
    양쪽을 같은 방법으로 읽어야 비교 축이 한 종류가 된다.
 2. pin은 "이 값으로 평가하라"는 사전 조건이고 결과의 값은 "이 값으로 평가했다"는 사실이다.
    비교가 필요로 하는 건 후자다. 둘이 어긋나는 경우는 Worker runtime이 이미 거부한다

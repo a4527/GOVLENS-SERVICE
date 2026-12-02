@@ -1,4 +1,4 @@
-"""Semantic security checks for the canonical M0 CloudFormation template."""
+"""Semantic security checks for the canonical platform foundation CloudFormation template."""
 
 import ast
 import json
@@ -310,7 +310,7 @@ class CloudFormationSecurityTest(unittest.TestCase):
         self.assertEqual(len(tls_denies), 1)
         self.assertEqual(tls_denies[0]["Condition"], {"Bool": {"aws:SecureTransport": "false"}})
 
-    def test_m0_worker_role_has_no_shared_artifact_bucket_access(self) -> None:
+    def test_worker_role_has_no_shared_artifact_bucket_access(self) -> None:
         role_properties = _properties(self.resources["WorkflowRuntimeRole"])
         policies = role_properties["Policies"]
         statements = [
@@ -340,7 +340,7 @@ class CloudFormationSecurityTest(unittest.TestCase):
         )
         self.assertFalse(self._contains_artifact_bucket_reference(role_properties))
 
-    def test_fixture_mode_omits_the_m1_input_policy_instead_of_creating_an_empty_policy(
+    def test_fixture_mode_omits_the_live_input_policy_instead_of_creating_an_empty_policy(
         self,
     ) -> None:
         role_properties = _properties(self.resources["WorkflowRuntimeRole"])

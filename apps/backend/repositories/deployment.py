@@ -1,4 +1,4 @@
-"""DynamoDB persistence for immutable M2 deployment approvals and audit events."""
+"""DynamoDB persistence for immutable deployment approvals and audit events."""
 
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
@@ -468,7 +468,7 @@ class DynamoDbDeploymentRepository(DeploymentRecordRepository):
 
 
 class DynamoDbDeploymentPlanStore:
-    """Fill the deployment's plan facts once, idempotently (ADR-0019 §1, DATABASE.md M3).
+    """Fill the deployment's plan facts once, idempotently (ADR-0019 §1, DATABASE.md).
 
     `RUN_DEPLOYMENT` produces a refreshed plan. Its facts (`plan_hash`, plan/binary
     artifact, state `(lineage, serial)`, and the plan run reference) are written back
@@ -624,7 +624,7 @@ class DynamoDbDeploymentVerificationStore:
     conditional update한다. 조건은 "item이 존재하고 아직 `PENDING_VERIFICATION`일 때만"이므로, 예약
     없이 확정되지 않고(예약 item이 없으면 애초에 `run_reference`가 없어 Worker가 여기 도달하지 않는다)
     이미 `VERIFIED`면 재시도가 멱등 흡수된다. item은 기록이지 상태 정본이 아니다 — 상태는 read 시
-    파생한다(DATABASE.md M3).
+    파생한다(DATABASE.md).
     """
 
     def __init__(self, *, table_name: str, transaction_client: DynamoTransactionClient) -> None:

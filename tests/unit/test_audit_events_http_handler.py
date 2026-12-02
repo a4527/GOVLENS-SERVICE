@@ -1,4 +1,4 @@
-"""`GET /audit-events` HTTP 경계 테스트 (M2 A).
+"""`GET /audit-events` HTTP 경계 테스트.
 
 고정하는 불변식:
 - 서비스가 주입되지 않은 배포에서는 route 자체가 없다(404). 배선 누락이 200으로 보이지 않는다.

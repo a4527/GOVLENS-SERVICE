@@ -1,4 +1,4 @@
-"""Fail-closed, customer-scoped configuration for the live M1 worker path.
+"""Fail-closed, customer-scoped configuration for the live assessment worker path.
 
 This deployment JSON maps an approved customer/repository pair to one Git revision — a
 pinned `commit_sha`, or a `branch` whose HEAD is read when each Assessment starts (ADR-0027) —
@@ -39,12 +39,12 @@ _LEGACY_S3_FIELD = "s3_bucket_id"
 _S3_RESOURCE_TYPE = "AWS::S3::Bucket"
 
 
-class M1RuntimeConfigurationError(ValueError):
-    """Live M1 configuration is absent, malformed, or outside approved scope."""
+class AssessmentRuntimeConfigurationError(ValueError):
+    """Live assessment configuration is absent, malformed, or outside approved scope."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class M1AssessmentResource:
+class AssessmentResource:
     """One AWS resource this deployment is approved to read and evaluate."""
 
     resource_type: str
@@ -69,7 +69,7 @@ class M1AssessmentResource:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class M1AssessmentTarget:
+class AssessmentTarget:
     customer_id: str
     repository_id: str
     #: 정확히 하나만 설정한다. `commit_sha`는 평가 대상 commit을 배포 시점에 고정하고, `branch`는
@@ -81,7 +81,7 @@ class M1AssessmentTarget:
     github_token_secret_id: str
     aws_account_id: str
     aws_read_role_arn: str
-    resources: tuple[M1AssessmentResource, ...]
+    resources: tuple[AssessmentResource, ...]
 
     def __post_init__(self) -> None:
         for name in (
@@ -106,9 +106,9 @@ class M1AssessmentTarget:
             require_git_branch_name(self.branch)
         require_github_repository_full_name(self.github_repository)
         if not self.resources or not all(
-            isinstance(resource, M1AssessmentResource) for resource in self.resources
+            isinstance(resource, AssessmentResource) for resource in self.resources
         ):
-            raise ValueError("resources must contain M1AssessmentResource values")
+            raise ValueError("resources must contain AssessmentResource values")
         coordinates = {
             (resource.resource_type, resource.resource_id) for resource in self.resources
         }
@@ -127,7 +127,7 @@ class M1AssessmentTarget:
             raise ValueError(f"{ACCOUNT_RESOURCE_TYPE} is derived from aws_account_id")
 
     @property
-    def account_resource(self) -> M1AssessmentResource:
+    def account_resource(self) -> AssessmentResource:
         """The account-level coordinate every target carries (F-09).
 
         계정 단위 기술 통제(root MFA, CloudTrail, GuardDuty…)는 리소스가 아니라 계정의 사실이다.
@@ -135,12 +135,12 @@ class M1AssessmentTarget:
         trail이 없는 계정이 "평가할 것이 없음"으로 보인다. 그래서 모든 target이 자기 계정 좌표
         하나를 갖는다. Profile에 계정 Rule이 없으면 계획에서 빠질 뿐이다.
         """
-        return M1AssessmentResource(
+        return AssessmentResource(
             resource_type=ACCOUNT_RESOURCE_TYPE, resource_id=self.aws_account_id
         )
 
     @property
-    def assessed_resources(self) -> tuple[M1AssessmentResource, ...]:
+    def assessed_resources(self) -> tuple[AssessmentResource, ...]:
         """The configured resources plus the account coordinate."""
         return (*self.resources, self.account_resource)
 
@@ -153,9 +153,7 @@ class M1AssessmentTarget:
                 ordered.append(resource.resource_type)
         return tuple(ordered)
 
-    def resolve_resource(
-        self, selector: M1AssessmentResource | None = None
-    ) -> M1AssessmentResource:
+    def resolve_resource(self, selector: AssessmentResource | None = None) -> AssessmentResource:
         """Return the approved resource an Assessment names, or the only one if it names none.
 
         A selector that is outside the approved list is refused rather than read. The
@@ -164,52 +162,60 @@ class M1AssessmentTarget:
         """
         if selector is None:
             if len(self.resources) != 1:
-                raise M1RuntimeConfigurationError(
+                raise AssessmentRuntimeConfigurationError(
                     "assessment must name the evaluated resource when several are approved"
                 )
             return self.resources[0]
-        if not isinstance(selector, M1AssessmentResource):
-            raise TypeError("selector must be an M1AssessmentResource or None")
+        if not isinstance(selector, AssessmentResource):
+            raise TypeError("selector must be an AssessmentResource or None")
         for resource in self.resources:
             if (selector.resource_type, selector.resource_id) == (
                 resource.resource_type,
                 resource.resource_id,
             ):
                 return resource
-        raise M1RuntimeConfigurationError("assessment resource is outside M1 runtime scope")
+        raise AssessmentRuntimeConfigurationError("assessment resource is outside runtime scope")
 
 
-class M1RuntimeConfiguration:
+class AssessmentRuntimeConfiguration:
     """Resolve one server-approved target without fallback defaults."""
 
-    def __init__(self, targets: tuple[M1AssessmentTarget, ...]) -> None:
-        if not targets or not all(isinstance(target, M1AssessmentTarget) for target in targets):
-            raise ValueError("targets must contain M1AssessmentTarget values")
+    def __init__(self, targets: tuple[AssessmentTarget, ...]) -> None:
+        if not targets or not all(isinstance(target, AssessmentTarget) for target in targets):
+            raise ValueError("targets must contain AssessmentTarget values")
         self._targets = {(target.customer_id, target.repository_id): target for target in targets}
         if len(self._targets) != len(targets):
-            raise ValueError("M1 assessment target scope must be unique")
+            raise ValueError("assessment target scope must be unique")
 
     @classmethod
-    def from_json(cls, raw: object) -> M1RuntimeConfiguration:
+    def from_json(cls, raw: object) -> AssessmentRuntimeConfiguration:
         if not isinstance(raw, str) or not raw.strip():
-            raise M1RuntimeConfigurationError("M1 runtime configuration is required")
+            raise AssessmentRuntimeConfigurationError(
+                "assessment runtime configuration is required"
+            )
         try:
             values = json.loads(raw)
         except json.JSONDecodeError as error:
-            raise M1RuntimeConfigurationError("M1 runtime configuration is invalid JSON") from error
+            raise AssessmentRuntimeConfigurationError(
+                "assessment runtime configuration is invalid JSON"
+            ) from error
         if not isinstance(values, list):
-            raise M1RuntimeConfigurationError("M1 runtime configuration must be a list")
+            raise AssessmentRuntimeConfigurationError(
+                "assessment runtime configuration must be a list"
+            )
         try:
             return cls(tuple(_target(value) for value in values))
         except (TypeError, ValueError) as error:
-            raise M1RuntimeConfigurationError("M1 runtime configuration is invalid") from error
+            raise AssessmentRuntimeConfigurationError(
+                "assessment runtime configuration is invalid"
+            ) from error
 
-    def resolve(self, *, customer_id: str, repository_id: str) -> M1AssessmentTarget:
+    def resolve(self, *, customer_id: str, repository_id: str) -> AssessmentTarget:
         try:
             return self._targets[(customer_id, repository_id)]
         except KeyError:
-            raise M1RuntimeConfigurationError(
-                "assessment selectors are outside M1 runtime scope"
+            raise AssessmentRuntimeConfigurationError(
+                "assessment selectors are outside runtime scope"
             ) from None
 
 
@@ -228,19 +234,19 @@ _COMMON_FIELDS = frozenset(
 )
 
 
-def _target(value: object) -> M1AssessmentTarget:
+def _target(value: object) -> AssessmentTarget:
     if not isinstance(value, Mapping):
-        raise TypeError("M1 assessment target must be an object")
+        raise TypeError("assessment target must be an object")
     provided = set(value)
     revision = provided & _REVISION_FIELDS
     if len(revision) != 1:
-        raise ValueError("M1 assessment target must declare exactly one of commit_sha or branch")
+        raise ValueError("assessment target must declare exactly one of commit_sha or branch")
     rest = provided - revision
     # Exactly one of the two resource declarations, never both: a target that carries the
     # legacy bucket *and* a resource list has two answers to "what may be evaluated?".
     if rest == _COMMON_FIELDS | {_LEGACY_S3_FIELD}:
         resources = (
-            M1AssessmentResource(
+            AssessmentResource(
                 resource_type=_S3_RESOURCE_TYPE, resource_id=value[_LEGACY_S3_FIELD]
             ),
         )
@@ -250,9 +256,9 @@ def _target(value: object) -> M1AssessmentTarget:
             for entry in _resource_entries(value["resources"])
         )
     else:
-        raise ValueError("M1 assessment target fields are invalid")
+        raise ValueError("assessment target fields are invalid")
     common = {name: value[name] for name in _COMMON_FIELDS | revision}
-    return M1AssessmentTarget(**common, resources=resources)
+    return AssessmentTarget(**common, resources=resources)
 
 
 def _resource_entries(value: object) -> list[object]:
@@ -261,11 +267,11 @@ def _resource_entries(value: object) -> list[object]:
     return value
 
 
-def assessment_resource_from_mapping(value: object) -> M1AssessmentResource:
+def assessment_resource_from_mapping(value: object) -> AssessmentResource:
     if (
         not isinstance(value, Mapping)
         or set(value) - {"resource_type", "resource_id", "terraform_address"}
         or not {"resource_type", "resource_id"} <= set(value)
     ):
-        raise ValueError("M1 assessment resource fields are invalid")
-    return M1AssessmentResource(**dict(value))
+        raise ValueError("assessment resource fields are invalid")
+    return AssessmentResource(**dict(value))

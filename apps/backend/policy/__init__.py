@@ -4,7 +4,7 @@ from apps.backend.policy.bootstrap import (
     DynamoDbPolicyCatalogBootstrap,
     PolicyCatalogBootstrapError,
 )
-from apps.backend.policy.catalog import InMemoryPolicyCatalog, load_m0_fixture_catalog
+from apps.backend.policy.catalog import InMemoryPolicyCatalog, load_synthetic_fixture_catalog
 from apps.backend.policy.context import (
     NoApplicablePolicyRulesError,
     PolicyContext,
@@ -63,7 +63,7 @@ __all__ = [
     "UploadedPolicyOriginal",
     "annotate_suppressed_findings",
     "approve_source",
-    "load_m0_fixture_catalog",
+    "load_synthetic_fixture_catalog",
     "load_remediation_policy",
     "load_rule_registry",
     "normalize_upload",

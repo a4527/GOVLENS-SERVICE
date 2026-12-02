@@ -1,6 +1,6 @@
 # Database Design
 
-> Status: M0 CloudFormation foundation and storage hardening implemented; no customer stack deployed
+> Status: platform foundation and storage hardening implemented; no customer stack deployed
 >
 > Scope: DynamoDB metadata/state and S3 artifact references. The foundation defines storage
 > encryption, retention, ownership, transport controls, and artifact-access audit delivery;
@@ -91,7 +91,7 @@ counter와 materialized score는 이후 storage migration 전에는 Assessment m
 
 Only items requiring an access pattern populate the corresponding GSI attributes. No scan is permitted for request handling.
 
-M0 Job records populate `GSI1` at creation. `GSI2` is a required table/index contract but
+Job records populate `GSI1` at creation. `GSI2` is a required table/index contract but
 is populated only when the Job repository gains the customer-scoped list operation; the
 current `get_job(customer_id, job_id)` path must use the base table. This avoids exposing a
 global Job lookup as an authorization shortcut.
@@ -106,7 +106,7 @@ API는 커밋 직후 해당 task의 SQS 전송을 즉시 시도하고 성공한 
 SQS 또는 상태 갱신 실패는 `PENDING`으로 남아, Outbox sweeper가 다음 실행에서 at-least-once로
 재시도한다.
 
-M2 Remediation에서 actionable decision은 `REMEDIATION#{remediation_id}`, 연결된 `JOB#{job_id}`,
+Remediation에서 actionable decision은 `REMEDIATION#{remediation_id}`, 연결된 `JOB#{job_id}`,
 `OUTBOX#JOB#{job_id}`, `REMEDIATION_DECIDED` audit event를 하나의 conditional transaction으로
 쓴다. Remediation item의 `decision`은 B `RemediationDecision.to_dict()`, `context`는 C의
 Finding/Snapshot/evidence 값이며 immutable하다. `MANUAL_REVIEW`와 `SUPPRESSED`는 Remediation과
@@ -131,7 +131,7 @@ merge 전이면 해석 결과가 없고, 생성은 도달 불가로 거절된다
 않는다 — base는 patch를 만든 시점의 스냅샷이고, 그걸 apply하면 사람이 승인하지 않은 코드를
 배포하게 된다.
 
-## M3 planned deployment and verification storage
+## Deployment and verification storage
 
 ADR-0020은 `Accepted`이고 C 비교 Contract는 구현됐다. ADR-0019의 Deployment 상태 기계도
 `Accepted`이며 아래 정의대로 구현한다. A의 Deployment 생성·조회·거절과 D Worker의 plan/apply/verify
@@ -160,7 +160,7 @@ customer-installed workflow만 dispatch하고, GitHub run/artifact를 재조회�
 - **`DeploymentStatus`는 이 item에 저장하지 않는다.** 배포 생애주기 위치는 `JobStatus`와
   `JobCurrentStep`에 이미 저장돼 있고, 표현 값은 read 시 `derive_deployment_status()`로 계산한다.
   apply 시작 전 Job이 terminal(`FAILED`/`CANCELLED`)이면 진행 중 step 대신 `MANUAL_REVIEW`로
-  파생한다(거절은 그보다 먼저 `REJECTED`). M1 Readiness Score와 같은 원칙이며, 저장된 두 번째 사본이
+  파생한다(거절은 그보다 먼저 `REJECTED`). Readiness Score와 같은 원칙이며, 저장된 두 번째 사본이
   없으므로 마이그레이션도 정합성 규칙도 필요 없다 (ADR-0019 §8). 상태별 목록 조회가 필요해지면
   `GSI2PK = CUSTOMER#{customer_id}#DEPLOYMENT_STATUS#{status}`로 materialize하며, 그때까지 채우지
   않는다.
@@ -343,7 +343,7 @@ D PR이 각자 구현하되 같은 문장을 정본으로 인용한다.
 
 Artifact references belong on their owning DynamoDB item. Clients never receive a public S3 path; the Backend validates JWT and entity scope before issuing controlled access.
 
-M0 Artifact type vocabulary is `POLICY_ORIGINAL`, `TERRAFORM_SNAPSHOT`, `AWS_SNAPSHOT`,
+Artifact type vocabulary is `POLICY_ORIGINAL`, `TERRAFORM_SNAPSHOT`, `AWS_SNAPSHOT`,
 `REMEDIATION_PATCH`, `TERRAFORM_PLAN`, and `GOLDEN_DATASET`. Each reference persists its
 `artifact_id`, `content_sha256`, `customer_id`, and where relevant `repository_id`; no
 bucket/key is exposed through the public transport contract.
@@ -410,7 +410,7 @@ generates the Job ID, and owns `created_at`, `updated_at`, revision, and `expire
 - Read/write conditions require the expected `customer_id`, entity version, and approved state where applicable.
 - `GSI1`/`GSI3` results are filtered by an authoritative item read or scoped condition before disclosure.
 - DynamoDB and S3 encryption, DynamoDB deletion protection, S3 versioning and bucket-owner-enforced ownership, non-TLS request denial, least-privilege IAM, CloudTrail, and application audit events are required.
-- The M0 Worker has no artifact-bucket permission because it processes only packaged synthetic
+- The synthetic fixture-mode Worker has no artifact-bucket permission because it processes only packaged synthetic
   fixtures. A runtime that handles customer artifacts must use the tenant-scoped identity boundary
   required by ADR-0014; a pooled `customers/*` role is not an acceptable tenant boundary.
 - CloudTrail records ArtifactBucket `AWS::S3::Object` read/write data events in a separate retained
@@ -426,6 +426,6 @@ generates the Job ID, and owns `created_at`, `updated_at`, revision, and `expire
 | Audit/approval retention, Object Lock, and CloudTrail audit-destination lifecycle policy | A + Security | Before customer deployment | Compliance controls |
 | Per-assessment result volume and pagination threshold | C + A | Assessment implementation | Query/pagination limits |
 | Additional reporting/search index requirements | A/B/C/D | Before UI reporting implementation | GSI additions |
-| Deployment item 필드와 상태 전이, workflow event key (ADR-0019) | A + D | ~~M3 착수 전~~ **결정됨: ADR-0019 `Accepted`** | Deployment 상태 저장·조회, apply 재검증 (M3 구현 대기) |
-| Terraform state bucket/lock table 소유와 state key 분리 (ADR-0019) | D + Security | ~~M3 착수 전~~ **결정됨: ADR-0019 `Accepted`** | plan-apply 재현성, 고객 bootstrap 확장 (M3 구현 대기) |
-| 검증 Assessment 필드 확장(`phase`, `source_assessment_id`, `deployment_id`) (ADR-0020) | C + A | M3 착수 전 | Post-Deploy Verification 저장, before/after 비교 |
+| Deployment item 필드와 상태 전이, workflow event key (ADR-0019) | A + D | **결정됨: ADR-0019 `Accepted`** | Deployment 상태 저장·조회, apply 재검증 |
+| Terraform state bucket/lock table 소유와 state key 분리 (ADR-0019) | D + Security | **결정됨: ADR-0019 `Accepted`** | plan-apply 재현성, 고객 bootstrap 확장 |
+| 검증 Assessment 필드 확장(`phase`, `source_assessment_id`, `deployment_id`) (ADR-0020) | C + A | **결정됨: ADR-0020 `Accepted`** | Post-Deploy Verification 저장, before/after 비교 |

@@ -1,4 +1,4 @@
-"""M3 A POST /deployments/{id}/reject is Admin-only and cancels the Job (ADR-0019 §8)."""
+"""POST /deployments/{id}/reject is Admin-only and cancels the Job (ADR-0019 §8)."""
 
 import unittest
 from dataclasses import replace

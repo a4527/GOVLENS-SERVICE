@@ -1,9 +1,9 @@
-"""M1 SQS worker composition with the approved, version-pinned Rule Registry.
+"""Assessment SQS worker composition with the approved, version-pinned Rule Registry.
 
 The packaged worker remains deliberately fixture-backed until a customer-approved
 AWS/GitHub integration is configured.  It must nevertheless load the same
-multi-rule registry that the M1 report, coverage, and readiness flows use; the
-old M0 one-rule profile is only retained for isolated compatibility tests.
+multi-rule registry that the live report, coverage, and readiness flows use; the
+old synthetic one-rule profile is only retained for isolated compatibility tests.
 """
 
 from __future__ import annotations
@@ -32,19 +32,19 @@ from apps.backend.assessment import (
     AssessmentReportStoreError,
     AssessmentResourceWork,
     AssessmentRunner,
+    AssessmentRuntimeConfiguration,
+    AssessmentRuntimeConfigurationError,
     AssessmentWorker,
     BedrockConverseClientFactory,
     BedrockStructuredEvaluator,
     DynamoDbAssessmentReportStore,
     DynamoDbEvaluationResultStore,
     InMemoryModelProfileRegistry,
-    M1RuntimeConfiguration,
-    M1RuntimeConfigurationError,
 )
 from apps.backend.assessment.execution_plan import EvaluationExecutionPlanner
 from apps.backend.assessment.initial_iac import InitialIaCEvaluator, InitialTerraformFacts
 from apps.backend.assessment.manual_review import ManualReviewEvaluator, governance_resource_id
-from apps.backend.assessment.runtime_config import M1AssessmentResource, M1AssessmentTarget
+from apps.backend.assessment.runtime_config import AssessmentResource, AssessmentTarget
 from apps.backend.policy import (
     DynamoDbPolicyCatalog,
     NoApplicablePolicyRulesError,
@@ -113,7 +113,7 @@ class _StoredScope:
 
 
 class DynamoFixtureWorkRepository:
-    """Reload authoritative selector IDs, then bind them to the M0 synthetic S3 input."""
+    """Reload authoritative selector IDs, then bind them to the synthetic fixture S3 input."""
 
     def __init__(
         self,
@@ -180,17 +180,17 @@ class DynamoFixtureWorkRepository:
         )
 
 
-class DynamoM1WorkRepository:
+class DynamoLiveWorkRepository:
     """Reload a Job and resolve its live target only from protected Worker config."""
 
     def __init__(
         self,
         table: object,
-        configuration: M1RuntimeConfiguration,
+        configuration: AssessmentRuntimeConfiguration,
         *,
         model_profile: ModelProfile,
         plan_reader: PlannedEvaluationReader | None = None,
-        commit_resolver: Callable[[M1AssessmentTarget], str] | None = None,
+        commit_resolver: Callable[[AssessmentTarget], str] | None = None,
     ) -> None:
         if not isinstance(model_profile, ModelProfile):
             raise TypeError("model_profile must be a ModelProfile")
@@ -216,7 +216,7 @@ class DynamoM1WorkRepository:
         if not works:
             return None
         if len(works) != 1:
-            raise M1RuntimeConfigurationError(
+            raise AssessmentRuntimeConfigurationError(
                 "multi-resource assessment must be expanded before worker execution"
             )
         return works[0]
@@ -284,8 +284,8 @@ class DynamoM1WorkRepository:
                 resource.resource_id for resource in target.assessed_resources
             } | {governance_resource_id(repository_id)}
             if not planned_resource_ids.issubset(approved_resource_ids):
-                raise M1RuntimeConfigurationError(
-                    "verification plan contains a resource outside M1 runtime scope"
+                raise AssessmentRuntimeConfigurationError(
+                    "verification plan contains a resource outside runtime scope"
                 )
             resources = tuple(
                 resource
@@ -300,7 +300,7 @@ class DynamoM1WorkRepository:
             # than requiring a client-controlled selector or silently choosing one item.
             resources = target.assessed_resources
         if not resources:
-            raise M1RuntimeConfigurationError("assessment resolves no approved resources")
+            raise AssessmentRuntimeConfigurationError("assessment resolves no approved resources")
         assessed_commit_sha = self._assessed_commit(target)
         self._targets[(job_id, expected_revision)] = target
         works = tuple(
@@ -326,7 +326,7 @@ class DynamoM1WorkRepository:
         self._works[(job_id, expected_revision)] = works
         return works
 
-    def _assessed_commit(self, target: M1AssessmentTarget) -> str:
+    def _assessed_commit(self, target: AssessmentTarget) -> str:
         """The one commit every resource work of this Assessment reads.
 
         고정 `commit_sha`면 그것이고, `branch`면 **지금** 그 HEAD다(ADR-0027). works 캐시와 함께
@@ -337,20 +337,20 @@ class DynamoM1WorkRepository:
         if target.commit_sha is not None:
             return target.commit_sha
         if self._commit_resolver is None:
-            raise M1RuntimeConfigurationError("branch target requires a commit resolver")
+            raise AssessmentRuntimeConfigurationError("branch target requires a commit resolver")
         resolved = self._commit_resolver(target)
         if not isinstance(resolved, str) or re.fullmatch(r"[0-9a-f]{40}", resolved) is None:
-            raise M1RuntimeConfigurationError("resolved branch head is not a commit SHA")
+            raise AssessmentRuntimeConfigurationError("resolved branch head is not a commit SHA")
         return resolved
 
     def target_for(self, *, job_id: str, expected_revision: int) -> object:
         works = self.get_resource_works(job_id=job_id, expected_revision=expected_revision)
         if not works:
-            raise LookupError("M1 assessment work is missing or stale")
+            raise LookupError("assessment work is missing or stale")
         return self._targets[(job_id, expected_revision)]
 
 
-class _ResolvedM1WorkRepository:
+class _ResolvedLiveWorkRepository:
     """Expose one already-authorized work item through the Worker repository port."""
 
     def __init__(self, work: AssessmentResourceWork) -> None:
@@ -378,11 +378,11 @@ class SyntheticS3Evaluator:
     ) -> EvaluationResult:
         block = self._snapshot.get("public_access_block")
         if not isinstance(block, Mapping):
-            raise ValueError("M0 synthetic snapshot is invalid")
+            raise ValueError("synthetic fixture snapshot is invalid")
         compliant = all(value is True for value in block.values())
         evidence = self._snapshot.get("evidence_references")
         if not isinstance(evidence, list) or not all(isinstance(value, str) for value in evidence):
-            raise ValueError("M0 synthetic snapshot is invalid")
+            raise ValueError("synthetic fixture snapshot is invalid")
         status = EvaluationStatus.PASS if compliant else EvaluationStatus.FAIL
         return EvaluationResult(
             resource_id=resource_id,
@@ -391,7 +391,7 @@ class SyntheticS3Evaluator:
             status=status,
             severity=rule.severity.value,
             score=score_for_status(status),
-            rationale="M0 synthetic S3 public-access-block evaluation",
+            rationale="Synthetic fixture S3 public-access-block evaluation",
             evidence_references=tuple(evidence),
             rule_version=rule.version,
             rubric_version=model_profile.rubric_version,
@@ -401,19 +401,19 @@ class SyntheticS3Evaluator:
 
 
 def lambda_handler(event: Mapping[str, object], context: object) -> None:
-    """Run live M1 only with an explicit protected configuration; otherwise M0 fixture mode."""
+    """Run live only with an explicit protected configuration; otherwise synthetic fixture mode."""
     configure_logging()
     with log_context(request_id=lambda_request_id(context)):
         _run(event)
 
 
 def _run(event: Mapping[str, object]) -> None:
-    raw_m1_configuration = os.environ.get("ASSESSMENT_RUNTIME_JSON")
-    if raw_m1_configuration:
-        _m1_handler(event, raw_m1_configuration)
+    raw_live_configuration = os.environ.get("ASSESSMENT_RUNTIME_JSON")
+    if raw_live_configuration:
+        _live_handler(event, raw_live_configuration)
         return
     if os.environ.get("SYNTHETIC_ASSESSMENT") != "true":
-        raise RuntimeError("M0 synthetic assessment mode is not enabled")
+        raise RuntimeError("synthetic fixture assessment mode is not enabled")
     try:
         import boto3
     except ImportError as error:  # pragma: no cover
@@ -450,8 +450,8 @@ def _run(event: Mapping[str, object]) -> None:
         worker.handle(task)
 
 
-def m1_context_resolver(table: object, *, target: M1AssessmentTarget) -> PolicyContextResolver:
-    """Resolve the live M1 Policy Context from the customer's own approved Rules.
+def live_context_resolver(table: object, *, target: AssessmentTarget) -> PolicyContextResolver:
+    """Resolve the live Policy Context from the customer's own approved Rules.
 
     **Runtime의 정본은 고객 partition의 승인된 Rule이다.** 커밋된 fixture Registry를 읽으면,
     고객이 업로드·승인한 정책이 아니라 저장소에 커밋된 Rule로 평가하게 된다 — 그러면 업로드부터
@@ -463,12 +463,12 @@ def m1_context_resolver(table: object, *, target: M1AssessmentTarget) -> PolicyC
     return PolicyContextResolver(DynamoDbPolicyCatalog(table, customer_id=target.customer_id))
 
 
-def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
+def _live_handler(event: Mapping[str, object], raw_configuration: str) -> None:
     try:
         import boto3
     except ImportError as error:  # pragma: no cover
         raise RuntimeError("AWS Lambda boto3 runtime is required") from error
-    configuration = M1RuntimeConfiguration.from_json(raw_configuration)
+    configuration = AssessmentRuntimeConfiguration.from_json(raw_configuration)
     table_name = _string(os.environ.get("METADATA_TABLE_NAME"))
     table = boto3.resource("dynamodb").Table(table_name)
     profile = _model_profile()
@@ -476,7 +476,7 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
     secrets = boto3.client("secretsmanager")
     for task in _tasks(event):
         bind_log_context(job_id=task.job_id)
-        work_repository = DynamoM1WorkRepository(
+        work_repository = DynamoLiveWorkRepository(
             table,
             configuration,
             model_profile=profile,
@@ -487,12 +487,12 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
         target = work_repository.target_for(
             job_id=task.job_id, expected_revision=task.expected_revision
         )
-        context_resolver = m1_context_resolver(table, target=target)
+        context_resolver = live_context_resolver(table, target=target)
         works = work_repository.get_resource_works(
             job_id=task.job_id, expected_revision=task.expected_revision
         )
         if not works:  # pragma: no cover - target_for already refused a stale Job.
-            raise RuntimeError("M1 assessment work is missing or stale")
+            raise RuntimeError("assessment work is missing or stale")
         works = _with_governance_work(works, context_resolver, repository_id=target.repository_id)
         works = _with_complete_evaluation_plan(works, context_resolver)
         _ensure_evaluation_plan(report_store, works[0])
@@ -517,7 +517,7 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
                 # MANUAL Rule은 아무 도구도 부르지 않는다 — Bedrock도 AWS도 GitHub도. 좌표만
                 # 남겨 Coverage와 검증 비교가 그 통제를 알게 한다 (ADR-0023 §7).
                 AssessmentWorker(
-                    work_repository=_ResolvedM1WorkRepository(work),
+                    work_repository=_ResolvedLiveWorkRepository(work),
                     context_resolver=context_resolver,
                     perspective_runners={
                         EvaluationPerspective.MANUAL: AssessmentRunner(ManualReviewEvaluator())
@@ -557,7 +557,7 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
                     else InitialTerraformFacts()
                 )
             worker = AssessmentWorker(
-                work_repository=_ResolvedM1WorkRepository(work),
+                work_repository=_ResolvedLiveWorkRepository(work),
                 context_resolver=context_resolver,
                 perspective_runners={
                     EvaluationPerspective.IAC: AssessmentRunner(
@@ -593,7 +593,7 @@ def _m1_handler(event: Mapping[str, object], raw_configuration: str) -> None:
             worker.handle(task)
 
 
-def _snapshot_tool(secrets: object, target: M1AssessmentTarget) -> GitHubRestSnapshotTool:
+def _snapshot_tool(secrets: object, target: AssessmentTarget) -> GitHubRestSnapshotTool:
     return GitHubRestSnapshotTool(
         customer_id=target.customer_id,
         repository_id=target.repository_id,
@@ -610,10 +610,10 @@ def _snapshot_tool(secrets: object, target: M1AssessmentTarget) -> GitHubRestSna
     )
 
 
-def _branch_head(secrets: object, target: M1AssessmentTarget) -> str:
+def _branch_head(secrets: object, target: AssessmentTarget) -> str:
     """Read the branch HEAD this Assessment is pinned to (ADR-0027)."""
     if target.branch is None:  # pragma: no cover - only branch targets ask for a resolver.
-        raise M1RuntimeConfigurationError("target has no branch to resolve")
+        raise AssessmentRuntimeConfigurationError("target has no branch to resolve")
     return _snapshot_tool(secrets, target).resolve_commit(target.branch)
 
 
@@ -740,7 +740,7 @@ def _ensure_evaluation_plan(
 ) -> None:
     """Create the shared plan once, accepting only an identical retry or race winner."""
     if work.planned_coordinates is None:
-        raise RuntimeError("M1 assessment work has no complete evaluation plan")
+        raise RuntimeError("assessment work has no complete evaluation plan")
     plan = AssessmentEvaluationPlan(
         customer_id=work.customer_id,
         assessment_id=work.assessment_id,
@@ -829,10 +829,10 @@ def _tasks(event: Mapping[str, object]) -> tuple[WorkflowTask, ...]:
 
 
 def _model_profile() -> ModelProfile:
-    # The live M1 worker must not silently keep M0's one-perspective rubric.
-    # M1's model/prompt/rubric is rebaselined against its IAC/Actual/Drift
-    # Golden set; synthetic M0 remains explicitly fixture-backed above.
-    profile_data = _m1_fixture("assessment_model_profile.json")
+    # The live worker must not silently keep the synthetic one-perspective rubric.
+    # The live model/prompt/rubric is rebaselined against its IAC/Actual/Drift
+    # Golden set; the synthetic fixture mode remains explicitly fixture-backed above.
+    profile_data = _model_profile_fixture("assessment_model_profile.json")
     return ModelProfile(
         model_profile_id=_string(profile_data.get("model_profile_id")),
         role=ModelProfileRole(_string(profile_data.get("role"))),
@@ -848,9 +848,9 @@ def _secret_string(client: object, secret_id: str) -> str:
     try:
         response = client.get_secret_value(SecretId=secret_id)
     except Exception:
-        raise RuntimeError("M1 runtime secret read failed") from None
+        raise RuntimeError("assessment runtime secret read failed") from None
     if not isinstance(response, Mapping):
-        raise RuntimeError("M1 runtime secret response is invalid")
+        raise RuntimeError("assessment runtime secret response is invalid")
     return _string(response.get("SecretString"))
 
 
@@ -858,25 +858,27 @@ def _fixture(name: str) -> dict[str, object]:
     return json.loads(_fixture_path(name).read_text())
 
 
-def _m1_fixture(name: str) -> dict[str, object]:
-    return json.loads((Path(__file__).parents[3] / "fixtures" / "m1" / name).read_text())
+def _model_profile_fixture(name: str) -> dict[str, object]:
+    return json.loads(
+        (Path(__file__).parents[3] / "fixtures" / "model-profiles" / name).read_text()
+    )
 
 
 def _fixture_path(name: str) -> Path:
-    return Path(__file__).parents[3] / "fixtures" / "m0" / name
+    return Path(__file__).parents[3] / "fixtures" / "synthetic" / name
 
 
 def _rules_path() -> Path:
     return Path(__file__).parents[3] / "fixtures" / "rules"
 
 
-def _stored_resource_selector(assessment: Mapping[str, object]) -> M1AssessmentResource | None:
+def _stored_resource_selector(assessment: Mapping[str, object]) -> AssessmentResource | None:
     """Read the resource an Assessment record names, if it names one.
 
     Both coordinates are required together. A record with only one of them does not
     identify a resource, and guessing the other would silently evaluate a different
     resource than the one the Assessment was created for. The named pair is still checked
-    against the approved list by `M1AssessmentTarget.resolve_resource()`; this function only
+    against the approved list by `AssessmentTarget.resolve_resource()`; this function only
     reads it.
     """
     resource_type, resource_id = assessment.get("resource_type"), assessment.get("resource_id")
@@ -886,7 +888,7 @@ def _stored_resource_selector(assessment: Mapping[str, object]) -> M1AssessmentR
         raise ValueError("stored Assessment resource_type is invalid")
     if not isinstance(resource_id, str) or not resource_id.strip():
         raise ValueError("stored Assessment resource_id is invalid")
-    return M1AssessmentResource(resource_type=resource_type, resource_id=resource_id)
+    return AssessmentResource(resource_type=resource_type, resource_id=resource_id)
 
 
 def _stored_assessment_scope(

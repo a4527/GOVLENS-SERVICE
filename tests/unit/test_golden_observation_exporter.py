@@ -35,11 +35,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import export_golden_observations as cli  # noqa: E402
 
-MANIFEST = load_demo_policy_coverage(ROOT / "fixtures" / "m4" / "demo_policy_coverage.json")
+MANIFEST = load_demo_policy_coverage(ROOT / "fixtures" / "demo" / "demo_policy_coverage.json")
 CASES = load_release_golden_cases(
-    ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json", manifest=MANIFEST
+    ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json", manifest=MANIFEST
 )
-PROFILE = load_approved_model_profile(ROOT / "fixtures" / "m1" / "assessment_model_profile.json")
+PROFILE = load_approved_model_profile(
+    ROOT / "fixtures" / "model-profiles" / "assessment_model_profile.json"
+)
 REGISTRY = load_rule_registry(ROOT / "fixtures" / "rules")
 POLICY_PROFILE = (MANIFEST.policy_profile_id, MANIFEST.policy_profile_version)
 SECRET_RESOURCE = "arn:aws:s3:::customer-bucket-do-not-leak"

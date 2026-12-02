@@ -31,7 +31,9 @@ class InitialIaCTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rules = {rule.rule_id: rule for rule in load_rule_registry(FIXTURES / "rules").rules}
-        cls.profile = load_approved_model_profile(FIXTURES / "m1/assessment_model_profile.json")
+        cls.profile = load_approved_model_profile(
+            FIXTURES / "model-profiles/assessment_model_profile.json"
+        )
 
     def evaluate(self, files, rule_id, resource_id, *, address=None, complete_hcl=True):
         rule = self.rules[rule_id]

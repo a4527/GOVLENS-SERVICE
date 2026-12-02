@@ -52,7 +52,7 @@ from packages.contracts import (  # noqa: E402
     OrchestrationRequest,
 )
 
-PROFILE_PATH = ROOT / "fixtures/m1/parent_model_profile.json"
+PROFILE_PATH = ROOT / "fixtures/model-profiles/parent_model_profile.json"
 PROFILE_ID = "profile-isms-p-baseline"
 
 Intent = OrchestrationIntent

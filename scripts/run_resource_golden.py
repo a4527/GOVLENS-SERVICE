@@ -264,7 +264,7 @@ def run(profile: ModelProfile, client: object, repetitions: int) -> list[dict[st
                     "expected_status": case.expected_status.value,
                     "statuses": [result.status.value for result in results],
                     "decided_by": sorted({result.decided_by.value for result in results}),
-                    "passes": report.passes_m0_gate,
+                    "passes": report.passes_quality_gate,
                 }
             )
     return reports
@@ -312,7 +312,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.repetitions < 2:
         parser.error("--repetitions must be at least 2")
-    profile = load_profile(ROOT / "fixtures/m1/assessment_model_profile.json")
+    profile = load_profile(ROOT / "fixtures/model-profiles/assessment_model_profile.json")
     client = boto3.client(
         "bedrock-runtime",
         region_name=profile.region,

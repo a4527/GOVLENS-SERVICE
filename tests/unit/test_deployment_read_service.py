@@ -1,4 +1,4 @@
-"""M3 A GET /deployments/{id} derives status from durable facts (ADR-0019 §8)."""
+"""GET /deployments/{id} derives status from durable facts (ADR-0019 §8)."""
 
 import unittest
 

@@ -1,6 +1,6 @@
-# M4 Demo Policy·Rule·근거·Coverage 검증
+# Demo Policy·Rule·근거·Coverage 검증
 
-이 문서는 ADR-0021의 별도 고객 sandbox repository 경계를 유지하면서 M4 B가 검증하는 항목을 설명한다. 정책 원문과 Demo Terraform 본문은 이 저장소에 두지 않는다. 실행 정본은 `fixtures/m4/demo_policy_coverage.json`과 `apps/backend/policy/demo.py`다.
+이 문서는 ADR-0021의 별도 고객 sandbox repository 경계를 유지하면서 검증하는 항목을 설명한다. 정책 원문과 Demo Terraform 본문은 이 저장소에 두지 않는다. 실행 정본은 `fixtures/demo/demo_policy_coverage.json`과 `apps/backend/policy/demo.py`다.
 
 ## 고정 범위
 
@@ -32,7 +32,7 @@ python3 scripts/validate_demo_policy_coverage.py
 | `tls_only` | `S3-TLS-001@2026-08-31` | 비 TLS 요청 거부 |
 | `access_logging` | `S3-LOGGING-001@2026-08-31` | 서버 액세스 로깅 |
 
-외부 repository가 이 여섯 키 중 하나를 구현하지 않거나 다른 Rule version을 대상으로 하면 M4 Demo Coverage를 충족하지 않는다. 실제 repository 식별자, commit SHA, plan hash와 실행 증적은 customer-approved runtime에서 생성하고 릴리스 evidence manifest에 별도로 결합한다.
+외부 repository가 이 여섯 키 중 하나를 구현하지 않거나 다른 Rule version을 대상으로 하면 Demo Coverage를 충족하지 않는다. 실제 repository 식별자, commit SHA, plan hash와 실행 증적은 customer-approved runtime에서 생성하고 릴리스 evidence manifest에 별도로 결합한다.
 
 ## Coverage 해석
 
@@ -46,4 +46,4 @@ python3 scripts/validate_demo_policy_coverage.py
 - A는 Assessment의 planned/completed 좌표와 관측 집계만 제공하며 B manifest의 Rule/근거를 바꾸지 않는다.
 - C는 exact case ID와 승인 Model Profile/rubric으로 반복 평가하고 결과 집계를 release evidence에 제공한다.
 - D는 외부 repository의 toggle 매핑과 commit/plan/apply 사실을 제공한다. 저장소에 Demo IaC를 복사해 이 검증을 우회할 수 없다.
-- 세 입력 중 하나라도 누락되면 M4 전체 release gate는 미충족이다. Fixture validator 통과를 실제 sandbox E2E 통과로 표현하지 않는다.
+- 세 입력 중 하나라도 누락되면 전체 release gate는 미충족이다. Fixture validator 통과를 실제 sandbox E2E 통과로 표현하지 않는다.

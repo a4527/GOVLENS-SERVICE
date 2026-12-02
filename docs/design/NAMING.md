@@ -8,7 +8,7 @@
 - AWS resource: `<project>-<env>-<component>`
 - IDs: API와 저장소 모두 소문자 snake_case field 이름을 기본으로 한다.
 
-## M0 CloudFormation parameters
+## CloudFormation parameters
 
 - `ProjectName`: 2-31 lowercase letters, digits, or hyphens; starts with a letter and ends with a letter or digit.
 - `ProjectName` must not start with the S3-reserved prefixes `xn--`, `sthree-`, or `amzn-s3-demo-`.

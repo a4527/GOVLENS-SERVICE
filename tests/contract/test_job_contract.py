@@ -14,7 +14,7 @@ from packages.contracts import (
     WorkflowTask,
 )
 
-WORKFLOW_TASK_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "workflow_task.json"
+WORKFLOW_TASK_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "workflow_task.json"
 
 
 class JobContractTest(unittest.TestCase):

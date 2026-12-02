@@ -17,7 +17,7 @@ approve before apply dispatch, GitHub Environment reviewers before the apply job
 marker, and connections of the target structure that are not deployed yet carry a "planned"
 marker.
 
-Role model names are read from the approved Model Profiles (fixtures/m1/*_model_profile.json
+Role model names are read from the approved Model Profiles (fixtures/model-profiles/*_model_profile.json
 and the Policy Authoring IAM allow-list in platform-foundation.yaml), not typed here.
 tests/unit/test_architecture_diagram.py fails when the committed SVG drifts from this output.
 
@@ -74,7 +74,7 @@ def approved_models() -> dict[str, str]:
     """Return the display name of each role's currently approved model."""
     ids = {}
     for role in ("parent", "assessment", "remediation"):
-        profile = REPO / "fixtures" / "m1" / f"{role}_model_profile.json"
+        profile = REPO / "fixtures" / "model-profiles" / f"{role}_model_profile.json"
         ids[role] = json.loads(profile.read_text(encoding="utf-8"))["model_id"]
     template = (REPO / "infrastructure/cloudformation/platform-foundation.yaml").read_text(
         encoding="utf-8"

@@ -22,8 +22,8 @@ from apps.backend.api.jobs import (
 )
 from apps.backend.assessment import Assessment
 from apps.backend.assessment.runtime_config import (
-    M1RuntimeConfiguration,
-    M1RuntimeConfigurationError,
+    AssessmentRuntimeConfiguration,
+    AssessmentRuntimeConfigurationError,
 )
 from apps.backend.auth import Principal, Role
 from apps.backend.jobs import OutboxDispatcher, OutboxStatus, WorkflowOutboxEntry
@@ -172,7 +172,7 @@ class ScopeSeparationTest(unittest.TestCase):
         self.assertEqual(scope.calls, [("cust-001", "repo-001")])
 
     def test_the_runtime_configuration_resolves_on_repository_alone(self) -> None:
-        configuration = M1RuntimeConfiguration.from_json(json.dumps([TARGET]))
+        configuration = AssessmentRuntimeConfiguration.from_json(json.dumps([TARGET]))
 
         target = configuration.resolve(customer_id="cust-001", repository_id="repo-001")
 
@@ -181,15 +181,15 @@ class ScopeSeparationTest(unittest.TestCase):
 
     def test_a_deployment_target_that_still_names_a_profile_fails_closed(self) -> None:
         """배포 JSON에 Profile이 남아 있으면 두 경계가 서로 다른 것을 말하게 된다."""
-        with self.assertRaises(M1RuntimeConfigurationError):
-            M1RuntimeConfiguration.from_json(
+        with self.assertRaises(AssessmentRuntimeConfigurationError):
+            AssessmentRuntimeConfiguration.from_json(
                 json.dumps([{**TARGET, "policy_profile_id": "profile-baseline"}])
             )
 
     def test_an_unapproved_repository_is_outside_runtime_scope(self) -> None:
-        configuration = M1RuntimeConfiguration.from_json(json.dumps([TARGET]))
+        configuration = AssessmentRuntimeConfiguration.from_json(json.dumps([TARGET]))
 
-        with self.assertRaisesRegex(M1RuntimeConfigurationError, "outside M1 runtime scope"):
+        with self.assertRaisesRegex(AssessmentRuntimeConfigurationError, "outside runtime scope"):
             configuration.resolve(customer_id="cust-001", repository_id="repo-other")
 
 

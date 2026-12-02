@@ -1,4 +1,4 @@
-"""Semantic security checks for the customer-operated M1 bootstrap template."""
+"""Semantic security checks for the customer-operated platform bootstrap template."""
 
 import unittest
 from pathlib import Path

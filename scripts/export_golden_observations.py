@@ -1,4 +1,4 @@
-"""Export the M4 Golden observation bundle (ADR-0022 A producer).
+"""Export the Golden release observation bundle (ADR-0022 producer).
 
 이 CLI는 Post-Deploy 18 Case를 운영 평가기로 5회 반복 실행해 `m4-golden-observations-v1` bundle을
 쓴다. 그 bundle을 `scripts/evaluate_golden_release_gate.py --observations`에 넘기면 C gate가
@@ -59,10 +59,10 @@ from apps.backend.policy.demo import (  # noqa: E402
     validate_demo_policy_coverage,
 )
 
-MANIFEST = ROOT / "fixtures" / "m4" / "demo_policy_coverage.json"
-CASES = ROOT / "fixtures" / "m1" / "golden_dataset_post_deploy_cases.json"
-INITIAL_CASES = ROOT / "fixtures" / "m1" / "golden_dataset_cases.json"
-PROFILE = ROOT / "fixtures" / "m1" / "assessment_model_profile.json"
+MANIFEST = ROOT / "fixtures" / "demo" / "demo_policy_coverage.json"
+CASES = ROOT / "fixtures" / "golden" / "golden_dataset_post_deploy_cases.json"
+INITIAL_CASES = ROOT / "fixtures" / "golden" / "golden_dataset_cases.json"
+PROFILE = ROOT / "fixtures" / "model-profiles" / "assessment_model_profile.json"
 RULES = ROOT / "fixtures" / "rules"
 
 _PLACEHOLDER_COMMIT = "0" * 40

@@ -545,7 +545,7 @@ def _is_allowed(reference: str, allowed: tuple[str, ...]) -> bool:
     """An approved locator, or a resource anchor inside an approved resource locator.
 
     Golden Case가 기대하는 IaC evidence는 `terraform:{path}#{resource address}` 형태다
-    (`fixtures/m1/golden_dataset_cases.json`). 허용 목록에는 파일 단위 `terraform:{path}`만 있으므로
+    (`fixtures/golden/golden_dataset_cases.json`). 허용 목록에는 파일 단위 `terraform:{path}`만 있으므로
     모델이 그 파일 안의 리소스 주소를 `#`로 붙여 인용하면 이전에는 통째로 거부돼 평가가 실패했다
     (라이브 5회 반복 측정에서 IAC PASS Case 19건 전부). anchor는 허용된 파일/리소스 **안**을 더 좁게
     가리키는 것이지 새 근거가 아니다. 정책 locator(`{source}@{version}#{locator}`)는 이미 `#`를

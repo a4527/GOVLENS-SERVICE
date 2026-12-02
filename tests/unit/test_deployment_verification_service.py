@@ -1,4 +1,4 @@
-"""M3 A GET /deployments/{id}/verification wiring (ADR-0020 §1, §5, §7)."""
+"""GET /deployments/{id}/verification wiring (ADR-0020 §1, §5, §7)."""
 
 import unittest
 

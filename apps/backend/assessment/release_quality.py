@@ -1,4 +1,4 @@
-"""M4 customer-sandbox Golden Dataset release quality gate.
+"""Customer-sandbox Golden Dataset release quality gate.
 
 Actual evaluations run in the customer-deployed Assessment runtime. This module
 consumes an identifier-only observation bundle and emits aggregate evidence without
@@ -171,7 +171,7 @@ class GoldenReleaseQualityReport:
 def load_release_golden_cases(
     path: Path, *, manifest: DemoPolicyCoverageManifest
 ) -> tuple[ReleaseGoldenCase, ...]:
-    """Load the 18-case M4 live gate and bind every case to a manifest Rule version."""
+    """Load the 18-case live release gate and bind every case to a manifest Rule version."""
     try:
         entries = _list(json.loads(path.read_text(encoding="utf-8")), "Golden cases")
         versions = {rule.rule_id: rule.rule_version for rule in manifest.rules}
@@ -194,7 +194,7 @@ def load_release_golden_cases(
                 expected_evidence_references=tuple(fields["expected_evidence_references"]),
             )
             if case.phase is not RELEASE_PHASE:
-                raise GoldenReleaseQualityError("M4 live Golden case must be post-deploy")
+                raise GoldenReleaseQualityError("live release Golden case must be post-deploy")
             cases.append(
                 ReleaseGoldenCase(rule_id=rule_id, rule_version=versions[rule_id], case=case)
             )
@@ -430,7 +430,7 @@ def evaluate_golden_release_quality(
 def render_golden_release_markdown(report: GoldenReleaseQualityReport) -> str:
     """Render only aggregate, non-sensitive release evidence."""
     lines = [
-        "# M4 Golden Dataset customer-sandbox 품질 Gate",
+        "# Golden Dataset customer-sandbox 릴리스 품질 Gate",
         "",
         f"- 결과: **{'PASS' if report.passes else 'FAIL'}**",
         f"- 실행 ID: `{report.execution_id}`",
@@ -564,7 +564,7 @@ def _evaluation(observation: GoldenReleaseObservation) -> EvaluationResult:
         status=observation.status,
         severity=observation.severity,
         score=observation.score,
-        rationale="Sanitized M4 release observation.",
+        rationale="Sanitized release observation.",
         evidence_references=observation.evidence_references,
         rule_version=observation.rule_version,
         rubric_version=observation.rubric_version,

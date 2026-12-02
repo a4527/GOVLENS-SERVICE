@@ -4,6 +4,7 @@
 
 ## 2026-12-02
 
+- 내부 코드·fixture·테스트 이름에서 팀 기간 마일스톤 번호(`m0`·`m1`·`m4`)를 뺐다. fixture 폴더는 `fixtures/synthetic/`(합성 단일 Rule 경로), `fixtures/model-profiles/`(역할별 Model Profile), `fixtures/golden/`(Golden Case), `fixtures/demo/`(데모 Coverage)로 나눴다. 평가 기록과 연결된 버전 ID는 그대로다. Golden release 보고서 출력 기본 경로가 `build/golden-release/golden-release-report.{json,md}`로 바뀌었다. (D-03, [DEC-0031](DECISIONS.md#dec-0031))
 - 로컬 정책 원문을 업로드와 같은 정규화·후보 추출 경로로 처리하는 `scripts/extract_policy_candidates.py`를 추가했다. 사내 체크리스트에서 후보 139개를 뽑았고, 사람이 만든 seed Rule 16개 중 14개와 같은 항목·Control이 나왔다. 체크리스트 원문의 기록 digest를 현재 파일 기준으로 갱신했다. 후보에서 나온 계정 단위 Rule 3개(CloudTrail·IAM 비밀번호 정책·루트 액세스 키)를 추가해 `profile-multiresource-baseline`이 v2(18 Rule)가 됐다. (V-09)
 
 ## 2026-12-01

@@ -1,4 +1,4 @@
-"""D producer의 M4 release 결합 digest 테스트 (ADR-0022 §4).
+"""배포 기록 producer의 Golden release 결합 digest 테스트 (ADR-0022 §4).
 
 고정하는 불변식:
 - 세 digest는 결정적이다(같은 입력 → 같은 digest).

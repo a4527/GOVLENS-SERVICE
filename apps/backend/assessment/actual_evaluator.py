@@ -1,4 +1,4 @@
-"""M1 Actual evaluator composed from read-only evidence and Bedrock output guards.
+"""Actual evaluator composed from read-only evidence and Bedrock output guards.
 
 **모델을 부르기 전에 근거 유무를 판정한다 (ADR-0023 §2).** AWS Actual adapter는 필드 allow-list로
 투영된 구조화 문서를 돌려주므로, 승인된 Rule의 `required_evidence`가 가리키는

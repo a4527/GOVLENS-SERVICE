@@ -1,6 +1,6 @@
 """Fail-closed, customer-scoped configuration for the live Deployment Worker path.
 
-M1 assessment runtime과 같은 원리다. 이 JSON은 승인된 `(customer_id, repository_id)` 하나를
+assessment runtime과 같은 원리다. 이 JSON은 승인된 `(customer_id, repository_id)` 하나를
 apply dispatch·run 재조회·Actual 재조회에 필요한 값들의 **참조**로 매핑한다. secret 값은 Worker만
 읽고, 공개 API 호출자는 넘길 수 없다. DeploymentRecord/Job에 없는 `aws_account_id`,
 `repository_full_name`, token/credential secret, 재조회 대상 `resource_types`를 여기서 제공한다.

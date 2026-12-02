@@ -1,4 +1,4 @@
-"""M2 A policy-gated remediation API service tests."""
+"""Policy-gated remediation API service tests."""
 
 import unittest
 from datetime import UTC, datetime

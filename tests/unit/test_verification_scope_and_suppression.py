@@ -1,4 +1,4 @@
-"""M3 B: verification re-evaluation scope and read-time exception display (ADR-0020 §2·§6)."""
+"""Verification re-evaluation scope and read-time exception display (ADR-0020 §2·§6)."""
 
 import unittest
 from dataclasses import replace

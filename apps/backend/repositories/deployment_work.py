@@ -12,7 +12,7 @@
   None으로 남아 Worker가 APPLY_COMPLETED에서 fail-closed한다.
 
 `aws_account_id`와 재조회 대상은 DeploymentRecord/Job에 없으므로 보호된 runtime configuration이
-`(customer_id, repository_id)`로 resolve해 주입한다(assessment M1 runtime과 같은 원리).
+`(customer_id, repository_id)`로 resolve해 주입한다(assessment runtime과 같은 원리).
 """
 
 from collections.abc import Callable, Mapping

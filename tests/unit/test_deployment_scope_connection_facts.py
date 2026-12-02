@@ -5,7 +5,7 @@ so they can confirm a live assessment targets the real customer before approving
 facts live in `ASSESSMENT_SCOPE_JSON`, which only the deploy workflow can set — so a gate that
 rejects them leaves no way to deploy them, and the next redeploy silently erases whatever was put
 into the live Lambda by hand. These tests pin the two properties that make carrying them safe:
-the fields never widen what may be assessed, and they cannot disagree with the M1 runtime target.
+the fields never widen what may be assessed, and they cannot disagree with the live runtime target.
 """
 
 import json
@@ -25,7 +25,7 @@ from scripts.validate_deployment_config import (  # noqa: E402
 ACCOUNT = "123456789012"
 OTHER_ACCOUNT = "210987654321"
 REGION = "us-east-1"
-GITHUB_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:m1/github-token-AbCdEf"
+GITHUB_SECRET = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:govlens/github-token-AbCdEf"
 READ_ROLE = f"arn:aws:iam::{ACCOUNT}:role/GovernanceRead"
 REPOSITORY = "customer/iac"
 
@@ -125,7 +125,7 @@ class ScopeMatchesTheRuntimeTargetTest(unittest.TestCase):
     """A screen that names a different target than the Worker evaluates is worse than no screen.
 
     The operator reads "connected to customer/iac" and approves on that basis; the assessment runs
-    against whatever the M1 runtime target says. These two must not be able to disagree.
+    against whatever the live runtime target says. These two must not be able to disagree.
     """
 
     def test_a_repository_that_disagrees_with_the_target_is_refused(self) -> None:

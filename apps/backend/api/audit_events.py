@@ -1,4 +1,4 @@
-"""Admin-only audit trail read boundary (`GET /audit-events`, M2 A)."""
+"""Admin-only audit trail read boundary (`GET /audit-events`)."""
 
 from typing import Protocol
 

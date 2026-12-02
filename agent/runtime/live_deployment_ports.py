@@ -1,4 +1,4 @@
-"""M3 D 실행 port의 live GitHub/AWS 어댑터 (ADR-0019).
+"""배포 실행 port의 live GitHub/AWS 어댑터 (ADR-0019).
 
 `apps/backend/deployment/ports.py`가 정의한 정본 port의 실제 구현이다. Mock과 달리 실제
 GitHub Actions REST API와 read-only AWS Resource Tool을 호출하지만, 어떤 어댑터도 승인·정책
@@ -11,7 +11,7 @@ GitHub Actions REST API와 read-only AWS Resource Tool을 호출하지만, 어�
 - `LiveWorkflowRunReader`: `WorkflowRunReference`(deployment_id/repository_id/**실제 GitHub run_id**)
   로 Actions run을 GET 재조회한다(ADR-0019 §7). EventBridge payload를 신뢰하지 않는다. 재조회
   실패는 실패 결론(`FAILURE`)을 담은 `WorkflowRunFacts`로 반환한다. 종료 처리 중인 run은 재조회한다.
-- `LiveActualRereadPort`: apply 후 AWS Actual을 M1 read-only Resource Tool로 다시 읽어 검증
+- `LiveActualRereadPort`: apply 후 AWS Actual을 read-only Resource Tool로 다시 읽어 검증
   Assessment 입력으로 넘긴다(ADR-0007, ADR-0020). 반환값이 없다(정본 port가 `None`).
 """
 
@@ -390,7 +390,7 @@ class LiveWorkflowRunReader(WorkflowRunReader):
 
 
 class LiveActualRereadPort(ActualRereadPort):
-    """apply 후 AWS Actual을 M1 read-only Resource Tool로 다시 읽는 live 어댑터.
+    """apply 후 AWS Actual을 read-only Resource Tool로 다시 읽는 live 어댑터.
 
     정본 port는 반환값이 없다(`None`) — 재조회한 Actual은 검증 Assessment가 다시 평가한다
     (ADR-0020). 이 어댑터는 승인된 (customer_id, aws_account_id) scope 안에서 주입된 read-only

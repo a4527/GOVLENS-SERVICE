@@ -1,6 +1,6 @@
 """A-owned DynamoDB remediation-context reader tests.
 
-Rebuild `RemediationContext`/`RemediationTarget` from immutable M1 evidence and fail
+Rebuild `RemediationContext`/`RemediationTarget` from immutable assessment evidence and fail
 closed on missing evidence, scope mismatch, ambiguous findings, and missing provenance.
 """
 

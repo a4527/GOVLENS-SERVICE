@@ -1,4 +1,4 @@
-"""M2 A public-service boundary for starting a remediation workflow."""
+"""Public-service boundary for starting a remediation workflow."""
 
 from collections.abc import Callable, Iterable
 from dataclasses import replace

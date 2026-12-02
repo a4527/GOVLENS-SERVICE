@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Customer-operated, one-time M1 deployment bootstrap. It creates the narrowly
+  Customer-operated, one-time platform deployment bootstrap. It creates the narrowly
   trusted GitHub Actions OIDC role, immutable Lambda code bucket, and the
   CloudFormation execution role used to deploy the platform foundation.
 
@@ -10,14 +10,14 @@ Parameters:
     MinLength: 2
     MaxLength: 31
     AllowedPattern: "^(?!xn--)(?!sthree-)(?!amzn-s3-demo-)[a-z](?:[a-z0-9-]*[a-z0-9])?$"
-    ConstraintDescription: Use the same lowercase project name as the M1 foundation stack.
+    ConstraintDescription: Use the same lowercase project name as the platform foundation stack.
   PlatformEnvironment:
     Type: String
     Default: sandbox
     MinLength: 2
     MaxLength: 8
     AllowedPattern: "^[a-z](?:[a-z0-9-]*[a-z0-9])?$"
-    ConstraintDescription: Use the short M1 foundation environment, for example sandbox.
+    ConstraintDescription: Use the short platform foundation environment, for example sandbox.
   FoundationStackName:
     Type: String
     MinLength: 1
@@ -66,7 +66,7 @@ Resources:
         - Key: Project
           Value: !Ref ProjectName
         - Key: Component
-          Value: m1-bootstrap
+          Value: platform-bootstrap
 
   LambdaCodeBucket:
     Type: AWS::S3::Bucket

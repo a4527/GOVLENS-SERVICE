@@ -1,4 +1,4 @@
-"""M2 A deployment approval boundary, M3 D execution ports/worker, and deployment record.
+"""Deployment approval boundary, execution ports/worker, and deployment record.
 
 `apps.backend.deployment.completion`과 `apps.backend.deployment.verification`은 여기서 재노출하지
 않는다. 둘 다 `apps.backend.jobs`를 통해 repositories 계층을 끌어오므로, package surface에 올리면

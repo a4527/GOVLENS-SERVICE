@@ -4,7 +4,7 @@ ADR-0019 §3은 apply 대상을 "사람이 merge한 default branch의 merge comm
 "default branch에서 도달 가능"을 Deployment 생성의 전제조건으로 만든다. 두 질문은 같은 GitHub
 read로 답하므로 하나의 port(`DeploymentCommitResolver`)로 둔다.
 
-읽기 전용이다. 이 adapter는 branch·commit·PR을 만들지 않는다 — 그 write 경계는 M2 D의 별도
+읽기 전용이다. 이 adapter는 branch·commit·PR을 만들지 않는다 — 그 write 경계는 별도
 adapter이며, 여기서는 이미 존재하는 PR의 merge 결과만 관측한다.
 
 해석 순서:

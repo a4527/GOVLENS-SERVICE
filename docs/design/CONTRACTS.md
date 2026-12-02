@@ -88,10 +88,10 @@ Model Profile을 함께 보존한다. 이 필드의 runtime shape는 각 Workflo
 
 `packages/contracts/model_profiles.py`의 `ModelProfile`은 workflow role, Region, Bedrock Model
 ID, Prompt/Rubric Version, Golden Dataset Version을 하나의 immutable 승인 단위로 고정한다.
-M0 Assessment 기본 Profile은 `fixtures/m0/assessment_model_profile.json`의
+synthetic fixture Assessment 기본 Profile은 `fixtures/synthetic/assessment_model_profile.json`의
 `assessment-nova-lite-m0-v1`이며, `us-east-1`의 `amazon.nova-lite-v1:0`을 사용한다.
 
-M1 C의 Bedrock adapter는 injected Converse client로만 호출하며, 모델에는 선택된 Resource
+Bedrock adapter는 injected Converse client로만 호출하며, 모델에는 선택된 Resource
 Snapshot과 해당 Rule·Profile 정보만 전달한다. Rule은 identity(`rule_id`/`version`/`title`/
 `severity`/`source_references`)에 더해, authoring이 만든 Rule이면 **사람이 승인한 실행 의미**
 (`evaluation_type`, `applicability_semantics`, `evaluation_rubric`, `required_evidence`,
@@ -112,7 +112,7 @@ rationale에는 빠진 경로 이름만 들어가고, evidence에는 실제로 �
 `{source_id}@{source_version}#{locator}`이며 `SourceReference.evidence_reference`만 사용한다. AWS 실제 상태 근거는
 `aws:` namespace를 사용하므로 정책 원문 근거와 구분된다.
 
-M1 `AWS_ACTUAL` Evidence는 C가 D의 `AwsResourceTool.READ_RESOURCE`로 한 리소스를 조회해 구성한다.
+`AWS_ACTUAL` Evidence는 `AwsResourceTool.READ_RESOURCE`로 한 리소스를 조회해 구성한다.
 C는 query의 Customer/Account/Resource Type/Resource ID와 응답의 동일성을 다시 검증하고, Resource
 Tool이 제공하지 않는 Write 경로는 사용하지 않는다.
 
@@ -203,13 +203,13 @@ Repository와 Policy Profile만 받으며, Worker가 그 요청을 승인 목록
 읽지 않고, Remediation은 그 commit을 base로 patch를 만든다. 2026-09-05까지는 배포 시점의 고정
 commit만 있어, 코드를 고쳐 main이 나아가도 평가가 옛 commit을 읽어 같은 FAIL을 반복했다.
 
-M1 Coverage는 Assessment 시작 시 확정한 적용 가능 `Resource × Rule × Perspective` 수를 분모로
+Coverage는 Assessment 시작 시 확정한 적용 가능 `Resource × Rule × Perspective` 수를 분모로
 사용한다. 기록된 결과는 status에 관계없이 완료된 평가로 집계한다 — `EXECUTION_ERROR`도 runner가
 사유까지 남긴 기록이다(2026-09-05 이전에는 fallback 계산과 비교 경계만 실행 오류를 빼서 라이브
 counter와 세 정의가 어긋났다). 실패 범위는 result status와 `ReadinessScore.errored_evaluations`가
 드러낸다. 동일한 Resource × Rule × Perspective의 재전송 결과는 한 번만 집계한다.
 
-## M1 Finding and Readiness boundary
+## Finding and Readiness boundary
 
 `EvaluationResult` 중 `FAIL`, `MANUAL_REVIEW`, `INSUFFICIENT_EVIDENCE`는 C가 각각 하나의
 immutable `Finding`으로 투영한다. Finding ID는 `resource_id`, `rule_id`, `rule_version`,
@@ -256,7 +256,7 @@ Runtime이 모델을 부르지 않고 `document_paths`의 값으로 판정한다
 `kind`는 `PolicySourceKind`의 값 문자열이다 — `packages.contracts.policy`가
 `packages.contracts.assessments`를 import하므로 enum 자체를 반대로 가져올 수 없다.
 
-## M1 DRIFT derivation boundary
+## DRIFT derivation boundary
 
 `DRIFT`는 AI 판정이 아니라 같은 Resource × Rule에 대한 `IAC`와 `AWS_ACTUAL` 결과의 기계적
 비교다(ADR-0011). 두 결과가 같은 severity, 같은 Model Profile, 같은 rubric version에서
@@ -297,7 +297,7 @@ Lambda의 남은 시간이 3분이면 조건부 checkpoint 저장과 다음 Task
 자동 재시도하지 않는다. Admin 재시도는 새 revision을 생성해야 하며 기존 Task를 그대로 재생하지
 않는다.
 
-## M0 policy boundary
+## Synthetic fixture policy boundary
 
 `packages/contracts/policy.py`는 B와 C 사이의 최소 handoff다.
 
@@ -460,7 +460,7 @@ write를 시도하지 않는다. 게시 결과는 기존 `PolicyProfile`이므�
 경로이므로, Catalog에 후보 Rule이 있어도 Profile이 참조하지 않으면 Policy Context에 들어오지
 못한다.**
 
-## M1 rule registry
+## Rule registry
 
 MVP Rule Registry는 `fixtures/rules/`에 커밋된다. `apps/backend/policy/registry.py`의
 `load_rule_registry()`가 이를 읽어 `PolicyRegistry`(sources, rules, profiles, catalog,
@@ -506,15 +506,15 @@ Coverage는 두 층으로 설명한다. `covered_controls()`는 Context가 근�
 Registry의 read-only DynamoDB 어댑터는 `apps/backend/policy/dynamodb_catalog.py`이며
 `docs/design/DATABASE.md`의 `POLICY_PROFILE#`, `POLICY_SOURCE#`, `RULE#` key layout을 사용한다.
 Catalog 인스턴스는 하나의 `customer_id`에 묶여 다른 Customer partition을 표현할 수 없다.
-## M0 Golden Dataset boundary
+## Golden Dataset boundary
 
 `GoldenDatasetCase`는 case ID, Assessment Phase, Evaluation Perspective, Resource Snapshot Artifact ID,
 Rubric/Scoring Mode Version, 기대 Status, score 허용 범위와 필수 Evidence Reference를
-고정한다. Golden fixture는 `fixtures/m0/golden_dataset_case.json`이고 원문 Snapshot은
+고정한다. Golden fixture는 `fixtures/synthetic/golden_dataset_case.json`이고 원문 Snapshot은
 S3 Artifact로 관리한다. Model/Prompt/Rule/Rubric/Policy/Tool 변경 때 C는 이 Case와
 후속 Case를 반복 실행해 DESIGN의 품질 Gate를 검증한다.
 
-## M0 remediation and deployment boundary
+## Remediation and deployment boundary
 
 `packages/contracts/deployments.py`는 D와 A/C 사이의 transport shape다.
 
@@ -524,13 +524,13 @@ S3 Artifact로 관리한다. Model/Prompt/Rule/Rubric/Policy/Tool 변경 때 C�
   changed path 목록
 - `AwsResourceQuery`: `READ_RESOURCE`/`LIST_RESOURCES`만 허용하는 Read-Only Tool 요청
 - `TerraformPlan`: Deployment/commit/plan hash에 묶인 `TERRAFORM_PLAN`. `plan_hash`는
-  `TERRAFORM_PLAN` artifact digest와 같으며 그 정의는 아래 M3 절의 허용 목록 투영이다
+  `TERRAFORM_PLAN` artifact digest와 같으며 그 정의는 아래 Deployment 절의 허용 목록 투영이다
 - `DeploymentApproval`: Apply 직전에 `TerraformPlan`의 deployment ID, commit SHA,
   plan hash가 모두 일치하는지 확인한다.
 
-M3 Deployment 실행 값 타입(`TERRAFORM_PLAN_BINARY` artifact, `TerraformStateVersion`,
+Deployment 실행 값 타입(`TERRAFORM_PLAN_BINARY` artifact, `TerraformStateVersion`,
 `PlanExecutionResult`, `WorkflowRunReference`/`WorkflowRunFacts`/`WorkflowConclusion`,
-`ApplyDispatchReceipt`, `DeploymentStatus`)은 아래 "M3 contract additions"에서 다룬다.
+`ApplyDispatchReceipt`, `DeploymentStatus`)은 아래 "Deployment contract additions"에서 다룬다.
 
 IaC 변경이 필요한 Drift Finding은 IaC를 원하는 안전한 상태로 변경하는 Patch를 만든다.
 IaC가 이미 안전하고 Actual만 drift된 경우에는 Patch 없이 해당 IaC Snapshot/commit으로
@@ -541,7 +541,7 @@ IaC가 이미 안전하고 Actual만 drift된 경우에는 Patch 없이 해당 I
 Artifact는 공개 S3 URL을 포함하지 않는다. GitHub App은 승인 Repository에만 branch/commit/PR을
 생성하고, Terraform Apply는 이 일치 검증 뒤 GitHub Actions OIDC 경로에서만 가능하다.
 
-## M2 remediation scope boundary
+## Remediation scope boundary
 
 `packages/contracts/remediation_policy.py`는 B가 D와 A에게 주는 조치 판정 경계다 (ADR-0017).
 평가가 끝난 Finding 하나가 **자동 조치 대상인지, 예외로 덮였는지, 사람이 봐야 하는지**를
@@ -588,7 +588,7 @@ exceptions)`의 판정 순서가 정책이다. 유효한 예외 → 평가되지
 예외는 Registry에 커밋하지 않는다. 고객 데이터이므로 A가 고객 partition에 저장하고 판정 시점에
 넘긴다. 허용 범위는 Rule과 함께 커밋되고, 예외는 고객이 등록하고 만료된다 — 수명이 다르다.
 
-### 예외의 조회 시점 표시 (M3 B, ADR-0020 §6)
+### 예외의 조회 시점 표시 (ADR-0020 §6)
 
 예외는 **평가 게이트가 아니다.** 위반이면 Finding은 그대로 생성·저장되고, 억제는 조회 시점에
 예외를 join해 표시만 한다. `annotate_suppressed_findings(findings, *, customer_id, exceptions, at)`
@@ -624,16 +624,16 @@ exceptions)`의 판정 순서가 정책이다. 유효한 예외 → 평가되지
   조회 경로에서 반드시 복원되어야 하며, 복원하지 않으면 모든 Finding이 provenance 부재로 억제에서
   제외된다
 
-## M2 A/C remediation and readiness boundary
+## Remediation and readiness boundary
 
-`packages/contracts/remediation.py`는 M1 Finding을 A의 정책·Job 경계와 C Remediation Worker,
+`packages/contracts/remediation.py`는 Finding을 정책·Job 경계와 Remediation Worker,
 D의 Patch/Plan port에 안전하게 연결한다. customer workload write나 Apply 요청은 표현하지 않는다
 (ADR-0018).
 
 - `RemediationDecision`은 API, 저장소, Worker가 사용하는 **유일한 action 정본**이다.
   `RemediationStrategy`는 존재하지 않는다.
 - C의 `RemediationContext`는 authoritative `Finding`, exact `IaCSnapshot`, deduplicated evidence
-  references와 선택적 `source_assessment_id`를 보존한다. 후자는 M3 Deployment가 검증할 immutable
+  references와 선택적 `source_assessment_id`를 보존한다. 후자는 Deployment가 검증할 immutable
   before-state identity이며 Finding ID에서 추정하지 않는다. IAC/AWS_ACTUAL identity와 evidence를
   검증하지만 action은 판정하지 않는다.
 - A는 context/target/customer exception을 읽고 B의 `RemediationPolicy.decide()`를 호출한다.
@@ -714,10 +714,10 @@ locator에서 되돌린다(`assessment.actual.resource_type_for_evidence_referen
 허용하지만, 다른 writer가 다른 lifecycle이나 내용을 쓰면 계속 fail-closed한다. 따라서 같은
 키에 lifecycle을 별도로 쓰는 두 번째 writer를 만들지 않는다.
 
-## M3 contract additions
+## Deployment contract additions
 
 ADR-0020이 `Accepted`가 되면서 C-owned Contract는 `packages/contracts/`에 추가됐다. ADR-0019도
-`Accepted`가 됐으므로 아래 A/D-owned Contract를 **M3 Contract 동결에서 구현했다.** 역할마다 같은
+`Accepted`가 됐으므로 아래 Contract를 **구현했다.** 역할마다 같은
 의미의 값을 따로 만들지 않는다 — 같은 개념이 두 곳에 생기면 ADR-0018이 제거한 "판정 정본이 둘"인
 구조가 재발한다.
 
@@ -771,7 +771,7 @@ PLAN_REQUESTED → PLAN_COMPLETED → READINESS_EVALUATED → WAITING_APPROVAL
 조회 경로에 있다 — `GET /audit-events`가 값별 분기 없이 한 vocabulary만 보게 하려면 종류의 집합이
 먼저 닫혀 있어야 하고, 나중에 값을 늘리면 이미 나간 응답의 의미가 바뀐다.
 
-`AuditEvent`/`AuditEventPage`는 그 감사 이력의 read projection이다(`GET /audit-events`, M2 A).
+`AuditEvent`/`AuditEventPage`는 그 감사 이력의 read projection이다(`GET /audit-events`).
 `event_id`/`event_type`/`occurred_at`/`customer_id` 네 identity 필드는 모든 writer가 쓰는 값이고,
 writer별 payload는 타입을 나누지 않고 `details` mapping에 그대로 둔다. 일곱 writer의 payload가 서로
 다르고 앞으로도 늘어나므로, 종류별 typed schema를 두면 새 event마다 contract가 바뀌면서 호출자가
@@ -800,17 +800,17 @@ Coverage count가 immutable planned 집합에 정확히 일치해야 한다. 불
 비교 전에 fail-closed로 거부한다. 이는 두 complete Assessment의 plan/profile/rubric/score 차이에서
 반환하는 `comparable: false`와 구별되는 입력 validation이며, API는 이를 validation 오류로 변환한다.
 
-`fixtures/m1/golden_dataset_cases.json`의 18개 `INITIAL` Case와
-`fixtures/m1/golden_dataset_post_deploy_cases.json`의 18개 `POST_DEPLOY_VERIFICATION` Case는 각각
+`fixtures/golden/golden_dataset_cases.json`의 18개 `INITIAL` Case와
+`fixtures/golden/golden_dataset_post_deploy_cases.json`의 18개 `POST_DEPLOY_VERIFICATION` Case는 각각
 six S3 Rule × `IAC`/`AWS_ACTUAL`/`DRIFT`를 포함한다. Initial fixture는 IaC와 Actual이 같은 비준수
 상태이므로 두 Compliance 결과는 `FAIL`이지만 결정적 `DRIFT`는 정합을 뜻하는 `PASS`/100이다.
 Post-Deploy fixture는 승인 apply 뒤 대체로 IaC와 Actual이 정합한 `PASS` snapshot이며 원
 Assessment와 같은 assessment profile/rubric을 재사용한다. Logging Case는 IaC가 `PASS`, Actual이
 `FAIL`인 미해소 상태를 남겨 `DRIFT=FAIL` 경로도 함께 검증한다.
 
-## M4 Golden release observation boundary
+## Golden release observation boundary
 
-ADR-0022의 M4 live gate는 Post-Deploy 18 Case를 각 5회 실행한 identifier-only observation bundle을
+ADR-0022의 live release gate는 Post-Deploy 18 Case를 각 5회 실행한 identifier-only observation bundle을
 입력으로 받는다. IAC/AWS_ACTUAL 12 Case는 approved Assessment Model Profile의 실제 customer
 Bedrock 결과(60 calls)이고, DRIFT 6 Case는 같은 `(rule_id, run_number)`의 두 결과에서 Code로
 파생한 30개 결과다. DRIFT가 Bedrock 사용량을 갖거나 `derive_drift_results()`와 다르면 거부한다.
@@ -832,7 +832,7 @@ resource ID 원문, 정책 원문 또는 IaC body가 없다.
 90% 기준, score spread 10 이하, 실행 오류 0건을 모두 만족해야 전체 Gate가 통과한다. 실제 private
 bundle과 protected run 검증 없이 fixture 결과나 dry-run을 release PASS 증적으로 사용할 수 없다.
 
-### D 실행 port 시그니처 (M3 병렬 개발 전제, 구현됨)
+### Deployment 실행 port 시그니처 (구현됨)
 
 M2에서 D live adapter가 늦어져 A/C가 대기한 상황을 반복하지 않으려고 구현보다 port 시그니처를
 먼저 고정했다. 네 port는 모두 D가 소유하며 `apps/backend/deployment/ports.py`에
@@ -852,7 +852,7 @@ M2에서 D live adapter가 늦어져 A/C가 대기한 상황을 반복하지 않
 - `WorkflowRunReader`는 EventBridge payload를 신뢰하지 않고 `run_id`로 run을 재조회해
   `WorkflowRunFacts`를 만든다. 실패도 예외가 아니라 `conclusion` 값으로 표현한다 (ADR-0019 §7,
   ADR-0017·0018의 규율).
-- `ActualRereadPort`는 새 표면이 아니라 M1 read-only AWS Resource Tool 재사용이다. 검증 단계에서
+- `ActualRereadPort`는 새 표면이 아니라 read-only AWS Resource Tool 재사용이다. 검증 단계에서
   write 표면이 생기지 않는다.
 - `TerraformStateVersion`은 `(lineage, serial)` 쌍이다. `serial` 단독으로는 state 재생성을 잡지
   못하므로 apply 직전 재검증은 두 값을 함께 대조한다 (ADR-0019 §2).
@@ -905,9 +905,9 @@ class ActualRereadPort(Protocol):
     ) -> None: ...
 ```
 
-## M4 demo-run observability and cost boundary
+## Demo-run observability and cost boundary
 
-`packages/contracts/observability.py`는 M4 릴리스 게이트의 관측·비용 기록을 정의한다(ADR-0021
+`packages/contracts/observability.py`는 Golden 릴리스 게이트의 관측·비용 기록을 정의한다(ADR-0021
 §3). 데모 폐루프 1회 실행에 대해 표의 각 항목은 "값이 비어 있으면 미충족"으로 판정되므로, 이
 계약은 그 7개 항목을 immutable하게 묶고 값의 존재 여부로 게이트 통과를 결정한다.
 

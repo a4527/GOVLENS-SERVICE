@@ -55,10 +55,10 @@ from apps.backend.assessment.results import (
 )
 from apps.backend.assessment.runner import AssessmentRunner, EvaluationContractError
 from apps.backend.assessment.runtime_config import (
-    M1AssessmentResource,
-    M1AssessmentTarget,
-    M1RuntimeConfiguration,
-    M1RuntimeConfigurationError,
+    AssessmentResource,
+    AssessmentRuntimeConfiguration,
+    AssessmentRuntimeConfigurationError,
+    AssessmentTarget,
 )
 from apps.backend.assessment.verification import (
     VerificationAssessmentScope,
@@ -119,10 +119,10 @@ __all__ = [
     "load_release_golden_cases",
     "render_golden_release_markdown",
     "InMemoryModelProfileRegistry",
-    "M1AssessmentResource",
-    "M1AssessmentTarget",
-    "M1RuntimeConfiguration",
-    "M1RuntimeConfigurationError",
+    "AssessmentResource",
+    "AssessmentTarget",
+    "AssessmentRuntimeConfiguration",
+    "AssessmentRuntimeConfigurationError",
     "ImmutableEvaluationResultConflict",
     "ImmutableFindingConflict",
     "ModelProfileNotFoundError",

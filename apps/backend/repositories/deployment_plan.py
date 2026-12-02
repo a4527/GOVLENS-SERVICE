@@ -8,7 +8,7 @@ readiness 판정과 함께 기록된다. 이 reader가 그 두 값을 durable한
   파생 입력은 D가 plan과 함께 저장한 `PlanSummary`(`refreshed`/destructive/mapped resource ids)와
   C Worker가 쓴 `RemediationContext`이며, 판정은 C의 `evaluate_deployment_readiness()`가 한다.
 
-readiness를 저장하지 않는 이유는 M1 Readiness Score와 같다 — 저장된 두 번째 사본은 입력이 바뀌면
+readiness를 저장하지 않는 이유는 Assessment Readiness Score와 같다 — 저장된 두 번째 사본은 입력이 바뀌면
 조용히 낡는다. 여기서는 그 위험이 더 크다: 낡은 `READY_FOR_APPROVAL`은 C가 막았을 plan을 승인
 가능한 것으로 보여준다.
 """

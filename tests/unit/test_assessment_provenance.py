@@ -4,8 +4,8 @@ import json
 import unittest
 
 from apps.backend.assessment import Assessment
-from apps.backend.assessment.runtime import DynamoFixtureWorkRepository, DynamoM1WorkRepository
-from apps.backend.assessment.runtime_config import M1RuntimeConfiguration
+from apps.backend.assessment.runtime import DynamoFixtureWorkRepository, DynamoLiveWorkRepository
+from apps.backend.assessment.runtime_config import AssessmentRuntimeConfiguration
 from packages.contracts import (
     AssessmentPhase,
     EvaluationPerspective,
@@ -52,7 +52,7 @@ MODEL_PROFILE = ModelProfile(
     golden_dataset_version="m1-s3-v2",
 )
 
-M0_MODEL_PROFILE = ModelProfile(
+SYNTHETIC_MODEL_PROFILE = ModelProfile(
     model_profile_id="assessment-nova-lite-m0-v1",
     role=ModelProfileRole.ASSESSMENT,
     region="us-east-1",
@@ -130,12 +130,12 @@ def _stored_verification(**overrides: object) -> dict[str, object]:
     return _stored(**values)
 
 
-def _m1_repository(
+def _live_repository(
     assessment: dict[str, object], *, plan_reader: object | None = None
-) -> DynamoM1WorkRepository:
-    return DynamoM1WorkRepository(
+) -> DynamoLiveWorkRepository:
+    return DynamoLiveWorkRepository(
         StubTable(assessment),
-        M1RuntimeConfiguration.from_json(json.dumps([TARGET])),
+        AssessmentRuntimeConfiguration.from_json(json.dumps([TARGET])),
         model_profile=MODEL_PROFILE,
         plan_reader=StubPlanReader() if plan_reader is None else plan_reader,
     )
@@ -314,7 +314,7 @@ class AssessmentProvenanceTest(unittest.TestCase):
 
 class StoredAssessmentPhaseTest(unittest.TestCase):
     def test_worker_restores_the_persisted_verification_phase(self) -> None:
-        repository = _m1_repository(_stored_verification())
+        repository = _live_repository(_stored_verification())
 
         work = repository.get_resource_work(job_id="job-002", expected_revision=0)
 
@@ -323,7 +323,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
 
     def test_worker_reuses_the_source_plan_and_profile_version_pin(self) -> None:
         plan_reader = StubPlanReader()
-        repository = _m1_repository(_stored_verification(), plan_reader=plan_reader)
+        repository = _live_repository(_stored_verification(), plan_reader=plan_reader)
 
         work = repository.get_resource_work(job_id="job-002", expected_revision=0)
 
@@ -339,7 +339,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
         사실이 결과 어디에도 남지 않는다.
         """
         plan_reader = StubPlanReader()
-        repository = _m1_repository(_stored(phase="INITIAL"), plan_reader=plan_reader)
+        repository = _live_repository(_stored(phase="INITIAL"), plan_reader=plan_reader)
 
         work = repository.get_resource_works(job_id="job-002", expected_revision=0)[0]
 
@@ -352,7 +352,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
         """최신 pointer로 조용히 대체하지 않는다. 판본 없는 기존 record는 backfill 대상이다."""
         item = _stored(phase="INITIAL")
         del item["policy_profile_version"]
-        repository = _m1_repository(item)
+        repository = _live_repository(item)
 
         with self.assertRaisesRegex(ValueError, "policy_profile_version pin is missing"):
             repository.get_resource_work(job_id="job-002", expected_revision=0)
@@ -363,14 +363,14 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
             ("rubric_version", "pins a different rubric_version"),
         ):
             with self.subTest(pinned=pinned):
-                repository = _m1_repository(_stored_verification(**{pinned: "replaced"}))
+                repository = _live_repository(_stored_verification(**{pinned: "replaced"}))
                 with self.assertRaisesRegex(ValueError, message):
                     repository.get_resource_work(job_id="job-002", expected_revision=0)
 
     def test_a_verification_without_a_plan_reader_fails_closed(self) -> None:
-        repository = DynamoM1WorkRepository(
+        repository = DynamoLiveWorkRepository(
             StubTable(_stored_verification()),
-            M1RuntimeConfiguration.from_json(json.dumps([TARGET])),
+            AssessmentRuntimeConfiguration.from_json(json.dumps([TARGET])),
             model_profile=MODEL_PROFILE,
         )
 
@@ -381,7 +381,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
         repository = DynamoFixtureWorkRepository(
             StubTable(_stored_verification(model_profile_id="assessment-nova-lite-m0-v1")),
             SNAPSHOT,
-            model_profile=M0_MODEL_PROFILE,
+            model_profile=SYNTHETIC_MODEL_PROFILE,
             plan_reader=StubPlanReader(),
         )
 
@@ -392,7 +392,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
         self.assertEqual(work.planned_coordinates, SOURCE_PLAN)
 
     def test_legacy_record_without_a_phase_reads_as_initial(self) -> None:
-        repository = _m1_repository(_stored())
+        repository = _live_repository(_stored())
 
         work = repository.get_resource_works(job_id="job-002", expected_revision=0)[0]
 
@@ -402,14 +402,14 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
     def test_legacy_record_with_correlation_fails_closed(self) -> None:
         for stored in ({"source_assessment_id": "asm-001"}, {"model_profile_id": "profile"}):
             with self.subTest(stored=sorted(stored)):
-                repository = _m1_repository(_stored(**stored))
+                repository = _live_repository(_stored(**stored))
                 with self.assertRaisesRegex(ValueError, "legacy Assessment cannot contain"):
                     repository.get_resource_work(job_id="job-002", expected_revision=0)
 
     def test_explicit_null_or_unknown_phase_fails_closed(self) -> None:
         for phase in (None, "", "INITIAL_PHASE", 1):
             with self.subTest(phase=phase):
-                repository = _m1_repository(_stored(phase=phase))
+                repository = _live_repository(_stored(phase=phase))
                 with self.assertRaisesRegex(ValueError, "stored Assessment phase is invalid"):
                     repository.get_resource_work(job_id="job-002", expected_revision=0)
 
@@ -420,7 +420,7 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
             {},
         ):
             with self.subTest(correlation=sorted(correlation)):
-                repository = _m1_repository(
+                repository = _live_repository(
                     _stored(
                         phase="POST_DEPLOY_VERIFICATION", **PINS, **PROFILE_VERSION, **correlation
                     )
@@ -433,12 +433,12 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
             with self.subTest(omitted=omitted):
                 item = _stored_verification()
                 del item[omitted]
-                repository = _m1_repository(item)
+                repository = _live_repository(item)
                 with self.assertRaisesRegex(ValueError, f"{omitted} pin is missing"):
                     repository.get_resource_work(job_id="job-002", expected_revision=0)
 
     def test_stored_self_reference_fails_closed(self) -> None:
-        repository = _m1_repository(_stored_verification(source_assessment_id="asm-002"))
+        repository = _live_repository(_stored_verification(source_assessment_id="asm-002"))
 
         with self.assertRaisesRegex(ValueError, "cannot reference itself"):
             repository.get_resource_work(job_id="job-002", expected_revision=0)
@@ -449,12 +449,12 @@ class StoredAssessmentPhaseTest(unittest.TestCase):
             {"model_profile_id": "assessment-nova-lite-m1-v2"},
         ):
             with self.subTest(stored=sorted(stored)):
-                repository = _m1_repository(_stored(phase="INITIAL", **stored))
+                repository = _live_repository(_stored(phase="INITIAL", **stored))
                 with self.assertRaisesRegex(ValueError, "has verification correlation"):
                     repository.get_resource_work(job_id="job-002", expected_revision=0)
 
     def test_blank_stored_correlation_value_fails_closed(self) -> None:
-        repository = _m1_repository(_stored_verification(source_assessment_id="   "))
+        repository = _live_repository(_stored_verification(source_assessment_id="   "))
 
         with self.assertRaisesRegex(ValueError, "source_assessment_id is invalid"):
             repository.get_resource_work(job_id="job-002", expected_revision=0)

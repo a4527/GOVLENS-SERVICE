@@ -1,4 +1,4 @@
-"""M0 Job API application-boundary tests without AWS clients."""
+"""Job API application-boundary tests without AWS clients."""
 
 import unittest
 

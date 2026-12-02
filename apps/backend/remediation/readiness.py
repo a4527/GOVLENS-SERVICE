@@ -1,4 +1,4 @@
-"""M2 C deterministic deployment-readiness evaluation.
+"""Deterministic deployment-readiness evaluation.
 
 **plan이 Finding을 해소하는지도 여기서 판정한다 (2026-09-05, ADR-0024 §E).** patch를 만든 모델은
 "어떤 파일을 어떻게 바꿀지"만 정하고, 그 변경이 실제로 Rule을 만족시키는지는 apply 뒤

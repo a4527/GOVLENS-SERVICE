@@ -10,7 +10,7 @@ snapshot을 읽는 경계라면, 이 경계는 그 다음 단계인 "제안된 �
   밖이면 거부한다. 호출자는 scope를 policy나 AI 입력에 위임할 수 없다.
 - 생성되는 것은 "제안"(ProposedPullRequest)이며, 이 경계 자체는 어떤 실제 GitHub write도
   하지 않는다. 실제 Branch/Commit/PR 생성 API 호출, Terraform Plan(OIDC), Apply는 각각
-  Integrated 단계와 이후 Task(task8, M3) 범위다.
+  Integrated 단계와 이후 배포 실행 단계 범위다.
 - 같은 patch는 항상 같은 제안(branch 이름·PR 좌표)을 만든다. 결정성으로 재실행이 중복
   branch/PR을 만들지 않도록 한다.
 """

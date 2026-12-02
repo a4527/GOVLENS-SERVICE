@@ -1,4 +1,4 @@
-"""M2 A approval API and M3 A deployment creation over stored inputs."""
+"""Deployment approval API and deployment creation over stored inputs."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace

@@ -1,4 +1,4 @@
-"""A producer: M4 Golden customer-runtime observation bundle (ADR-0022 §1–§4).
+"""Golden release customer-runtime observation bundle (ADR-0022 §1–§4).
 
 `release_quality.py`(C consumer)는 `m4-golden-observations-v1` bundle을 검증해 sanitized report를 만들지만,
 그 bundle을 **만드는** 쪽은 지금까지 코드에 없었다. 이 모듈이 그 producer다.

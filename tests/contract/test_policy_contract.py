@@ -22,13 +22,13 @@ from packages.contracts import (
     SourceReference,
 )
 
-FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "policy_profile.json"
-GOLDEN_CASE_PATH = Path(__file__).parents[2] / "fixtures" / "m0" / "golden_dataset_case.json"
+FIXTURE_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "policy_profile.json"
+GOLDEN_CASE_PATH = Path(__file__).parents[2] / "fixtures" / "synthetic" / "golden_dataset_case.json"
 CONTROLS_PATH = Path(__file__).parents[2] / "fixtures" / "rules" / "controls.json"
 
 
 class PolicyContractTest(unittest.TestCase):
-    def test_policy_fixture_serializes_the_m0_boundary(self) -> None:
+    def test_policy_fixture_serializes_the_synthetic_boundary(self) -> None:
         fixture = json.loads(FIXTURE_PATH.read_text())
         source = PolicySource(
             source_id=fixture["policy_source"]["source_id"],

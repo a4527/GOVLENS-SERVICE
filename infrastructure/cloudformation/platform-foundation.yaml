@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: M0 customer-scoped metadata, artifact, audit, and asynchronous workflow foundation.
+Description: Platform customer-scoped metadata, artifact, audit, and asynchronous workflow foundation.
 
 Metadata:
   AWSToolsMetrics:
@@ -45,12 +45,12 @@ Parameters:
     Type: String
     Default: "{}"
     NoEcho: true
-    ConstraintDescription: Customer-scoped approved repository/profile selector map for M0.
+    ConstraintDescription: Customer-scoped approved repository/profile selector map.
   AssessmentRuntimeJson:
     Type: String
     Default: ""
     NoEcho: true
-    ConstraintDescription: Optional protected M1 customer/repository target configuration; empty preserves fixture mode.
+    ConstraintDescription: Optional protected live customer/repository target configuration; empty preserves fixture mode.
   AssessmentSecretArns:
     Type: String
     Default: ""
@@ -125,7 +125,7 @@ Rules:
                 - Fn::Not: [!Equals [!Ref AssessmentSecretArns, ""]]
                 - Fn::Not: [!Equals [!Ref AssessmentReadRoleArns, ""]]
         AssertDescription: >-
-          M1 runtime JSON, secret ARNs, and read-role ARNs must be either all empty
+          Live runtime JSON, secret ARNs, and read-role ARNs must be either all empty
           for fixture mode or all non-empty for live mode.
   DeploymentCommitResolutionAllOrNone:
     Assertions:
@@ -146,7 +146,7 @@ Rules:
     Assertions:
       - Assert: !Equals [!Ref "AWS::Region", us-east-1]
         AssertDescription: >-
-          Live M1 deployment Region must match the approved Assessment Model Profile Region.
+          Live deployment Region must match the approved Assessment Model Profile Region.
   FrontendDeploymentInputsAllOrNone:
     Assertions:
       - Assert:
@@ -1684,7 +1684,7 @@ Resources:
       AuthorizationType: JWT
       AuthorizerId: !Ref HttpApiAuthorizer
       Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]
-  # M3 deployment routes. API Gateway is an explicit allow-list; handler routes
+  # Deployment routes. API Gateway is an explicit allow-list; handler routes
   # alone are not reachable from the customer-facing HTTP API.
   PostRemediationDeploymentsRoute:
     Type: AWS::ApiGatewayV2::Route
@@ -1736,7 +1736,7 @@ Resources:
       AuthorizationType: JWT
       AuthorizerId: !Ref HttpApiAuthorizer
       Target: !Join ["/", [integrations, !Ref HttpApiIntegration]]
-  # M4 A 관측·비용 조회(Admin 전용, ADR-0021 §3). live metric source가 주입되지 않은
+  # 관측·비용 조회(Admin 전용, ADR-0021 §3). live metric source가 주입되지 않은
   # 배포에서는 handler가 404로 답하며, 그것이 "주입할 source가 없다"의 표현이다.
   GetDeploymentObservabilityRoute:
     Type: AWS::ApiGatewayV2::Route

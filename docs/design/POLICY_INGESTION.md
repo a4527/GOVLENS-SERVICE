@@ -1,6 +1,6 @@
 # Customer Policy Ingestion
 
-> Status: Implemented for the current M1 boundary — 형식 allow-list, 정규화 Schema와 5개 Parser,
+> Status: Implemented for the current boundary — 형식 allow-list, 정규화 Schema와 5개 Parser,
 > customer-scoped upload/finalize/status 저장, public Lambda route, 비동기 후보 추출 Worker,
 > approval/profile DynamoDB 경로와 Assessment profile pin이 배선돼 있다. 관리자 콘솔은 완결된
 > 후보 결과를 끝 페이지까지 읽고 `CandidateReviewEntry`의 Rule·평가·근거 형식을 표시한다.
@@ -227,8 +227,8 @@ C의 Bedrock adapter는 모든 입력 locator의 분류가 완전한지 확인�
 
 A는 이 handoff를 customer/source/version 단위로 영속화하고 `load_review()`에서 문서와 후보를,
 `load_publication()`에서 후보·approval·PolicySource를 복원한다. 후보 생성/품질은 C가, DynamoDB
-key·조건부 write·tenant-scoped read는 A가 소유한다. 이 handoff는 M1 policy ingestion 의존성이고
-M3 plan/apply 시작 조건은 아니다.
+key·조건부 write·tenant-scoped read는 A가 소유한다. 이 handoff는 policy ingestion 의존성이고
+plan/apply 시작 조건은 아니다.
 
 ## Ownership
 
