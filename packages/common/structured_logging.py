@@ -7,7 +7,7 @@ CloudWatch Logs Insights가 `request_id`·`job_id`·`assessment_id`·`rule_id`�
 formatter는 두 가지를 지킨다.
 
 1. `logging`의 `extra=`로 넘긴 임의 필드를 **출력하지 않는다.** 출력되는 필드는 고정 목록
-   (`ts`, `level`, `logger`, `message`, 상관 키 네 개, 예외 종류·스택)뿐이다.
+   (`ts`, `level`, `logger`, `message`, 상관 키 네 개, X-Ray `trace_id`, 예외 종류·스택)뿐이다.
 2. `message`는 `MAX_MESSAGE_CHARS`에서 자른다. 호출부가 실수로 문서 본문을 메시지에 넣어도 한 줄이
    본문 전체가 되지 않는다.
 
@@ -25,6 +25,8 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
+
+from packages.common.tracing import current_trace_id, install_tracing
 
 #: 로그 한 줄에 실을 수 있는 상관 키. 이 밖의 키는 `ValueError`다.
 CONTEXT_KEYS: tuple[str, ...] = ("request_id", "job_id", "assessment_id", "rule_id")
@@ -87,6 +89,9 @@ class JsonLogFormatter(logging.Formatter):
             "message": _truncate(record.getMessage(), MAX_MESSAGE_CHARS),
         }
         payload.update(_context.get())
+        trace_id = current_trace_id()
+        if trace_id:
+            payload["trace_id"] = trace_id
         if record.exc_info and record.exc_info[0] is not None:
             payload["error_type"] = record.exc_info[0].__name__
             frames = " <- ".join(
@@ -116,6 +121,8 @@ def configure_logging() -> None:
     root.setLevel(_level_from_env())
     for name in _QUIET_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
+    # 모든 Lambda 진입점이 부르는 한 곳이라 X-Ray 하위 구간도 여기서 켠다(O-04).
+    install_tracing()
 
 
 def _level_from_env() -> int:

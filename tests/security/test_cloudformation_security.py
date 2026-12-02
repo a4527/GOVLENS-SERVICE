@@ -393,6 +393,31 @@ class CloudFormationSecurityTest(unittest.TestCase):
         log_groups = [r for r in self.resources.values() if r["Type"] == "AWS::Logs::LogGroup"]
         self.assertEqual(len(log_groups), len(functions))
 
+    def test_every_lambda_is_traced_and_its_role_can_write_traces(self) -> None:
+        """Active tracing을 켠 함수의 Role에 X-Ray 기록 권한이 없으면 Lambda가 생성을 거부한다 (O-04)."""
+        functions = {
+            name: _properties(resource)
+            for name, resource in self.resources.items()
+            if resource["Type"] == "AWS::Lambda::Function"
+        }
+        self.assertGreaterEqual(len(functions), 8)
+        for name, properties in functions.items():
+            with self.subTest(function=name):
+                self.assertEqual(properties["TracingConfig"], {"Mode": "Active"})
+                role_name = str(properties["Role"]).removesuffix(".Arn")
+                statements = [
+                    statement
+                    for policy in _properties(self.resources[role_name])["Policies"]
+                    if isinstance(policy, dict) and "PolicyDocument" in policy
+                    for statement in policy["PolicyDocument"]["Statement"]
+                ]
+                xray = [s for s in statements if "xray:PutTraceSegments" in s["Action"]]
+                self.assertEqual(len(xray), 1)
+                self.assertEqual(
+                    sorted(xray[0]["Action"]),
+                    ["xray:PutTelemetryRecords", "xray:PutTraceSegments"],
+                )
+
     def test_core_operational_alarms_cover_every_queue_and_worker(self) -> None:
         """DLQ·대기 시간·Worker 오류·throttle이 한 곳도 빠지지 않고 같은 토픽으로 알린다 (O-02)."""
         alarms = {
