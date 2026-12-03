@@ -46,7 +46,7 @@ AWS 계정과 GitHub 계정 외에 아래가 필요하다. 하나라도 없으�
 | Bedrock 모델 사용 | 플랫폼 계정 `us-east-1`에서 Amazon Nova Lite, Anthropic Claude Sonnet 4.5 사용 가능 | Anthropic 모델은 계정별 최초 사용 신청이 필요할 수 있다. |
 | GitHub 조직과 플랜 | 두 저장소를 private으로 두고 Environment required reviewers를 쓸 수 있는 플랜(Team 이상) | 무료 플랜은 public 저장소에서만 required reviewers를 지원한다. public은 고객 식별자·자격·정책·state가 전혀 없는 일회성 테스트에만 허용한다. |
 | 플랫폼 저장소 | Govlens 코드(GOVLENS-SERVICE)를 고객 GitHub에 복제한 저장소 | 플랫폼 배포 workflow가 여기서 돈다. bootstrap의 OIDC trust가 이 저장소 subject에 묶인다. |
-| workload 저장소 | 비어 있는 private Terraform 저장소와 기본 브랜치 이름 | 고객사가 관리 권한과 브랜치 보호를 가진다. |
+| workload 저장소 | 비어 있는 private Terraform 저장소와 기본 브랜치 이름. 이미 운영 중인 계정·저장소를 연결하면 [§6.8](#68-이미-운영-중인-계정저장소를-연결할-때)을 함께 본다 | 고객사가 관리 권한과 브랜치 보호를 가진다. |
 | 리뷰어 | 플랫폼 배포 승인자, Terraform·보안 리뷰어 | apply는 workflow를 실행한 사람이 아닌 리뷰어 한 명 이상이 승인한다. GitHub 사용자가 최소 두 명 필요하다. |
 | workload 권한 정책 | Plan·Apply Role에 붙일 관리형 정책을 workload 소유자가 직접 작성([§6.3](#63-workload-권한-정책)) | Plan은 `Describe*`/`Get*`/`List*`만. Apply는 관리하는 서비스만. `AdministratorAccess`·와일드카드 쓰기 금지. |
 | 보호된 전달 경로 | 계정 ID·ARN을 주고받을 승인된 경로 | 저장소 이슈·PR 본문·채팅 기록이 아니다. |
@@ -254,6 +254,8 @@ aws cloudformation deploy --stack-name <project>-<environment>-workload-policy \
 
 출력: `PlanPolicyArn`, `ApplyPolicyArn`.
 
+참고본의 완료 이벤트 권한은 같은 계정의 `event-bus/default`로 고정돼 있다(sandbox는 A = B). 플랫폼 계정과 workload 계정이 다르면 그 Resource를 플랫폼 계정 bus ARN으로 바꿔 써야 한다([§6.5](#65-workload-저장소-environment와-초기화)).
+
 ### 6.4 onboarding 스택
 
 [`workload-onboarding.yaml`](../infrastructure/cloudformation/workload-onboarding.yaml)은 state backend, Plan·Apply OIDC Role, read Role을 만든다. read Role trust는 플랫폼 Worker Role ARN 하나만 믿으며 스택이 Secret을 만들지 않는다.
@@ -346,6 +348,22 @@ gh variable set TF_APPLY_ROLE_ARN --repo <owner>/<repository> --env workload-app
 | `CustomerReadRoleArn` | workload 소유자(§6.4 출력) | `aws_read_role_arn` |
 | 평가할 리소스 | workload 소유자 | `s3_bucket_id` 또는 `resources` |
 | GitHub App 자격 Secret ARN | 플랫폼 관리자 | `github_token_secret_id` |
+
+### 6.8 이미 운영 중인 계정·저장소를 연결할 때
+
+§6.1–6.7은 비어 있는 새 저장소를 기준으로 쓴다. 고객사가 이미 리소스와 Terraform을 가진 계정을 연결하면 아래를 먼저 확인한다. 플랫폼 계정 A는 새로 만들고, 기존 계정은 B로 연결하는 경우다.
+
+| 확인할 것 | 왜 | 고객사가 할 일 |
+| --- | --- | --- |
+| Terraform state 위치 | onboarding은 state 버킷과 lock 테이블을 **새로** 만들고 Plan·Apply Role은 그 둘만 쓸 수 있다. 기존 state가 다른 곳에 있으면 plan이 기존 리소스를 모르고 새로 만들려 한다. | 쓰기를 멈춘 시점에 관리자 자격 증명으로 `terraform init -migrate-state -backend-config=backend.hcl`을 실행해 새 버킷으로 옮긴다. 옮긴 뒤 `terraform plan`이 "변경 없음"인지 확인한다. 기존 state 파일은 지우지 않고 보관한다. |
+| Terraform 밖에서 만든 리소스 | 조치는 Terraform 코드를 고치는 PR이다. 코드에 없는 리소스는 고칠 곳이 없다. | 평가·조치할 리소스를 `terraform import`(또는 `import` 블록)로 먼저 코드에 넣는다. |
+| 모듈 안의 리소스 | 대상 설정의 `terraform_address`는 root module 주소(`aws_<type>.<name>`)만 받는다. | 대상으로 쓸 리소스는 root module에 둔다. 모듈 안 리소스는 아직 연결할 수 없다. |
+| 지원하지 않는 리소스 유형 | Govlens가 읽을 줄 아는 유형은 S3 버킷, EC2 인스턴스, RDS DB 인스턴스, ALB 넷뿐이다(계정 보안 설정은 자동). 다른 유형을 대상 설정에 넣으면 배포 전에 거부된다. | 지원 유형만 대상으로 넣는다. 나머지는 평가되지 않는다. 유형을 늘리는 것은 고객 설정이 아니라 Govlens 버전 업데이트다(읽기 adapter, onboarding read Role 권한, Rule). 업데이트 뒤 onboarding 스택만 새 템플릿으로 갱신한다. |
+| Plan·Apply 권한 | 범용 템플릿은 workload가 무엇을 관리하는지 모른다(§6.3). | 기존 CI가 쓰던 권한을 바탕으로 이 저장소가 관리하는 서비스만 담은 관리형 정책을 만들어 ARN을 넘긴다. 리소스 종류가 바뀌면 이 정책만 고객사가 고친다. |
+| 기존 CI | 같은 state에 두 경로가 쓰면 plan hash·`lineage`/`serial` 검증이 깨진다. | 기존 apply 경로를 끄고 §6.5의 plan·apply workflow 하나로 바꾼다. |
+| 완료 이벤트 | 계정이 다르면 Apply Role이 플랫폼 계정 bus에 써야 한다. | Apply 정책의 bus를 플랫폼 계정 bus로 두고, 플랫폼 관리자가 bus 리소스 정책에 이 Apply Role 하나를 허용한다(§6.5). |
+
+첫 평가는 운영 계정이 아니라 같은 구성의 sandbox 계정에서 먼저 돌린다(머리말).
 
 ## 7. foundation 재배포 (`live`)
 
