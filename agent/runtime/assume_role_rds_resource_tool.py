@@ -52,6 +52,7 @@ _DB_INSTANCE_FIELDS = (
 #: Aurora의 가용성은 클러스터가 맡고, 인스턴스의 `MultiAZ`는 항상 false다. 그 값을 실으면
 #: 다중 AZ 클러스터가 FAIL로 판정된다 — 투영하지 않아 근거 부족으로 남긴다(2026-12-01 결정).
 _AURORA_ENGINE_PREFIX = "aurora"
+_LOG_EXPORTS_FIELD = "EnabledCloudwatchLogsExports"
 _SUBNET_GROUP_FIELDS = ("DBSubnetGroupName", "VpcId", "SubnetGroupStatus")
 _VPC_SECURITY_GROUP_FIELDS = ("VpcSecurityGroupId", "Status")
 _SECURITY_GROUP_FIELDS = ("GroupId", "GroupName", "VpcId", "IpPermissions")
@@ -188,6 +189,11 @@ def _attributes(
     engine = instance.get("Engine")
     if isinstance(engine, str) and engine.startswith(_AURORA_ENGINE_PREFIX):
         db_instance.pop("MultiAZ", None)
+    elif _LOG_EXPORTS_FIELD not in db_instance:
+        # DescribeDBInstances omits the field when no log is exported; record that as an
+        # empty list so the log-export Rules see "none" instead of missing evidence
+        # (2026-12-03 live). Aurora exports logs per cluster, so its instance stays absent.
+        db_instance[_LOG_EXPORTS_FIELD] = []
     return {
         "db_instance": db_instance,
         "db_subnet_group": projected(instance.get("DBSubnetGroup"), _SUBNET_GROUP_FIELDS),

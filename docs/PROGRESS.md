@@ -1,6 +1,6 @@
 # Govlens 진행 현황
 
-마지막 갱신: 2026-12-02 · V-06 점수 경계 라이브 측정 완료, D-04 완료
+마지막 갱신: 2026-12-03 · EC2·RDS·ALB workload 라이브 평가, V-21 구현, F-13 등록
 
 현재 단계: MVP 폐루프(평가 → Finding → 조치 PR → plan → 사람 승인 → apply → 재평가)는 fixture·단위·통합 테스트로 검증했다. 2026-11-30 sandbox에서 조치 apply와 배포 후 검증 Assessment까지 실행했다. 완료 신호 자동화와 배포의 전후 비교 완료를 라이브에서 확인하는 작업이 남았다.
 
@@ -23,6 +23,7 @@
 | 체크리스트 원문 후보 추출 (V-09) | DONE | 운영 경로로 원문 전체에서 후보 139개를 뽑았고 seed Rule 16개 중 14개와 일치했다. 기록 digest를 현재 원문 기준으로 고쳤고, seed 16개는 유지하면서 새 후보 Control 3개(CloudTrail·IAM 비밀번호 정책·루트 액세스 키)를 Rule로 추가했다. [worklog](worklogs/2026-12-02.md#v-09-사내-체크리스트-원문-후보-추출) |
 | 리소스 없음 평가 (V-15) | DONE | 승인된 리소스가 AWS에 없어도 평가가 실패하지 않고 AWS_ACTUAL은 미판정, DRIFT는 불일치로 남긴다([DEC-0038](DECISIONS.md#dec-0038)). sandbox 라이브 확인 |
 | 실패한 작업의 상태 (V-17, V-19) | IN PROGRESS | 세 번 시도해도 실패하거나 시도 중 Lambda가 멈춘 작업을 Worker가 `FAILED`로 끝맺는다(코드·템플릿·테스트 완료, [DEC-0039](DECISIONS.md#dec-0039)). 성공한 평가·조치 Job과 배포 후 검증까지 끝난 배포 Job은 `COMPLETED`가 된다(V-19, 코드·테스트 완료). 둘 다 재배포 뒤 sandbox 확인이 남았다 |
+| EC2·RDS·ALB 라이브 평가 (V-21, F-13) | IN PROGRESS | 2026-12-03 고객 workload 4종을 띄우고 평가 대상을 넓혀 결과 26개를 확인했다. RDS 로그 내보내기 근거 부족은 V-21로 고쳤고 재배포 뒤 확인이 남았다. 보안 그룹 Rule 3개는 평가 대상 밖이라 F-13. [worklog](worklogs/2026-12-03.md) |
 
 사용자 지정 순서의 D-06 → F-08 → F-09 → F-10은 2026-12-01에 코드·문서로 마쳤다.
 

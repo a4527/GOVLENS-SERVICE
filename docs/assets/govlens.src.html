@@ -464,6 +464,15 @@ td .pill{margin-right:4px}
 <li><b>공통 태그</b> <code>Owner</code>·<code>Project</code>·<code>Layer</code>: 스택과 Terraform <code>default_tags</code>, Tagging API로 계층별 조회 확인.</li>
 <li><b>검사</b>: cfn-lint, 템플릿 보안 테스트(알람 연결·권한 범위·큐 설정 고정), Terraform fmt·validate, 저장된 plan hash 재검증.</li>
 </ul>
+<div class="subsec" id="state-integrity"><h3>Terraform 원격 상태의 잠금과 무결성</h3>
+<p>고객 온보딩 스택은 버전 관리가 켜진 S3 상태 버킷과 DynamoDB <code>tflock</code> 테이블을 구성한다. Terraform 1.9.5는 상태 JSON을 S3에 저장하고, 같은 상태 키에 대한 동시 실행과 체크섬 불일치를 DynamoDB의 두 항목으로 처리한다. <a href="https://github.com/a4527/GOVLENS-SERVICE/blob/main/infrastructure/cloudformation/workload-onboarding.yaml#L61-L120">온보딩 템플릿</a></p>
+<div class="tw"><table>
+<tr><th>DynamoDB의 <code>LockID</code></th><th>저장 값</th><th>동작</th></tr>
+<tr><td><code>&lt;버킷&gt;/&lt;상태 키&gt;</code></td><td><code>Info</code></td><td>잠금 행이 없을 때만 조건부 쓰기로 생성한다. 같은 상태를 쓰는 다른 실행은 잠금을 획득할 수 없다. 잠금 해제 시 이 행이 삭제된다.</td></tr>
+<tr><td><code>&lt;버킷&gt;/&lt;상태 키&gt;-md5</code></td><td><code>Digest</code></td><td>S3 업로드 후 파일 원본 바이트의 MD5를 저장한다. 잠금이 풀린 뒤에도 다음 상태 읽기의 비교 기준으로 남는다.</td></tr>
+</table></div>
+<p>상태를 읽을 때 Terraform은 S3 파일의 MD5를 다시 계산하고, DynamoDB에서 강한 일관성으로 읽은 <code>Digest</code>와 비교한다. 유효한 두 값이 다르면 약 2초 간격으로 재조회하며, 약 10초 동안 불일치가 계속되면 상태 읽기를 실패시킨다. <code>Digest</code> 조회나 검증 자체가 실패하면 1.9.5는 경고를 남기고 체크섬 비교를 건너뛴다. <a href="https://github.com/hashicorp/terraform/blob/v1.9.5/internal/backend/remote-state/s3/client.go#L49-L111">Terraform 읽기 구현</a> · <a href="https://github.com/hashicorp/terraform/blob/v1.9.5/internal/backend/remote-state/s3/client.go#L254-L412">잠금과 Digest 구현</a></p>
+</div>
 <div class="subsec"><h3>매일 지우고 다시 만드는 workload (teardown·복원) <span class="pill live">실제 환경 확인</span></h3>
 <p>개인 계정이라 평가 대상 리소스는 시연할 때만 띄운다. 지우는 것은 평가 대상뿐이고, 서비스와 Terraform의 기록은 남긴다. 그래서 다음 날 같은 코드로 같은 상태(의도된 위반 포함)를 그대로 재현한다.</p>
 <div class="flow"><svg viewBox="0 0 1100 250" role="img" aria-label="유지 계층과 매일 지우는 계층">
@@ -575,6 +584,7 @@ td .pill{margin-right:4px}
 <tr><td>저장된 plan만</td><td>plan job이 binary plan을 artifact로 저장, apply는 <code>plan_run_id</code>의 artifact만 내려받아 <code>terraform apply tfplan</code></td><td>apply 시점에 다시 계획하며 내용이 바뀌는 것</td></tr>
 <tr><td>canonical plan_hash</td><td><code>terraform show -json</code>을 변경 필드만 남긴 정렬된 바이트로 투영해 SHA-256. 플랫폼과 고객이 같은 규칙(contract 테스트로 고정)</td><td>사람이 본 plan과 다른 plan 적용</td></tr>
 <tr><td>state lineage·serial</td><td>plan 시점의 lineage·serial을 저장하고 apply 직전에 다시 비교</td><td>그 사이 다른 apply나 state 재생성</td></tr>
+<tr><td><a href="#state-integrity">원격 state 체크섬</a></td><td>S3에서 읽은 상태 파일의 MD5를 <code>tflock</code>의 <code>Digest</code>와 비교</td><td>상태 파일의 바이트가 백엔드에 기록된 값과 다른 경우 탐지</td></tr>
 <tr><td>run 이름 = 증거</td><td><code>terraform-apply deployment=… plan_hash=…</code>, 플랫폼이 GitHub run을 재조회해 승인 사실과 대조</td><td>Event만 믿고 다른 run을 완료로 처리</td></tr>
 <tr><td>최소 권한 Role</td><td>Plan Role은 읽기, Apply Role은 지정 리소스와 지정 bus·source·detail type의 <code>PutEvents</code>만</td><td>파이프라인 탈취 시 피해 범위</td></tr>
 <tr><td>파괴적 변경</td><td>plan에 삭제·교체가 있으면 수동 검토로 멈춤</td><td>AI 조치가 리소스를 지우는 것</td></tr>
@@ -730,6 +740,14 @@ td .pill{margin-right:4px}
 <li><span><b>일상</b>: workload 기준선 복원 → 시연 → 저장된 삭제 plan으로 teardown</span></li>
 <li><span><b>장애</b>: 알람 → <code>job_id</code>로 로그 → X-Ray → 재요청(정책 추출은 같은 실행 재개)</span></li>
 </ol>
+<div class="subsec" id="state-recovery"><h3>원격 상태 체크섬 불일치 대응</h3>
+<ol class="steps">
+<li><span>진행 중인 Plan·Apply를 확인하고 새 실행을 보류한다. 오류의 버킷·키를 백엔드 설정과 대조한 뒤 S3의 Version ID와 DynamoDB의 기존 <code>Digest</code>를 기록한다.</span></li>
+<li><span>실행 이력과 실제 리소스를 대조해 사용할 상태 버전을 확인한다. 현재 S3 상태가 맞고 <code>Digest</code>만 뒤처졌다면 원본 바이트의 MD5를 계산해 <code>-md5</code> 행의 <code>Digest</code>를 갱신한다. 현재 객체가 잘못됐다면 검증된 이전 S3 버전을 같은 키의 새 현재 버전으로 복원하고 체크섬을 다시 대조한다.</span></li>
+<li><span>새 <code>terraform plan</code>을 생성해 상태를 읽을 수 있는지, 예상 밖의 생성·삭제·교체가 있는지 확인한 뒤 Apply를 재개한다.</span></li>
+</ol>
+<p><a href="https://github.com/hashicorp/terraform/blob/v1.9.5/internal/backend/remote-state/s3/client.go#L494-L522">Terraform 오류 처리</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html">S3 이전 버전 복원</a></p>
+</div>
 <p>문서 체계: PRD(약속) · DESIGN(구현) · DECISIONS/ADR(이유) · TASKS(남은 일) · PROGRESS(현재) · RUNBOOK(절차, 유일) · TROUBLESHOOTING · CHANGELOG · 날짜별 worklog. 같은 내용을 두 곳에 쓰지 않는 문서 책임 표를 둔다.</p>
 </section>
 

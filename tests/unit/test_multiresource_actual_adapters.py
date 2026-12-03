@@ -248,30 +248,31 @@ class Ec2AdapterTest(unittest.TestCase):
 
 
 class Rds:
-    def __init__(self, *, missing=False):
+    def __init__(self, *, missing=False, overrides=None, absent=()):
         self.missing = missing
+        self.overrides = overrides or {}
+        self.absent = absent
 
     def describe_db_instances(self, **kwargs):
         if self.missing:
             raise NotFound("DBInstanceNotFound")
-        return {
-            "DBInstances": [
-                {
-                    "DBInstanceIdentifier": DB_IDENTIFIER,
-                    "Engine": "postgres",
-                    "PubliclyAccessible": True,
-                    "StorageEncrypted": False,
-                    "IAMDatabaseAuthenticationEnabled": False,
-                    "EnabledCloudwatchLogsExports": ["postgresql"],
-                    "MasterUsername": "admin",
-                    "Endpoint": {"Address": "demo.example.com", "Port": 5432},
-                    "DBSubnetGroup": {"DBSubnetGroupName": "demo-subnets", "VpcId": "vpc-1"},
-                    "VpcSecurityGroups": [
-                        {"VpcSecurityGroupId": "sg-1", "Status": "active"},
-                    ],
-                }
-            ]
-        }
+        instance = {
+            "DBInstanceIdentifier": DB_IDENTIFIER,
+            "Engine": "postgres",
+            "PubliclyAccessible": True,
+            "StorageEncrypted": False,
+            "IAMDatabaseAuthenticationEnabled": False,
+            "EnabledCloudwatchLogsExports": ["postgresql"],
+            "MasterUsername": "admin",
+            "Endpoint": {"Address": "demo.example.com", "Port": 5432},
+            "DBSubnetGroup": {"DBSubnetGroupName": "demo-subnets", "VpcId": "vpc-1"},
+            "VpcSecurityGroups": [
+                {"VpcSecurityGroupId": "sg-1", "Status": "active"},
+            ],
+        } | self.overrides
+        for field in self.absent:
+            instance.pop(field)
+        return {"DBInstances": [instance]}
 
 
 class RdsAdapterTest(unittest.TestCase):
@@ -300,6 +301,25 @@ class RdsAdapterTest(unittest.TestCase):
             view.attributes["vpc_security_groups"][0]["IpPermissions"][0]["IpRanges"][0]["CidrIp"],
             "0.0.0.0/0",
         )
+
+    def test_states_absent_log_exports_as_an_empty_list(self):
+        # DescribeDBInstances omits the field when no log is exported (2026-12-03 live).
+        view = self._tool(Rds(absent=("EnabledCloudwatchLogsExports",))).read_resource(
+            query(RDS_INSTANCE_RESOURCE_TYPE, AwsResourceOperation.READ_RESOURCE, DB_IDENTIFIER)
+        )
+
+        self.assertEqual(view.attributes["db_instance"]["EnabledCloudwatchLogsExports"], ())
+
+    def test_leaves_aurora_log_exports_absent_because_the_cluster_owns_them(self):
+        client = Rds(
+            overrides={"Engine": "aurora-postgresql"},
+            absent=("EnabledCloudwatchLogsExports",),
+        )
+        view = self._tool(client).read_resource(
+            query(RDS_INSTANCE_RESOURCE_TYPE, AwsResourceOperation.READ_RESOURCE, DB_IDENTIFIER)
+        )
+
+        self.assertNotIn("EnabledCloudwatchLogsExports", view.attributes["db_instance"])
 
     def test_does_not_project_connection_credentials(self):
         view = self._tool(Rds()).read_resource(
