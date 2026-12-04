@@ -1,0 +1,496 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2358" viewBox="0 0 1600 2358" font-family="Malgun Gothic, Noto Sans CJK KR, Apple SD Gothic Neo, Inter, sans-serif">
+<defs>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#BE185D"/></marker>
+<marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#EA580C"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#DC2626"/></marker>
+<marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0891B2"/></marker>
+</defs>
+<rect width="1600" height="2358" fill="#FFFFFF"/>
+<rect x="16" y="116" width="1568" height="574" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="154" r="20" fill="#111827"/>
+<text x="54" y="161" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="30" y="202" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">만들어지는</text>
+<text x="30" y="223" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">과정</text>
+<text x="30" y="248" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">배포할 때</text>
+<text x="30" y="265" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">한 번</text>
+<rect x="16" y="704" width="1568" height="248" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="742" r="20" fill="#111827"/>
+<text x="54" y="749" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="30" y="790" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">연결</text>
+<text x="30" y="811" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">(요청 경로)</text>
+<text x="30" y="836" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">요청마다</text>
+<text x="30" y="853" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Lambda 앞</text>
+<rect x="16" y="966" width="1568" height="396" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="1004" r="20" fill="#111827"/>
+<text x="54" y="1011" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="30" y="1052" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">사용</text>
+<text x="30" y="1073" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">(Lambda 안)</text>
+<text x="30" y="1098" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">요청마다</text>
+<rect x="16" y="1376" width="1568" height="758" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="1414" r="20" fill="#111827"/>
+<text x="54" y="1421" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="30" y="1462" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">로그</text>
+<text x="30" y="1487" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">언제·누가</text>
+<text x="30" y="1504" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">무엇을·어떻게</text>
+<rect x="16" y="2148" width="1568" height="186" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="2186" r="20" fill="#111827"/>
+<text x="54" y="2193" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="30" y="2234" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">이어지는 것</text>
+<text x="30" y="2255" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">없는 것</text>
+<text x="30" y="2280" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">관측 전체</text>
+<text x="28" y="44" font-size="25" font-weight="800" fill="#1F2937" text-anchor="start">API Runtime 한 장 정리: 만들기 → 연결 → 사용 → 로그</text>
+<text x="28" y="70" font-size="13" font-weight="400" fill="#4B5563" text-anchor="start">Lambda &#x27;govlens-&lt;환경&gt;-api&#x27; 하나가 화면의 API 33개를 모두 처리한다.  근거: platform-foundation.yaml · apps/backend/api/runtime.py · handler.py · packages/common/structured_logging.py · tracing.py · metrics.py</text>
+<rect x="28" y="84" width="16" height="16" rx="4" fill="#F1F5F9" stroke="#334155" stroke-width="1.6"/>
+<text x="51" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">배포</text>
+<rect x="140" y="84" width="16" height="16" rx="4" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.6"/>
+<text x="163" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">코드 ZIP</text>
+<rect x="252" y="84" width="16" height="16" rx="4" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<text x="275" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">요청 경로</text>
+<rect x="364" y="84" width="16" height="16" rx="4" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<text x="387" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">Lambda 안</text>
+<rect x="476" y="84" width="16" height="16" rx="4" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="499" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">AWS 호출</text>
+<rect x="588" y="84" width="16" height="16" rx="4" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<text x="611" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">로그</text>
+<rect x="700" y="84" width="16" height="16" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="723" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">X-Ray·지표</text>
+<rect x="812" y="84" width="16" height="16" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+<text x="835" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">막힘</text>
+<rect x="924" y="84" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="947" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">없음·꺼짐</text>
+<rect x="422" y="130" width="689" height="122" rx="11" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="432" y="149" font-size="12" font-weight="700" fill="#BE185D" text-anchor="start">artifact 단계 = Lambda 코드 ZIP 하나만 만든다 (템플릿·Role·Cognito 등은 안 들어감)</text>
+<rect x="1124" y="130" width="455" height="122" rx="11" fill="#F1F5F9" stroke="#334155" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="1134" y="149" font-size="12" font-weight="700" fill="#334155" text-anchor="start">deploy 단계 = foundation 템플릿으로 리소스 반영</text>
+<rect x="196" y="162" width="206" height="82" rx="9" fill="#F1F5F9" stroke="#334155" stroke-width="1.6"/>
+<circle cx="218" cy="182" r="11" fill="#334155"/>
+<text x="218" y="186.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="236" y="187" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">main에 머지</text>
+<text x="210" y="208" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">deploy-on-main이</text>
+<text x="210" y="226" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">배포 워크플로를 부른다</text>
+<rect x="430" y="162" width="206" height="82" rx="9" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.6"/>
+<circle cx="452" cy="182" r="11" fill="#BE185D"/>
+<text x="452" y="186.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="470" y="187" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">1차 승인</text>
+<text x="444" y="208" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">platform-artifact 환경</text>
+<text x="444" y="226" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">코드를 만들어도 되는지</text>
+<rect x="664" y="162" width="206" height="82" rx="9" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.6"/>
+<circle cx="686" cy="182" r="11" fill="#BE185D"/>
+<text x="686" y="186.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="704" y="187" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Lambda ZIP 만들기</text>
+<text x="678" y="208" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">scripts/package-lambda.sh</text>
+<text x="678" y="226" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Govlens 코드+라이브러리</text>
+<rect x="898" y="162" width="206" height="82" rx="9" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.6"/>
+<circle cx="920" cy="182" r="11" fill="#BE185D"/>
+<text x="920" y="186.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="938" y="187" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">코드 버킷에 올리기</text>
+<text x="912" y="208" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">lambda-code 버킷 · 버전 켜짐</text>
+<text x="912" y="226" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">→ 키·버전 번호·해시 고정</text>
+<rect x="1132" y="162" width="206" height="82" rx="9" fill="#F1F5F9" stroke="#334155" stroke-width="1.6"/>
+<circle cx="1154" cy="182" r="11" fill="#334155"/>
+<text x="1154" y="186.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1172" y="187" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">2차 승인</text>
+<text x="1146" y="208" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">platform-deploy 환경</text>
+<text x="1146" y="226" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">고정된 ZIP 보고 배포 허락</text>
+<rect x="1366" y="162" width="206" height="82" rx="9" fill="#F1F5F9" stroke="#334155" stroke-width="1.6"/>
+<circle cx="1388" cy="182" r="11" fill="#334155"/>
+<text x="1388" y="186.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+<text x="1406" y="187" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">CloudFormation 배포</text>
+<text x="1380" y="208" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">foundation 템플릿 + ZIP 키·버전</text>
+<text x="1380" y="226" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">→ 아래 리소스 생성·갱신</text>
+<path d="M402,200 L430,200" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M636,200 L664,200" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M870,200 L898,200" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1104,200 L1132,200" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1338,200 L1366,200" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<rect x="196" y="328" width="430" height="266" rx="9" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.6"/>
+<path d="M197,362 L197,338 Q197,329 206,329 L616,329 Q625,329 625,338 L625,362 Z" fill="#F0FDF4"/>
+<line x1="196" y1="362" x2="626" y2="362" stroke="#16A34A" stroke-width="1"/>
+<text x="210" y="351" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">ApiRuntimeFunction</text>
+<text x="614" y="351" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">Lambda 본체</text>
+<text x="210" y="380.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">이름</text>
+<text x="300" y="380.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">govlens-&lt;환경&gt;-api</text>
+<line x1="206" y1="386" x2="616" y2="386" stroke="#E5E7EB" stroke-width="1"/>
+<rect x="200" y="387" width="422" height="18" rx="4" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.2"/>
+<text x="210" y="400.5" font-size="11.5" font-weight="600" fill="#BE185D" text-anchor="start">코드</text>
+<text x="300" y="400.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">4번의 ZIP (S3 키·버전 고정) ← artifact</text>
+<line x1="206" y1="406" x2="616" y2="406" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="420.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">handler</text>
+<text x="300" y="420.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">apps.backend.api.runtime.lambda_handler</text>
+<line x1="206" y1="426" x2="616" y2="426" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="440.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">런타임</text>
+<text x="300" y="440.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">Python 3.12</text>
+<line x1="206" y1="446" x2="616" y2="446" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="460.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">메모리</text>
+<text x="300" y="460.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">128MB (설정 안 함 → 기본값)</text>
+<line x1="206" y1="466" x2="616" y2="466" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="480.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">시간 제한</text>
+<text x="300" y="480.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">30초</text>
+<line x1="206" y1="486" x2="616" y2="486" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="500.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">추적</text>
+<text x="300" y="500.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">X-Ray Active</text>
+<line x1="206" y1="506" x2="616" y2="506" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="520.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">로그</text>
+<text x="300" y="520.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">ApiRuntimeLogGroup로 보냄 · 형식 Text</text>
+<line x1="206" y1="526" x2="616" y2="526" stroke="#E5E7EB" stroke-width="1"/>
+<text x="210" y="540.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">환경 변수 9개</text>
+<text x="300" y="540.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">METADATA_TABLE_NAME, *_QUEUE_URL ×4,</text>
+<text x="300" y="560.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">ASSESSMENT_SCOPE_JSON, POLICY_SOURCE_BUCKET_NAME,</text>
+<text x="300" y="580.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">USER_POOL_ID, DEPLOYMENT_RUNTIME_JSON</text>
+<rect x="640" y="328" width="400" height="228" rx="9" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.6"/>
+<path d="M641,362 L641,338 Q641,329 650,329 L1030,329 Q1039,329 1039,338 L1039,362 Z" fill="#F0FDF4"/>
+<line x1="640" y1="362" x2="1040" y2="362" stroke="#16A34A" stroke-width="1"/>
+<text x="654" y="351" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">ApiRuntimeRole</text>
+<text x="1028" y="351" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">Lambda가 쓰는 권한</text>
+<text x="654" y="380" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">대상</text>
+<text x="790" y="380" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">할 수 있는 것</text>
+<text x="654" y="402.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">DynamoDB 메타 테이블</text>
+<text x="790" y="402.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">읽기·쓰기·트랜잭션</text>
+<line x1="650" y1="408" x2="1030" y2="408" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="422.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">SQS 큐 4개</text>
+<text x="790" y="422.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">보내기 (평가·조치·배포·정책)</text>
+<line x1="650" y1="428" x2="1030" y2="428" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="442.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">S3 artifacts 버킷</text>
+<text x="790" y="442.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">customers/* 읽기·쓰기</text>
+<text x="790" y="462.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">정책 원본만 삭제 가능</text>
+<line x1="650" y1="468" x2="1030" y2="468" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="482.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Cognito UserPool</text>
+<text x="790" y="482.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">사용자 관리 6개 동작</text>
+<line x1="650" y1="488" x2="1030" y2="488" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="502.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Bedrock</text>
+<text x="790" y="502.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">Claude Haiku 호출 (대화)</text>
+<line x1="650" y1="508" x2="1030" y2="508" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="522.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Logs · X-Ray</text>
+<text x="790" y="522.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">쓰기</text>
+<line x1="650" y1="528" x2="1030" y2="528" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="542.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Secrets Manager</text>
+<text x="790" y="542.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">GitHub 토큰 읽기 (배포 설정 시)</text>
+<rect x="640" y="568" width="400" height="106" rx="9" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.6"/>
+<path d="M641,602 L641,578 Q641,569 650,569 L1030,569 Q1039,569 1039,578 L1039,602 Z" fill="#FFF7ED"/>
+<line x1="640" y1="602" x2="1040" y2="602" stroke="#EA580C" stroke-width="1"/>
+<text x="654" y="591" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">ApiRuntimeLogGroup</text>
+<text x="1028" y="591" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">로그 그룹</text>
+<text x="654" y="620.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">보관</text>
+<text x="710" y="620.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">30일</text>
+<line x1="650" y1="626" x2="1030" y2="626" stroke="#E5E7EB" stroke-width="1"/>
+<text x="654" y="640.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">이름</text>
+<text x="710" y="640.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">스택이 자동으로 붙임</text>
+<text x="710" y="660.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">govlens-&lt;환경&gt;-foundation-ApiRuntimeLogGroup-…</text>
+<rect x="1054" y="328" width="300" height="208" rx="9" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.6"/>
+<path d="M1055,362 L1055,338 Q1055,329 1064,329 L1344,329 Q1353,329 1353,338 L1353,362 Z" fill="#EFF6FF"/>
+<line x1="1054" y1="362" x2="1354" y2="362" stroke="#2563EB" stroke-width="1"/>
+<text x="1068" y="351" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">API Gateway</text>
+<text x="1342" y="351" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">6종류</text>
+<text x="1068" y="380" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">리소스</text>
+<text x="1194" y="380" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">하는 일</text>
+<text x="1068" y="402.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">HttpApi</text>
+<text x="1194" y="402.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">인터넷에 열린 주소</text>
+<line x1="1064" y1="408" x2="1344" y2="408" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1068" y="422.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">CognitoJwt</text>
+<text x="1194" y="422.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">로그인 토큰 검사</text>
+<line x1="1064" y1="428" x2="1344" y2="428" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1068" y="442.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">Route ×33</text>
+<text x="1194" y="442.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">메서드+경로마다 하나</text>
+<line x1="1064" y1="448" x2="1344" y2="448" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1068" y="462.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">HttpApiIntegration</text>
+<text x="1194" y="462.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">Lambda로 그대로 전달</text>
+<text x="1194" y="482.5" font-size="10.8" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">AWS_PROXY · payload 2.0</text>
+<line x1="1064" y1="488" x2="1344" y2="488" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1068" y="502.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">$default 스테이지</text>
+<text x="1194" y="502.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">바뀌면 자동 반영</text>
+<line x1="1064" y1="508" x2="1344" y2="508" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1068" y="522.5" font-size="11.5" font-weight="600" fill="#4B5563" text-anchor="start">AllowHttpApiInvoke</text>
+<text x="1194" y="522.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">Lambda 쪽 호출 허락</text>
+<rect x="1368" y="328" width="208" height="188" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M1369,362 L1369,338 Q1369,329 1378,329 L1566,329 Q1575,329 1575,338 L1575,362 Z" fill="#FFFFFF"/>
+<line x1="1368" y1="362" x2="1576" y2="362" stroke="#9CA3AF" stroke-width="1"/>
+<text x="1382" y="351" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">같이 쓰는 리소스</text>
+<text x="1382" y="380" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">API 전용 아님 · Worker도 씀</text>
+<text x="1382" y="402.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">메타 테이블 (DynamoDB)</text>
+<line x1="1378" y1="408" x2="1566" y2="408" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1382" y="422.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">작업 큐 4개 (SQS)</text>
+<line x1="1378" y1="428" x2="1566" y2="428" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1382" y="442.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">artifacts 버킷 (S3)</text>
+<line x1="1378" y1="448" x2="1566" y2="448" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1382" y="462.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">UserPool (Cognito)</text>
+<line x1="1378" y1="468" x2="1566" y2="468" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1382" y="482.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">Pre-Token Lambda</text>
+<line x1="1378" y1="488" x2="1566" y2="488" stroke="#E5E7EB" stroke-width="1"/>
+<text x="1382" y="502.5" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">GitHub App Secret</text>
+<path d="M1469.0,244 L1469.0,314 M411,314 L1472,314" stroke="#1F2937" stroke-width="2" fill="none"/>
+<path d="M411.0,314 L411.0,328" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M840.0,314 L840.0,328" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1204.0,314 L1204.0,328" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1472.0,314 L1472.0,328" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<text x="636" y="308" font-size="12" font-weight="700" fill="#4B5563" text-anchor="end">스택이 만드는 것</text>
+<text x="644" y="308" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start">(API 관련만 그림 · Worker 등 나머지 Lambda 6개와 Role, 알람 등도 같은 스택이 함께 만든다)</text>
+<path d="M1001.0,244 L1001.0,268 L182,268 L182,396 L199,396" stroke="#BE185D" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="598.5" y="284" font-size="11.5" font-weight="700" fill="#BE185D" text-anchor="middle" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">ZIP = Lambda 코드 · Lambda 8개가 함께 씀 (Pre-Token·Worker 포함)</text>
+<rect x="196" y="720" width="180" height="82" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="218" cy="740" r="11" fill="#2563EB"/>
+<text x="218" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text>
+<text x="236" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">브라우저 콘솔</text>
+<text x="210" y="766" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">사용자가 화면에서</text>
+<text x="210" y="784" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">버튼을 누른다</text>
+<rect x="396" y="720" width="180" height="100" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="418" cy="740" r="11" fill="#2563EB"/>
+<text x="418" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text>
+<text x="436" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Cognito 로그인</text>
+<text x="410" y="766" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Pre-Token Lambda가</text>
+<text x="410" y="784" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">custom:customer_id를</text>
+<text x="410" y="802" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">access token에 복사</text>
+<rect x="596" y="720" width="180" height="100" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="618" cy="740" r="11" fill="#2563EB"/>
+<text x="618" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">c</text>
+<text x="636" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">HTTP API 주소</text>
+<text x="610" y="766" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">https://&lt;id&gt;.execute-</text>
+<text x="610" y="784" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">api.us-east-1.amazon</text>
+<text x="610" y="802" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">aws.com (VPC 아님)</text>
+<rect x="796" y="720" width="180" height="82" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="818" cy="740" r="11" fill="#2563EB"/>
+<text x="818" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">d</text>
+<text x="836" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">JWT 검사</text>
+<text x="810" y="766" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">서명·발급자·audience</text>
+<text x="810" y="784" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">확인 (CognitoJwt)</text>
+<rect x="996" y="720" width="180" height="100" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="1018" cy="740" r="11" fill="#2563EB"/>
+<text x="1018" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">e</text>
+<text x="1036" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Route 찾기</text>
+<text x="1010" y="766" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">&#x27;POST /assessments&#x27;</text>
+<text x="1010" y="784" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">같은 메서드+경로 틀</text>
+<text x="1010" y="802" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">33개 중 하나</text>
+<rect x="1196" y="720" width="180" height="100" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="1218" cy="740" r="11" fill="#2563EB"/>
+<text x="1218" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">f</text>
+<text x="1236" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Integration</text>
+<text x="1210" y="766" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AWS_PROXY: 요청을</text>
+<text x="1210" y="784" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">그대로 이벤트로 바꿔</text>
+<text x="1210" y="802" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Lambda에 넘김</text>
+<rect x="1396" y="720" width="180" height="82" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="1418" cy="740" r="11" fill="#2563EB"/>
+<text x="1418" y="744.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">g</text>
+<text x="1436" y="745" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">호출 허락 확인</text>
+<text x="1410" y="766" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AllowHttpApiInvoke</text>
+<text x="1410" y="784" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">→ Lambda 실행</text>
+<path d="M376,756 L396,756" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M576,756 L596,756" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M776,756 L796,756" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M976,756 L996,756" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1176,756 L1196,756" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1376,756 L1396,756" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<rect x="736" y="836" width="300" height="100" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+<text x="750" y="861" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">토큰이 없거나 틀리면 → 401</text>
+<text x="750" y="882" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Lambda는 실행되지 않는다</text>
+<text x="750" y="900" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">→ 이 로그 그룹엔 아무것도 남지 않는다</text>
+<text x="750" y="918" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">(API Gateway 액세스 로그도 꺼져 있음)</text>
+<rect x="1056" y="854" width="260" height="82" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+<text x="1070" y="879" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">없는 경로 → 404</text>
+<text x="1070" y="900" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Gateway가 바로 응답</text>
+<text x="1070" y="918" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">역시 Lambda 로그 없음</text>
+<path d="M886,802 L886,836" stroke="#DC2626" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#r)"/>
+<path d="M1116,820 L1116,854" stroke="#DC2626" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#r)"/>
+<rect x="196" y="982" width="270" height="172" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="218" cy="1002" r="11" fill="#16A34A"/>
+<text x="218" y="1006.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="236" y="1007" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">실행 환경 고르기</text>
+<text x="210" y="1028" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">쉬는 환경이 있으면 재사용 (웜)</text>
+<text x="210" y="1046" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">없으면 새로 만든다 (콜드)</text>
+<text x="210" y="1064" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  코드 ZIP 가져오기: Lambda 내부 복사본</text>
+<text x="210" y="1082" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  (우리 S3 버킷 아님) → Python 시작</text>
+<text x="210" y="1100" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  → 모듈 import (보통 수 초)</text>
+<text x="210" y="1118" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">한동안 요청이 없으면 환경은 정리됨</text>
+<text x="210" y="1136" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">동시에 오면 환경이 여러 개 뜸</text>
+<rect x="488" y="982" width="280" height="154" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="510" cy="1002" r="11" fill="#16A34A"/>
+<text x="510" y="1006.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="528" y="1007" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">lambda_handler 시작</text>
+<text x="502" y="1028" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">configure_logging()</text>
+<text x="502" y="1046" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  로거 출력 형식을 JSON 한 줄로</text>
+<text x="502" y="1064" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  boto3 등 라이브러리는 WARNING 이상만</text>
+<text x="502" y="1082" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  X-Ray 하위 구간 기록 켜기</text>
+<text x="502" y="1100" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">log_context(request_id)</text>
+<text x="502" y="1118" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  API Gateway 요청 ID를 이후 모든 줄에</text>
+<rect x="790" y="982" width="300" height="172" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="812" cy="1002" r="11" fill="#16A34A"/>
+<text x="812" y="1006.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="830" y="1007" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">JobHttpHandler.handle(event)</text>
+<text x="804" y="1028" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 메서드·경로·본문 읽기</text>
+<text x="804" y="1046" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 토큰 claim → Principal</text>
+<text x="804" y="1064" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  (고객 ID · 역할)</text>
+<text x="804" y="1082" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 역할 권한 확인 (403)</text>
+<text x="804" y="1100" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 경로별 서비스 호출 (아래)</text>
+<text x="804" y="1118" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 4xx: 오류 줄 없음 (요약 줄만)</text>
+<text x="804" y="1136" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">· 5xx: 원인을 ERROR로 기록</text>
+<rect x="1112" y="982" width="250" height="118" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<circle cx="1134" cy="1002" r="11" fill="#EA580C"/>
+<text x="1134" y="1006.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1152" y="1007" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">요약 한 줄 남기기</text>
+<text x="1126" y="1028" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">_log_request()</text>
+<text x="1126" y="1046" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">응답 직후, 요청마다 1번</text>
+<text x="1126" y="1064" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">route 틀 · 상태 코드 · 걸린 시간</text>
+<text x="1126" y="1082" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">작업을 만든 응답이면 job_id도</text>
+<rect x="1384" y="982" width="192" height="136" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="1406" cy="1002" r="11" fill="#2563EB"/>
+<text x="1406" y="1006.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+<text x="1424" y="1007" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">응답 반환</text>
+<text x="1398" y="1028" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">statusCode + JSON</text>
+<text x="1398" y="1046" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">→ API Gateway</text>
+<text x="1398" y="1064" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">→ 브라우저</text>
+<text x="1398" y="1082" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">환경은 다음 요청을</text>
+<text x="1398" y="1100" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">위해 잠시 남는다</text>
+<path d="M466,1018 L488,1018" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M768,1018 L790,1018" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1090,1018 L1112,1018" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1362,1018 L1384,1018" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<rect x="196" y="1188" width="214" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="210" y="1213" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">DynamoDB 메타 테이블</text>
+<text x="210" y="1234" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">조회 · Job·Outbox 기록</text>
+<text x="210" y="1252" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">(트랜잭션)</text>
+<rect x="429" y="1188" width="214" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="443" y="1213" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">SQS 큐 4개</text>
+<text x="443" y="1234" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">작업 메시지 보내기</text>
+<text x="443" y="1252" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">+ job_id · X-Ray 헤더</text>
+<rect x="662" y="1188" width="214" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="676" y="1213" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">S3 Artifact 버킷</text>
+<text x="676" y="1234" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">정책 문서 업로드·조회</text>
+<text x="676" y="1252" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">customers/&lt;고객&gt;/…</text>
+<rect x="895" y="1188" width="214" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="909" y="1213" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Cognito UserPool</text>
+<text x="909" y="1234" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">관리자 사용자 관리</text>
+<text x="909" y="1252" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">(GET·POST·DELETE)</text>
+<rect x="1128" y="1188" width="214" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="1142" y="1213" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Bedrock Claude Haiku</text>
+<text x="1142" y="1234" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">POST /orchestrate</text>
+<text x="1142" y="1252" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">대화 의도 분류</text>
+<rect x="1361" y="1188" width="214" height="82" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="1375" y="1213" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Secrets Manager</text>
+<text x="1375" y="1234" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">배포 commit 확인용</text>
+<text x="1375" y="1252" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">GitHub 토큰 (선택)</text>
+<path d="M940,1154 L940,1172" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<path d="M303,1172 L1468,1172" stroke="#0891B2" stroke-width="2"/>
+<path d="M303,1172 L303,1188" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<path d="M536,1172 L536,1188" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<path d="M769,1172 L769,1188" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<path d="M1002,1172 L1002,1188" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<path d="M1235,1172 L1235,1188" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<path d="M1468,1172 L1468,1188" stroke="#0891B2" stroke-width="2" fill="none" marker-end="url(#c)"/>
+<rect x="196" y="1282" width="1380" height="64" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="210" y="1307" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">SQS 다음은 Worker Lambda의 일 (이 그림 밖)</text>
+<text x="210" y="1328" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">보내기가 실패해도 Outbox에 남아 outbox-sweeper Lambda(1분마다)가 다시 보낸다.  메시지에 실린 job_id·X-Ray 헤더로 Worker의 로그·추적과 이어진다.</text>
+<rect x="196" y="1392" width="960" height="34" rx="8" fill="#111827"/>
+<text x="208" y="1414" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">언제</text>
+<text x="346" y="1414" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">누가 쓰나</text>
+<text x="466" y="1414" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">실제 모양 (ID는 가림)</text>
+<rect x="196" y="1432" width="960" height="31" rx="6" fill="#F1F5F9" stroke="#334155" stroke-width="1.2"/>
+<text x="208" y="1452" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">새 환경일 때만</text>
+<text x="346" y="1452" font-size="12.2" font-weight="600" fill="#334155" text-anchor="start">Lambda</text>
+<text x="466" y="1452" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">INIT_START Runtime Version: python:3.12…</text>
+<rect x="196" y="1469" width="960" height="31" rx="6" fill="#F1F5F9" stroke="#334155" stroke-width="1.2"/>
+<text x="208" y="1489" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">요청마다</text>
+<text x="346" y="1489" font-size="12.2" font-weight="600" fill="#334155" text-anchor="start">Lambda</text>
+<text x="466" y="1489" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">START RequestId: &lt;id&gt; Version: $LATEST</text>
+<rect x="196" y="1506" width="960" height="48" rx="6" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.2"/>
+<text x="208" y="1526" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">/orchestrate일 때</text>
+<text x="346" y="1526" font-size="12.2" font-weight="600" fill="#7C3AED" text-anchor="start">코드 (EMF)</text>
+<text x="466" y="1526" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">{&quot;BedrockInvocations&quot;:1,&quot;BedrockLatency&quot;:2464.2,&quot;BedrockInputTokens&quot;:…,</text>
+<text x="466" y="1543" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace"> &quot;Role&quot;:&quot;PARENT&quot;,&quot;_aws&quot;:{&quot;CloudWatchMetrics&quot;:[…Namespace Govlens…]}}</text>
+<rect x="196" y="1560" width="960" height="48" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+<text x="208" y="1580" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">5xx일 때만</text>
+<text x="346" y="1580" font-size="12.2" font-weight="600" fill="#DC2626" text-anchor="start">코드 ERROR</text>
+<text x="466" y="1580" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">{&quot;level&quot;:&quot;ERROR&quot;,&quot;logger&quot;:&quot;governance.api&quot;,&quot;message&quot;:&quot;unhandled API failure:</text>
+<text x="466" y="1597" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace"> &lt;예외 종류&gt;: &lt;메시지&gt;&quot;,&quot;error_type&quot;:…,&quot;stack&quot;:&quot;파일:줄 함수 &lt;- …&quot;}</text>
+<rect x="196" y="1614" width="960" height="48" rx="6" fill="#F1F5F9" stroke="#334155" stroke-width="1.2"/>
+<text x="208" y="1634" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">사용자 관리 일부</text>
+<text x="346" y="1634" font-size="12.2" font-weight="600" fill="#334155" text-anchor="start">코드 WARNING</text>
+<text x="466" y="1634" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">{&quot;level&quot;:&quot;WARNING&quot;,&quot;logger&quot;:&quot;governance.users&quot;,</text>
+<text x="466" y="1651" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace"> &quot;message&quot;:&quot;could not discard half-created user: &lt;오류 코드&gt;&quot;}</text>
+<rect x="196" y="1668" width="960" height="65" rx="6" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.2"/>
+<text x="208" y="1688" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">요청마다 (응답 직후)</text>
+<text x="346" y="1688" font-size="12.2" font-weight="600" fill="#EA580C" text-anchor="start">코드 INFO</text>
+<text x="466" y="1688" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">{&quot;ts&quot;:&quot;…&quot;,&quot;level&quot;:&quot;INFO&quot;,&quot;logger&quot;:&quot;governance.api&quot;,&quot;message&quot;:&quot;api request</text>
+<text x="466" y="1705" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace"> route=POST /assessments status=202 duration_ms=4567&quot;,&quot;request_id&quot;:&quot;…&quot;,</text>
+<text x="466" y="1722" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace"> &quot;job_id&quot;:&quot;job-…&quot;,&quot;trace_id&quot;:&quot;1-…&quot;}</text>
+<rect x="196" y="1739" width="960" height="31" rx="6" fill="#F1F5F9" stroke="#334155" stroke-width="1.2"/>
+<text x="208" y="1759" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">요청마다</text>
+<text x="346" y="1759" font-size="12.2" font-weight="600" fill="#334155" text-anchor="start">Lambda</text>
+<text x="466" y="1759" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">END RequestId: &lt;id&gt;</text>
+<rect x="196" y="1776" width="960" height="65" rx="6" fill="#F1F5F9" stroke="#334155" stroke-width="1.2"/>
+<text x="208" y="1796" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">요청마다</text>
+<text x="346" y="1796" font-size="12.2" font-weight="600" fill="#334155" text-anchor="start">Lambda</text>
+<text x="466" y="1796" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">REPORT RequestId: &lt;id&gt;  Duration: 4586 ms  Billed Duration: 4587 ms</text>
+<text x="466" y="1813" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">Memory Size: 128 MB  Max Memory Used: 112 MB  [Init Duration: 691 ms ← 콜드만]</text>
+<text x="466" y="1830" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">XRAY TraceId: 1-…  Sampled: true</text>
+<rect x="196" y="1847" width="960" height="31" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+<text x="208" y="1867" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">코드 밖 실패 (드묾)</text>
+<text x="346" y="1867" font-size="12.2" font-weight="600" fill="#DC2626" text-anchor="start">Lambda</text>
+<text x="466" y="1867" font-size="11.2" font-weight="400" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">Task timed out after 30.00 seconds  (30초 초과 · 메모리 부족 등)</text>
+<text x="196" y="1898" font-size="12" font-weight="600" fill="#4B5563" text-anchor="start">샌드박스 2026-12-04 기준 최근 30일 실측: 요약 INFO 441줄 · ERROR 4줄 · EMF 2줄 · 스트림 21개 (21개 중 16개에 여러 API가 섞여 있음)</text>
+<rect x="1180" y="1392" width="396" height="97" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<text x="1194" y="1417" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">① 코드가 로그를 부른다</text>
+<text x="1194" y="1438" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">logging.getLogger(&quot;governance.api&quot;)</text>
+<text x="1194" y="1455" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">.info(…) / .exception(…)</text>
+<text x="1194" y="1472" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">EMF는 metrics.py가 stdout에 직접 씀</text>
+<rect x="1180" y="1503" width="396" height="114" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<text x="1194" y="1528" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">② JSON 한 줄로 바뀐다</text>
+<text x="1194" y="1549" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Lambda가 미리 붙여 둔 루트 handler +</text>
+<text x="1194" y="1566" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">JsonLogFormatter (고정 필드만)</text>
+<text x="1194" y="1583" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">+ 지금 컨텍스트의 request_id·job_id</text>
+<text x="1194" y="1600" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">+ X-Ray trace_id</text>
+<path d="M1378.0,1489 L1378.0,1503" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<rect x="1180" y="1631" width="396" height="80" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<text x="1194" y="1656" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">③ Lambda가 모은다</text>
+<text x="1194" y="1677" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">코드 줄 + Lambda 줄(START·END·</text>
+<text x="1194" y="1694" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">REPORT 등)을 실행 환경별로</text>
+<path d="M1378.0,1617 L1378.0,1631" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<rect x="1180" y="1725" width="396" height="131" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<text x="1194" y="1750" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">④ 로그 그룹 → 스트림</text>
+<text x="1194" y="1771" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">LoggingConfig이 가리키는 그룹</text>
+<text x="1194" y="1788" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">스트림 = 실행 환경 하나</text>
+<text x="1194" y="1805" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">2026/12/03/govlens-sandbox-api</text>
+<text x="1194" y="1822" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">  [$LATEST]&lt;환경 ID&gt;</text>
+<text x="1194" y="1839" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">30일 뒤 자동 삭제</text>
+<path d="M1378.0,1711 L1378.0,1725" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<rect x="1180" y="1870" width="396" height="80" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="1194" y="1895" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">⑤ EMF 줄은 지표로도</text>
+<text x="1194" y="1916" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">&#x27;_aws&#x27;가 있는 줄은 CloudWatch가</text>
+<text x="1194" y="1933" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Govlens 지표(BedrockLatency 등)로 변환</text>
+<path d="M1378.0,1856 L1378.0,1870" stroke="#EA580C" stroke-width="2" fill="none" marker-end="url(#o)"/>
+<rect x="196" y="1964" width="680" height="154" rx="9" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
+<text x="210" y="1989" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">요약 줄의 필드</text>
+<text x="210" y="2010" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">ts · level · logger · message   항상</text>
+<text x="210" y="2028" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  message = route 틀(경로 안 ID 값은 없음) · status · duration_ms</text>
+<text x="210" y="2046" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">request_id   API Gateway 요청 ID (없으면 Lambda 요청 ID)</text>
+<text x="210" y="2064" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">job_id   평가·조치·배포처럼 작업을 만든 응답에만 → Worker 로그와 연결</text>
+<text x="210" y="2082" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">trace_id   X-Ray에서 같은 요청 찾기</text>
+<text x="210" y="2100" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">error_type · stack   예외일 때만 (파일:줄 함수, 소스 코드 줄은 없음)</text>
+<rect x="896" y="1964" width="680" height="136" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="910" y="1989" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">일부러 남기지 않는 것</text>
+<text x="910" y="2010" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 요청·응답 본문, 쿼리 문자열, 로그인 토큰</text>
+<text x="910" y="2028" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 경로 안의 실제 ID (route는 틀만)</text>
+<text x="910" y="2046" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· logger에 extra=로 넘긴 임의 필드 (formatter가 버림)</text>
+<text x="910" y="2064" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 정책 원문·Prompt·IaC (message는 1000자에서 자름, stack은 2000자)</text>
+<text x="910" y="2082" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· boto3·botocore·urllib3 DEBUG/INFO (본문이 섞일 수 있어 WARNING부터)</text>
+<rect x="196" y="2164" width="440" height="154" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="210" y="2189" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">X-Ray 추적</text>
+<text x="210" y="2210" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">함수 구간: Lambda가 자동 (Active)</text>
+<text x="210" y="2228" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">하위 구간: tracing.py가 직접</text>
+<text x="210" y="2246" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  AWS 호출 → 서비스·동작·리전·상태만</text>
+<text x="210" y="2264" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  HTTP 호출 → 메서드·호스트·상태만</text>
+<text x="210" y="2282" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  UDP로 X-Ray daemon에 보냄 (표본일 때만)</text>
+<text x="210" y="2300" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">SQS 메시지에 AWSTraceHeader → Worker 추적과 링크</text>
+<rect x="656" y="2164" width="440" height="136" rx="9" fill="#F1F5F9" stroke="#334155" stroke-width="1.6"/>
+<text x="670" y="2189" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">자동으로 생기는 Lambda 기본 지표</text>
+<text x="670" y="2210" font-size="12.2" font-weight="700" fill="#1F2937" text-anchor="start">AWS/Lambda 네임스페이스 (설정 없음, 무료)</text>
+<text x="670" y="2228" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Invocations · Errors · Duration · Throttles</text>
+<text x="670" y="2246" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">ConcurrentExecutions 등</text>
+<text x="670" y="2264" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Errors는 &#x27;Lambda 실행 실패&#x27;만 센다</text>
+<text x="670" y="2282" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">  → 코드가 500을 응답한 것은 Errors가 아니다</text>
+<rect x="1116" y="2164" width="460" height="118" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="1130" y="2189" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">없음·꺼짐 (지금 상태)</text>
+<text x="1130" y="2210" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· API Gateway 액세스 로그 (막힌 요청 기록)</text>
+<text x="1130" y="2228" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 이 로그 그룹의 메트릭 필터 · 구독 필터</text>
+<text x="1130" y="2246" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· API Lambda 알람 (알람 16개는 Worker·큐)</text>
+<text x="1130" y="2264" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">· 메모리 설정 (기본 128MB, 최대 사용 112MB)</text>
+</svg>

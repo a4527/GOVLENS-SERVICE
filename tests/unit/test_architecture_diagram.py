@@ -19,6 +19,7 @@ DEPLOYMENT_SCRIPT = REPO_ROOT / "scripts" / "generate_deployment_diagrams.py"
 DEPLOYMENT_SVGS = ("deployment-path.svg", "runtime-security.svg")
 POLICY_SCRIPT = REPO_ROOT / "scripts" / "generate_policy_rule_diagram.py"
 SETUP_FLOW_SCRIPT = REPO_ROOT / "scripts" / "generate_setup_flow_diagram.py"
+API_RUNTIME_SCRIPT = REPO_ROOT / "scripts" / "generate_api_runtime_diagram.py"
 SCENARIO_SCRIPT = REPO_ROOT / "scripts" / "generate_scenario_diagrams.py"
 SCENARIO_SVGS = (
     "scenario-0-policy-authoring.svg",
@@ -39,6 +40,7 @@ class ArchitectureDiagramTest(unittest.TestCase):
             (SCRIPT_PATH, COMMITTED_SVG),
             (POLICY_SCRIPT, ARCH_DIR / "policy-rule-flow.svg"),
             (SETUP_FLOW_SCRIPT, ARCH_DIR / "customer-setup-flow.svg"),
+            (API_RUNTIME_SCRIPT, ARCH_DIR / "api-runtime-lifecycle.svg"),
         ):
             with self.subTest(svg=image.name), TemporaryDirectory() as directory:
                 generated = Path(directory) / image.name
