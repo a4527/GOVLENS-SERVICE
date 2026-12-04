@@ -137,7 +137,9 @@ bootstrap은 첫 신뢰 경계를 만드는 단계라서 GitHub Actions가 아�
 | `lambda_code_s3_bucket` | bootstrap `LambdaCodeBucketName` |
 | `assessment_scope_json` | 고객별 selector map. 첫 배포는 `{}` |
 
-`platform-artifact` 승인 → 패키지 증거 검토 → `platform-deploy` 승인 순서로 진행한다. 성공하면 foundation 출력에서 `UserPoolId`, `UserPoolClientId`, `CognitoHostedUiDomain`, `HttpApiEndpoint`, `MetadataTableName`을 기록하고, Worker Role `<project>-<environment>-workflow-runtime`이 생겼는지 확인한다.
+`platform-artifact` 승인 → 패키지 증거 검토 → `platform-deploy` 승인 순서로 진행한다. 성공하면 foundation 출력에서 `UserPoolId`, `UserPoolClientId`, `CognitoHostedUiDomain`, `HttpApiEndpoint`, `MetadataTableName`, `OperationsDashboardUrl`(알람·Lambda·큐·API Gateway·Govlens 지표를 한 화면에 둔 CloudWatch 대시보드)을 기록하고, Worker Role `<project>-<environment>-workflow-runtime`이 생겼는지 확인한다.
+
+이미 배포된 계정에서 운영 대시보드(`OperationsDashboard`)가 처음 들어가는 foundation 배포라면 **foundation보다 먼저 bootstrap 스택을 다시 배포한다.** CFN 실행 Role에 대시보드 권한(`ProvisionFoundationDashboard`, 이 프로젝트·환경 이름의 대시보드만)이 새로 들어갔고, 없으면 대시보드 리소스에서 AccessDenied로 스택 전체가 롤백된다.
 
 ### 4.3 Artifact 감사 확인 (선택)
 

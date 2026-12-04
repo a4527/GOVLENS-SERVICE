@@ -859,6 +859,229 @@ Resources:
       AlarmActions:
         - !Ref OperationsAlarmTopic
 
+  # 운영 대시보드. 알람 16개 상태와, 볼 때마다 통계를 바꿔야 하던 지표를 합계·최대값으로 미리 맞춰 한 화면에 둔다.
+  # Govlens EMF 지표는 차원 묶음이 지표마다 달라 SEARCH로 모은다(기록된 적이 없으면 빈 그래프).
+  OperationsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${ProjectName}-${Environment}-operations"
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+        {
+          "type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
+          "properties": {"markdown": "## Govlens 운영 대시보드\n그래프 숫자는 모두 **횟수(5분 합계)** 또는 **최대값**이다. 원인은 각 Lambda 로그 그룹과 X-Ray에서 찾는다. Govlens 지표는 한 번이라도 기록된 뒤에 보인다."}
+        },
+        {
+          "type": "alarm", "x": 0, "y": 2, "width": 24, "height": 5,
+          "properties": {
+            "title": "알람 16개 (DLQ · 큐 대기 시간 · Worker 오류 · throttle)",
+            "sortBy": "stateUpdatedTimestamp",
+            "alarms": [
+            "${AssessmentDlqAlarm.Arn}",
+            "${AssessmentQueueAgeAlarm.Arn}",
+            "${AssessmentWorkerErrorsAlarm.Arn}",
+            "${AssessmentWorkerThrottlesAlarm.Arn}",
+            "${PolicyAuthoringDlqAlarm.Arn}",
+            "${PolicyAuthoringQueueAgeAlarm.Arn}",
+            "${PolicyAuthoringWorkerErrorsAlarm.Arn}",
+            "${PolicyAuthoringWorkerThrottlesAlarm.Arn}",
+            "${RemediationDlqAlarm.Arn}",
+            "${RemediationQueueAgeAlarm.Arn}",
+            "${RemediationWorkerErrorsAlarm.Arn}",
+            "${RemediationWorkerThrottlesAlarm.Arn}",
+            "${DeploymentDlqAlarm.Arn}",
+            "${DeploymentQueueAgeAlarm.Arn}",
+            "${DeploymentWorkerErrorsAlarm.Arn}",
+            "${DeploymentWorkerThrottlesAlarm.Arn}"
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 0, "y": 7, "width": 12, "height": 6,
+          "properties": {
+            "title": "Lambda 실행 실패 (횟수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/Lambda", "Errors", "FunctionName", "${ApiRuntimeFunction}", {"label": "api"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${PreTokenGenerationFunction}", {"label": "pretoken"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${OutboxSweeperFunction}", {"label": "outbox-sweeper"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${ApplyCompletionFunction}", {"label": "apply-completion"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${AssessmentWorkerFunction}", {"label": "assessment"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${PolicyAuthoringWorkerFunction}", {"label": "policy-authoring"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${RemediationWorkerFunction}", {"label": "remediation"}],
+            ["AWS/Lambda", "Errors", "FunctionName", "${DeploymentWorkerFunction}", {"label": "deployment"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 12, "y": 7, "width": 12, "height": 6,
+          "properties": {
+            "title": "Lambda throttle (횟수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/Lambda", "Throttles", "FunctionName", "${ApiRuntimeFunction}", {"label": "api"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${PreTokenGenerationFunction}", {"label": "pretoken"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${OutboxSweeperFunction}", {"label": "outbox-sweeper"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${ApplyCompletionFunction}", {"label": "apply-completion"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${AssessmentWorkerFunction}", {"label": "assessment"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${PolicyAuthoringWorkerFunction}", {"label": "policy-authoring"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${RemediationWorkerFunction}", {"label": "remediation"}],
+            ["AWS/Lambda", "Throttles", "FunctionName", "${DeploymentWorkerFunction}", {"label": "deployment"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 0, "y": 13, "width": 12, "height": 6,
+          "properties": {
+            "title": "Lambda 실행 (횟수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/Lambda", "Invocations", "FunctionName", "${ApiRuntimeFunction}", {"label": "api"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${PreTokenGenerationFunction}", {"label": "pretoken"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${OutboxSweeperFunction}", {"label": "outbox-sweeper"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${ApplyCompletionFunction}", {"label": "apply-completion"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${AssessmentWorkerFunction}", {"label": "assessment"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${PolicyAuthoringWorkerFunction}", {"label": "policy-authoring"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${RemediationWorkerFunction}", {"label": "remediation"}],
+            ["AWS/Lambda", "Invocations", "FunctionName", "${DeploymentWorkerFunction}", {"label": "deployment"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 12, "y": 13, "width": 12, "height": 6,
+          "properties": {
+            "title": "Lambda 실행 시간 (최대, ms)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/Lambda", "Duration", "FunctionName", "${ApiRuntimeFunction}", {"label": "api"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${PreTokenGenerationFunction}", {"label": "pretoken"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${OutboxSweeperFunction}", {"label": "outbox-sweeper"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${ApplyCompletionFunction}", {"label": "apply-completion"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${AssessmentWorkerFunction}", {"label": "assessment"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${PolicyAuthoringWorkerFunction}", {"label": "policy-authoring"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${RemediationWorkerFunction}", {"label": "remediation"}],
+            ["AWS/Lambda", "Duration", "FunctionName", "${DeploymentWorkerFunction}", {"label": "deployment"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 0, "y": 19, "width": 12, "height": 6,
+          "properties": {
+            "title": "큐에서 가장 오래 기다린 메시지 (최대, 초)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${AssessmentQueue.QueueName}", {"label": "assessment"}],
+            ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${PolicyAuthoringQueue.QueueName}", {"label": "policy-authoring"}],
+            ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${RemediationQueue.QueueName}", {"label": "remediation"}],
+            ["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", "${DeploymentQueue.QueueName}", {"label": "deployment"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 12, "y": 19, "width": 12, "height": 6,
+          "properties": {
+            "title": "DLQ에 남은 메시지 (최대, 개)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${AssessmentDlq.QueueName}", {"label": "assessment"}],
+            ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${PolicyAuthoringDlq.QueueName}", {"label": "policy-authoring"}],
+            ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${RemediationDlq.QueueName}", {"label": "remediation"}],
+            ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "${DeploymentDlq.QueueName}", {"label": "deployment"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 0, "y": 25, "width": 12, "height": 6,
+          "properties": {
+            "title": "API Gateway 요청 · 4xx(401·404 포함) · 5xx (횟수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/ApiGateway", "Count", "ApiId", "${HttpApi}", {"label": "요청"}],
+            ["AWS/ApiGateway", "4xx", "ApiId", "${HttpApi}", {"label": "4xx"}],
+            ["AWS/ApiGateway", "5xx", "ApiId", "${HttpApi}", {"label": "5xx"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 12, "y": 25, "width": 12, "height": 6,
+          "properties": {
+            "title": "API Gateway 응답 시간 (ms)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            ["AWS/ApiGateway", "Latency", "ApiId", "${HttpApi}", {"label": "최대"}],
+            ["AWS/ApiGateway", "Latency", "ApiId", "${HttpApi}", {"stat": "Average", "label": "평균"}]
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 0, "y": 31, "width": 8, "height": 6,
+          "properties": {
+            "title": "Bedrock 호출 · 실패 (횟수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            {"expression": "SEARCH('{Govlens,Role} MetricName=\"BedrockInvocations\"', 'Sum', 300)", "id": "invocations"},
+            {"expression": "SEARCH('{Govlens,ErrorType,Role} MetricName=\"BedrockErrors\"', 'Sum', 300)", "id": "errors"}
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 8, "y": 31, "width": 8, "height": 6,
+          "properties": {
+            "title": "Bedrock 응답 시간 (최대, ms)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            {"expression": "SEARCH('{Govlens,Role} MetricName=\"BedrockLatency\"', 'Maximum', 300)", "id": "latency"}
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 16, "y": 31, "width": 8, "height": 6,
+          "properties": {
+            "title": "Worker 메시지 배달 · 재배달 (횟수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            {"expression": "SEARCH('{Govlens,Worker} MetricName=\"TaskDeliveries\"', 'Sum', 300)", "id": "deliveries"},
+            {"expression": "SEARCH('{Govlens,Worker} MetricName=\"TaskRedeliveries\"', 'Sum', 300)", "id": "redeliveries"}
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 0, "y": 37, "width": 12, "height": 6,
+          "properties": {
+            "title": "평가 결과 (개수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            {"expression": "SEARCH('{Govlens,DecidedBy,Perspective,Status} MetricName=\"EvaluationResults\"', 'Sum', 300)", "id": "results"}
+            ]
+          }
+        },
+        {
+          "type": "metric", "x": 12, "y": 37, "width": 12, "height": 6,
+          "properties": {
+            "title": "평가 실행 오류 (개수)", "view": "timeSeries", "stacked": false,
+            "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+            "yAxis": {"left": {"min": 0, "showUnits": false}},
+            "metrics": [
+            {"expression": "SEARCH('{Govlens,Perspective} MetricName=\"EvaluationExecutionErrors\"', 'Sum', 300)", "id": "evalerrors"}
+            ]
+          }
+        }
+          ]
+        }
+
   ApiRuntimeRole:
     Type: AWS::IAM::Role
     Properties:
@@ -1852,6 +2075,9 @@ Resources:
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/*"
 
 Outputs:
+  OperationsDashboardUrl:
+    Description: CloudWatch console link to the operations dashboard (alarms, Lambda, queues, API Gateway, Govlens metrics).
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards/dashboard/${OperationsDashboard}"
   MetadataTableName:
     Description: Name injected into Backend DynamoDB adapters.
     Value: !Ref MetadataTable
