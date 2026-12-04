@@ -112,12 +112,31 @@ class EnvironmentAssessmentScope(AssessmentScope):
             raise AssessmentScopeDenied("assessment repository is outside configured scope")
 
 
+#: 실행 환경(warm container)마다 한 번 만든 HTTP 처리기. `_reused_http_handler`만 쓴다.
+_HTTP_HANDLER: JobHttpHandler | None = None
+
+
+def _reused_http_handler() -> JobHttpHandler:
+    """처리기를 실행 환경마다 한 번만 만들고 이후 요청에서 다시 쓴다.
+
+    처리기 하나를 만들 때 boto3 client 31개와 resource 16개를 새로 만든다. 2026-12-04 측정에서
+    이것이 생성 시간의 72%였고(로컬 약 200ms), CPU가 vCPU의 약 1/14인 128MB Lambda에서는
+    요청마다 약 3초가 됐다(X-Ray: 첫 AWS 호출 전 2.5–3.8초, 모든 route p50 3.6–4.5초).
+    처리기는 요청 사이에 상태를 두지 않고, 요청마다 달라지는 것(claim, 본문)은 `handle(event)`가
+    받는다. 비밀값은 `secret_reader`가 쓸 때마다 읽으므로 재사용해도 낡지 않는다.
+    """
+    global _HTTP_HANDLER
+    if _HTTP_HANDLER is None:
+        _HTTP_HANDLER = _http_handler()
+    return _HTTP_HANDLER
+
+
 def lambda_handler(event: Mapping[str, object], context: object) -> dict[str, object]:
     """API Gateway proxy entrypoint; Cognito JWT claims are validated by the HTTP handler."""
     configure_logging()
     with log_context(request_id=_api_request_id(event, context)):
         started = time.monotonic()
-        response = _http_handler().handle(event)
+        response = _reused_http_handler().handle(event)
         _log_request(event, response, started)
         return response
 
