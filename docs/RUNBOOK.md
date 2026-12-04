@@ -351,6 +351,10 @@ gh variable set TF_APPLY_ROLE_ARN --repo <owner>/<repository> --env workload-app
 
 ### 6.8 이미 운영 중인 계정·저장소를 연결할 때
 
+![고객사 첫 세팅 흐름: 계정 A 설치 → 계정 B 연결 → 대상 등록 → 시험 운전](design/architecture/customer-setup-flow.svg)
+
+그림은 `scripts/generate_setup_flow_diagram.py`로 생성한다. 2단계가 이 절의 권한 정책·onboarding 스택·state 이동이다.
+
 §6.1–6.7은 비어 있는 새 저장소를 기준으로 쓴다. 고객사가 이미 리소스와 Terraform을 가진 계정을 연결하면 아래를 먼저 확인한다. 플랫폼 계정 A는 새로 만들고, 기존 계정은 B로 연결하는 경우다.
 
 | 확인할 것 | 왜 | 고객사가 할 일 |

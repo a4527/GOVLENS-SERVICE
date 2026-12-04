@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1504" viewBox="0 0 1440 1504" font-family="Malgun Gothic, Noto Sans CJK KR, Apple SD Gothic Neo, Inter, sans-serif">
+<defs>
+<marker id="ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
+<marker id="link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#EA580C"/></marker>
+</defs>
+<rect width="1440" height="1504" fill="#FFFFFF"/>
+<text x="30" y="44" font-size="24" font-weight="800" fill="#1F2937" text-anchor="start">Govlens 고객사 첫 세팅 흐름</text>
+<text x="30" y="70" font-size="14" font-weight="400" fill="#4B5563" text-anchor="start">새 계정 A에 Govlens를 설치하고, 리소스가 이미 있는 계정 B를 연결한다. 위에서 아래 순서로 진행한다.</text>
+<rect x="30" y="86" width="18" height="18" rx="4" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<text x="56" y="100" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start">플랫폼 관리자</text>
+<rect x="180" y="86" width="18" height="18" rx="4" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<text x="206" y="100" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start">워크로드 담당자</text>
+<rect x="330" y="86" width="18" height="18" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="356" y="100" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start">둘 다</text>
+<path d="M480,95 L520,95" stroke="#EA580C" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="530" y="100" font-size="13" font-weight="600" fill="#1F2937" text-anchor="start">계정 사이에 오가는 값·신호</text>
+<rect x="190" y="122" width="400" height="56" rx="10" fill="#111827"/>
+<text x="390.0" y="146" font-size="16" font-weight="800" fill="#FFFFFF" text-anchor="middle">GitHub · 회사 조직</text>
+<text x="390.0" y="167" font-size="12" font-weight="400" fill="#D1D5DB" text-anchor="middle">저장소 2개: Govlens 코드 · 고객 Terraform</text>
+<rect x="610" y="122" width="400" height="56" rx="10" fill="#111827"/>
+<text x="810.0" y="146" font-size="16" font-weight="800" fill="#FFFFFF" text-anchor="middle">AWS 계정 A · Govlens</text>
+<text x="810.0" y="167" font-size="12" font-weight="400" fill="#D1D5DB" text-anchor="middle">새로 만드는 계정</text>
+<rect x="1030" y="122" width="390" height="56" rx="10" fill="#111827"/>
+<text x="1225.0" y="146" font-size="16" font-weight="800" fill="#FFFFFF" text-anchor="middle">AWS 계정 B · 고객 리소스</text>
+<text x="1225.0" y="167" font-size="12" font-weight="400" fill="#D1D5DB" text-anchor="middle">이미 운영 중인 계정 (EC2·RDS·S3·ALB 등)</text>
+<rect x="20" y="192" width="1400" height="240" rx="12" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="62" cy="232" r="20" fill="#111827"/>
+<text x="62" y="239" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="30" y="278" font-size="16" font-weight="800" fill="#1F2937" text-anchor="start">Govlens 설치</text>
+<text x="30" y="298" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">플랫폼 관리자</text>
+<rect x="204" y="206" width="372" height="65" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="226" cy="227" r="11" fill="#2563EB"/>
+<text x="226" y="231.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text>
+<text x="244" y="232" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">Govlens 코드 복사</text>
+<text x="220" y="254" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">회사 GitHub에 플랫폼 저장소로 둔다</text>
+<rect x="204" y="290" width="372" height="84" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="226" cy="311" r="11" fill="#2563EB"/>
+<text x="226" y="315.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">d</text>
+<text x="244" y="316" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">GitHub App 만들기</text>
+<text x="220" y="338" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">나중에 고객 저장소에 수정 PR을 올릴 때 쓴다</text>
+<text x="220" y="357" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">(코드·PR·실행 권한만, 워크플로 수정 불가)</text>
+<rect x="624" y="206" width="372" height="65" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="646" cy="227" r="11" fill="#2563EB"/>
+<text x="646" y="231.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text>
+<text x="664" y="232" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">배포용 기본 권한 (bootstrap)</text>
+<text x="640" y="254" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">GitHub가 승인된 배포만 할 수 있게 한다</text>
+<rect x="624" y="290" width="372" height="103" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="646" cy="311" r="11" fill="#2563EB"/>
+<text x="646" y="315.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">c</text>
+<text x="664" y="316" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">Govlens 설치 (foundation)</text>
+<text x="640" y="338" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">화면 · API · 평가/조치 일꾼 · AI 모델 연결</text>
+<text x="640" y="357" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">→ &#x27;Worker&#x27; 역할이 생긴다</text>
+<text x="640" y="376" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">   (나중에 계정 B를 읽을 주체)</text>
+<text x="1225" y="316" font-size="13" font-weight="600" fill="#9CA3AF" text-anchor="middle">아직 아무것도 하지 않는다</text>
+<path d="M576,241 L624,241" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#ink)"/>
+<text x="600" y="232" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">배포 승인</text>
+<path d="M810,271 L810,290" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#ink)"/>
+<rect x="20" y="444" width="1400" height="644" rx="12" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="62" cy="484" r="20" fill="#111827"/>
+<text x="62" y="491" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="30" y="530" font-size="16" font-weight="800" fill="#1F2937" text-anchor="start">계정 B 연결</text>
+<text x="30" y="550" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">워크로드 담당자</text>
+<rect x="1044" y="458" width="362" height="160" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="1066" cy="479" r="11" fill="#16A34A"/>
+<text x="1066" y="483.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text>
+<text x="1084" y="484" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">Terraform 권한 정책 쓰기 (고객이 직접)</text>
+<text x="1060" y="506" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">Terraform이 계정 B에서 할 수 있는 일의 목록</text>
+<text x="1060" y="525" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· plan 정책: 보기만 (Describe · Get · List)</text>
+<text x="1060" y="544" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· apply 정책: 만들기 · 고치기 · 지우기</text>
+<text x="1060" y="563" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 우리 코드가 다루는 서비스만 넣는다</text>
+<text x="1060" y="582" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">  예) 코드에 EC2 · RDS만 있으면 EC2 · RDS만</text>
+<text x="1060" y="601" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 모든 권한(AdministratorAccess)은 금지</text>
+<rect x="1044" y="648" width="362" height="198" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="1066" cy="669" r="11" fill="#16A34A"/>
+<text x="1066" y="673.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text>
+<text x="1084" y="674" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">연결 스택 배포 (Govlens 템플릿, 값만 넣음)</text>
+<text x="1060" y="696" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">모든 고객이 같은 템플릿 · 한 번 실행하면 생기는 것</text>
+<text x="1060" y="715" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· plan 역할 ← plan 정책</text>
+<text x="1060" y="734" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">    workload-plan 환경의 GitHub Actions만</text>
+<text x="1060" y="753" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· apply 역할 ← plan + apply 정책</text>
+<text x="1060" y="772" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">    workload-apply 환경에서 승인된 뒤에만</text>
+<text x="1060" y="791" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· read 역할: 계정 A의 Worker만, 보기만</text>
+<text x="1060" y="810" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· 상태 버킷(장부 금고) · 잠금 테이블</text>
+<text x="1060" y="829" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">    잠금 = 두 명이 동시에 장부를 고치지 못하게</text>
+<rect x="1044" y="876" width="362" height="198" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="1066" cy="897" r="11" fill="#16A34A"/>
+<text x="1066" y="901.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">c</text>
+<text x="1084" y="902" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">기존 장부(state) 옮기기</text>
+<text x="1060" y="924" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">이미 Terraform을 쓰던 고객만 (새로 시작하면 건너뜀)</text>
+<text x="1060" y="943" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">새 금고가 비어 있으면 plan이 &#x27;전부 새로 만들기&#x27;로 나온다</text>
+<text x="1060" y="962" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">① 배포 멈춤</text>
+<text x="1060" y="981" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">② terraform init -migrate-state 로 새 금고에 복사</text>
+<text x="1060" y="1000" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">③ terraform plan = &#x27;No changes&#x27; 확인</text>
+<text x="1060" y="1019" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">④ 예전 장부는 지우지 않고 보관</text>
+<text x="1060" y="1038" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">콘솔에서 손으로 만든 리소스는</text>
+<text x="1060" y="1057" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">  코드에 블록을 쓰고 terraform import로 장부에 등록</text>
+<path d="M1225,618 L1225,648" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#ink)"/>
+<text x="1235" y="638" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">정책 주소를 넘긴다</text>
+<path d="M1225,846 L1225,876" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#ink)"/>
+<text x="1235" y="866" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">새 금고 주소로</text>
+<rect x="204" y="458" width="372" height="141" rx="9" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.6"/>
+<circle cx="226" cy="479" r="11" fill="#16A34A"/>
+<text x="226" y="483.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">d</text>
+<text x="244" y="484" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">고객 Terraform 저장소 정리</text>
+<text x="220" y="506" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· plan · apply 워크플로 파일 넣기</text>
+<text x="220" y="525" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 승인자 지정 (실행자 ≠ 승인자)</text>
+<text x="220" y="544" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· GitHub App 설치</text>
+<text x="220" y="563" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 기존 배포 경로 끄기 (장부를 한 곳만 쓰게)</text>
+<text x="220" y="582" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 장부 옮긴 뒤 plan = &#x27;변경 없음&#x27; 확인</text>
+<rect x="204" y="629" width="372" height="160" rx="9" fill="#FFFFFF" stroke="#6B7280" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="218" y="655" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">먼저 알아 둘 것: Terraform의 준비물 3가지</text>
+<text x="220" y="677" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· 설계도 = 코드 (&#x27;이렇게 있어야 한다&#x27;)</text>
+<text x="220" y="696" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· 장부 = state (&#x27;실제로 무엇을 만들었나&#x27;)</text>
+<text x="220" y="715" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start">· 출입증 = 권한 (&#x27;AWS에서 무엇을 해도 되나&#x27;)</text>
+<text x="220" y="734" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">plan은 설계도 · 장부 · 실제 AWS를 비교해</text>
+<text x="220" y="753" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">무엇을 바꿀지 계산한다. Govlens 구조에서는</text>
+<text x="220" y="772" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">사람이 아니라 GitHub Actions가 실행한다.</text>
+<path d="M390,374 L390,458" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#ink)"/>
+<text x="400" y="446" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="start" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">설치</text>
+<path d="M960,393 L960,707 L1044,707" stroke="#EA580C" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#link)"/>
+<text x="948" y="671" font-size="12.5" font-weight="700" fill="#EA580C" text-anchor="end" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">Worker 역할 주소를 넘겨,</text>
+<text x="948" y="687" font-size="12.5" font-weight="700" fill="#EA580C" text-anchor="end" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">Worker만 read 역할을 쓰게 묶는다</text>
+<rect x="20" y="1100" width="1400" height="150" rx="12" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="62" cy="1140" r="20" fill="#111827"/>
+<text x="62" y="1147" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="30" y="1186" font-size="16" font-weight="800" fill="#1F2937" text-anchor="start">평가 대상 등록</text>
+<text x="30" y="1206" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">플랫폼 관리자</text>
+<rect x="624" y="1114" width="372" height="122" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="646" cy="1135" r="11" fill="#2563EB"/>
+<text x="646" y="1139.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text>
+<text x="664" y="1140" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">평가 대상 넣고 다시 배포</text>
+<text x="640" y="1162" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 계정 B 번호 · read 역할 주소</text>
+<text x="640" y="1181" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 고객 저장소 이름 · 평가할 리소스 목록</text>
+<text x="640" y="1200" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">· 지원 종류: S3 · EC2 · RDS · ALB</text>
+<text x="640" y="1219" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">  (계정 보안 설정은 자동 포함)</text>
+<rect x="1044" y="1114" width="362" height="103" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="1066" cy="1135" r="11" fill="#2563EB"/>
+<text x="1066" y="1139.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">b</text>
+<text x="1084" y="1140" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">배포 완료 신호 길 열기</text>
+<text x="1060" y="1162" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">계정 B의 apply가 끝나면 계정 A로</text>
+<text x="1060" y="1181" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">&#x27;배포 끝&#x27; 신호를 보낸다</text>
+<text x="1060" y="1200" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">→ A의 이벤트 버스가 B의 apply 역할만 허용</text>
+<text x="390" y="1168" font-size="13" font-weight="600" fill="#9CA3AF" text-anchor="middle">저장소 쪽은 할 일 없음</text>
+<path d="M1044,787 L900,787 L900,1114" stroke="#EA580C" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#link)"/>
+<text x="888" y="823" font-size="12.5" font-weight="700" fill="#EA580C" text-anchor="end" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">read 역할 주소를 돌려준다</text>
+<text x="888" y="839" font-size="12.5" font-weight="700" fill="#EA580C" text-anchor="end" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">(보호된 경로로)</text>
+<path d="M1044,1165 L996,1165" stroke="#EA580C" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#link)"/>
+<text x="1020" y="1153" font-size="12.5" font-weight="700" fill="#EA580C" text-anchor="middle" paint-order="stroke" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round">완료 신호</text>
+<line x1="1020" y1="192" x2="1020" y2="1380" stroke="#D1D5DB" stroke-dasharray="4 5"/>
+<line x1="600" y1="192" x2="600" y2="1380" stroke="#D1D5DB" stroke-dasharray="4 5"/>
+<rect x="20" y="1262" width="1400" height="118" rx="12" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="62" cy="1302" r="20" fill="#111827"/>
+<text x="62" y="1309" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="30" y="1348" font-size="16" font-weight="800" fill="#1F2937" text-anchor="start">시험 운전</text>
+<text x="30" y="1368" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">둘 다</text>
+<rect x="204" y="1276" width="1202" height="65" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="226" cy="1297" r="11" fill="#7C3AED"/>
+<text x="226" y="1301.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">a</text>
+<text x="244" y="1302" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">한 바퀴 돌려 보기 (sandbox 계정에서 먼저)</text>
+<text x="220" y="1324" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">정책 문서 올리기 → 평가 → 조치 PR → 승인 → 배포 → 다시 평가</text>
+<rect x="20" y="1396" width="1400" height="88" rx="12" fill="#FFFBEB" stroke="#F59E0B"/>
+<text x="36" y="1424" font-size="15" font-weight="800" fill="#1F2937" text-anchor="start">고객 리소스 종류가 바뀌면?</text>
+<text x="36" y="1448" font-size="13" font-weight="400" fill="#1F2937" text-anchor="start">· 지원 종류 안에서 늘거나 줄 때: 고객이 2-a Terraform 정책과 3-a 평가 대상 목록만 고친다.</text>
+<text x="36" y="1469" font-size="13" font-weight="400" fill="#1F2937" text-anchor="start">· 새 종류(예: DynamoDB)일 때: Govlens가 새 버전을 낸다(읽는 코드 · read 역할 권한 · 규칙). 고객은 2-b 연결 스택만 새 템플릿으로 갱신한다. 입력하면 파일이 자동으로 바뀌는 방식은 아니다.</text>
+</svg>
