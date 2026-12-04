@@ -114,9 +114,10 @@ class BootstrapExecutionRoleCoversFoundationTest(unittest.TestCase):
                 )
 
     def test_alarm_management_is_scoped_to_the_actions_cloudformation_needs(self) -> None:
-        """`cloudwatch:*` would also cover dashboards, log-based metrics and more; keep it narrow.
+        """`cloudwatch:*` would also cover log-based metrics, metric streams and more; keep it narrow.
 
-        The tag actions exist because stack-level tags (DEC-0030) propagate to the alarm.
+        The tag actions exist because stack-level tags (DEC-0030) propagate to the alarm. The
+        dashboard actions serve `OperationsDashboard` and are checked for scope separately.
         """
         for bootstrap in BOOTSTRAPS:
             with self.subTest(bootstrap=bootstrap.name):
@@ -136,12 +137,39 @@ class BootstrapExecutionRoleCoversFoundationTest(unittest.TestCase):
                     cloudwatch_actions,
                     {
                         "cloudwatch:DeleteAlarms",
+                        "cloudwatch:DeleteDashboards",
                         "cloudwatch:DescribeAlarms",
+                        "cloudwatch:GetDashboard",
                         "cloudwatch:ListTagsForResource",
+                        "cloudwatch:PutDashboard",
                         "cloudwatch:PutMetricAlarm",
                         "cloudwatch:TagResource",
                         "cloudwatch:UntagResource",
                     },
+                )
+
+    def test_dashboard_management_is_confined_to_this_project_and_environment(self) -> None:
+        """The execution role may only write dashboards named like the foundation's own."""
+        dashboard_actions = {
+            "cloudwatch:DeleteDashboards",
+            "cloudwatch:GetDashboard",
+            "cloudwatch:PutDashboard",
+        }
+        for bootstrap in BOOTSTRAPS:
+            with self.subTest(bootstrap=bootstrap.name):
+                role = _template(bootstrap)["Resources"]["FoundationExecutionRole"]
+                statements = [
+                    statement
+                    for policy in role["Properties"]["Policies"]
+                    for statement in policy["PolicyDocument"]["Statement"]
+                    if dashboard_actions & set(statement["Action"])
+                ]
+                self.assertEqual(len(statements), 1)
+                self.assertEqual(set(statements[0]["Action"]), dashboard_actions)
+                self.assertEqual(
+                    statements[0]["Resource"],
+                    "arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/"
+                    "${ProjectName}-${PlatformEnvironment}-*",
                 )
 
     def test_bootstrap_variants_grant_the_same_execution_role_services(self) -> None:

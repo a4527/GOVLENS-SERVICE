@@ -48,7 +48,7 @@
 | Domain/AI structured-output Schema | [CONTRACTS.md](docs/design/CONTRACTS.md)와 `packages/contracts/` (실행 가능한 Contract가 우선) |
 | DynamoDB/S3 Artifact 모델과 접근 패턴 | [DATABASE.md](docs/design/DATABASE.md) |
 | 사용자 정책 업로드·문서 형식·파싱·승인 경계 | [POLICY_INGESTION.md](docs/design/POLICY_INGESTION.md) |
-| 아키텍처 그림(구조·배포 경로·런타임 보안·고객 세팅 흐름·API Runtime 수명 SVG) | [architecture/](docs/design/architecture/) — 그림만 둔다. 설명은 README 아키텍처 개요·DESIGN·RUNBOOK |
+| 아키텍처 그림(구조·배포 경로·런타임 보안·고객 세팅 흐름·API Runtime 수명·알람·추적·지표 SVG) | [architecture/](docs/design/architecture/) — 그림만 둔다. 설명은 README 아키텍처 개요·DESIGN·RUNBOOK |
 | 이름 규칙(브랜치·커밋·코드·AWS 리소스) | [NAMING.md](docs/design/NAMING.md) |
 | 평가 품질 측정·모델 선택 근거 | [evaluations/](docs/evaluations/), [GOLDEN-RELEASE-GATE.md](docs/evaluations/GOLDEN-RELEASE-GATE.md) |
 | 고객 계정 배포·onboarding·인증 확인 | [RUNBOOK.md](docs/RUNBOOK.md) — 배포 절차는 이 파일 하나에만 둔다 |

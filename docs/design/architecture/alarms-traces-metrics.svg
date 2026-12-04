@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1456" viewBox="0 0 1600 1456" font-family="Malgun Gothic, Noto Sans CJK KR, Apple SD Gothic Neo, Inter, sans-serif">
+<defs>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker>
+</defs>
+<rect width="1600" height="1456" fill="#FFFFFF"/>
+<rect x="16" y="116" width="1568" height="406" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="154" r="20" fill="#111827"/>
+<text x="54" y="161" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="30" y="202" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">알람</text>
+<text x="30" y="227" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">문제가 생기면</text>
+<text x="30" y="244" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">메일로</text>
+<rect x="16" y="536" width="1568" height="382" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="574" r="20" fill="#111827"/>
+<text x="54" y="581" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="30" y="622" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">추적</text>
+<text x="30" y="643" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">(X-Ray)</text>
+<text x="30" y="668" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">표본 요청마다</text>
+<rect x="16" y="932" width="1568" height="500" rx="14" fill="#F9FAFB" stroke="#D1D5DB"/>
+<circle cx="54" cy="970" r="20" fill="#111827"/>
+<text x="54" y="977" font-size="19" font-weight="800" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="30" y="1018" font-size="16.5" font-weight="800" fill="#1F2937" text-anchor="start">지표</text>
+<text x="30" y="1043" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">계속 쌓인다</text>
+<text x="28" y="44" font-size="25" font-weight="800" fill="#1F2937" text-anchor="start">알람 · 추적 · 지표 한 장 정리</text>
+<text x="28" y="70" font-size="13" font-weight="400" fill="#4B5563" text-anchor="start">모두 foundation 스택과 코드가 만든다.  근거: platform-foundation.yaml · packages/common/metrics.py · tracing.py · bedrock.py · apps/backend/jobs/sqs.py</text>
+<rect x="28" y="84" width="16" height="16" rx="4" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<text x="51" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">AWS 기본 지표</text>
+<rect x="167" y="84" width="16" height="16" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+<text x="190" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">알람</text>
+<rect x="245" y="84" width="16" height="16" rx="4" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<text x="268" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">알림</text>
+<rect x="323" y="84" width="16" height="16" rx="4" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="346" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">X-Ray · Govlens 지표</text>
+<rect x="513" y="84" width="16" height="16" rx="4" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="536" y="97" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="start">없음 · 조건부</text>
+<rect x="196.0" y="132" width="322.5" height="100" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<circle cx="218.0" cy="152" r="11" fill="#0891B2"/>
+<text x="218.0" y="156.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="236.0" y="157" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">AWS 기본 지표</text>
+<text x="210.0" y="178" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AWS/SQS: 큐 메시지 수 · 대기 시간</text>
+<text x="210.0" y="196" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AWS/Lambda: Errors · Throttles</text>
+<text x="210.0" y="214" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AWS가 자동으로 모은다</text>
+<rect x="548.5" y="132" width="322.5" height="100" rx="9" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+<circle cx="570.5" cy="152" r="11" fill="#DC2626"/>
+<text x="570.5" y="156.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="588.5" y="157" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">CloudWatch 알람 16개</text>
+<text x="562.5" y="178" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">5분 단위로 지표를 보고 판정</text>
+<text x="562.5" y="196" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">조건을 넘으면 ALARM 상태</text>
+<text x="562.5" y="214" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">데이터 없음(트래픽 없음)은 정상</text>
+<rect x="901.0" y="132" width="322.5" height="100" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.6"/>
+<circle cx="923.0" cy="152" r="11" fill="#2563EB"/>
+<text x="923.0" y="156.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="941.0" y="157" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">SNS 토픽</text>
+<text x="915.0" y="178" font-size="11.3" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">govlens-&lt;환경&gt;-operations-alarms</text>
+<text x="915.0" y="196" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">이 계정의 CloudWatch만 보낼 수 있음</text>
+<text x="915.0" y="214" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">TLS 아닌 전송은 거부</text>
+<rect x="1253.5" y="132" width="322.5" height="100" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<circle cx="1275.5" cy="152" r="11" fill="#9CA3AF"/>
+<text x="1275.5" y="156.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1293.5" y="157" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">이메일 구독</text>
+<text x="1267.5" y="178" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">ALARM_NOTIFICATION_EMAIL 값이 있을 때만</text>
+<text x="1267.5" y="196" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">메일의 확인 링크를 눌러야 시작</text>
+<text x="1267.5" y="214" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">비어 있으면 토픽만 있고 받는 사람 없음</text>
+<path d="M518.5,170 L548.5,170" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M871.0,170 L901.0,170" stroke="#1F2937" stroke-width="2" fill="none" marker-end="url(#k)"/>
+<path d="M1223.5,170 L1253.5,170" stroke="#1F2937" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#k)"/>
+<rect x="196" y="250" width="1000" height="256" rx="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/>
+<path d="M197,284 L197,260 Q197,251 206,251 L1186,251 Q1195,251 1195,260 L1195,284 Z" fill="#FEF2F2"/>
+<line x1="196" y1="284" x2="1196" y2="284" stroke="#DC2626"/>
+<text x="210" y="273" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">알람 16개 = 4종류 × 4대상 (평가 · 조치 · 배포 · 정책 작성)</text>
+<text x="1184" y="273" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">이름: govlens-&lt;환경&gt;-&lt;대상&gt;-…</text>
+<text x="210" y="302" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">종류</text>
+<text x="360" y="302" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">보는 지표</text>
+<text x="610" y="302" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">울리는 조건</text>
+<text x="840" y="302" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">뜻</text>
+<text x="1060" y="302" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">이름 끝</text>
+<line x1="206" y1="310" x2="1186" y2="310" stroke="#E5E7EB"/>
+<text x="210" y="329" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">DLQ에 쌓임</text>
+<text x="360" y="329" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">AWS/SQS · DLQ</text>
+<text x="360" y="347" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">ApproximateNumberOfMessagesVisible</text>
+<text x="610" y="329" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">DLQ 메시지 &gt; 0</text>
+<text x="610" y="347" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">5분 최대값, 한 번이면 울림</text>
+<text x="840" y="329" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">재시도를 다 쓰고</text>
+<text x="840" y="347" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">결과 없이 멈춘 작업이 있다</text>
+<text x="1060" y="329" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">-dlq</text>
+<line x1="206" y1="358" x2="1186" y2="358" stroke="#E5E7EB"/>
+<text x="210" y="377" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">큐 대기 시간</text>
+<text x="360" y="377" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">AWS/SQS · 작업 큐</text>
+<text x="360" y="395" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">ApproximateAgeOfOldestMessage</text>
+<text x="610" y="377" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">가장 오래된 메시지 &gt; 30분</text>
+<text x="610" y="395" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">5분씩 2번 연속</text>
+<text x="840" y="377" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Worker가 일을</text>
+<text x="840" y="395" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">못 따라가거나 멈췄다</text>
+<text x="1060" y="377" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">-queue-age</text>
+<line x1="206" y1="406" x2="1186" y2="406" stroke="#E5E7EB"/>
+<text x="210" y="425" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">Worker 오류</text>
+<text x="360" y="425" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">AWS/Lambda · Worker</text>
+<text x="360" y="443" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">Errors</text>
+<text x="610" y="425" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">5분 합계 &gt; 0</text>
+<text x="840" y="425" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Worker Lambda</text>
+<text x="840" y="443" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">실행이 실패했다</text>
+<text x="1060" y="425" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">-worker-errors</text>
+<line x1="206" y1="454" x2="1186" y2="454" stroke="#E5E7EB"/>
+<text x="210" y="473" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">Worker throttle</text>
+<text x="360" y="473" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">AWS/Lambda · Worker</text>
+<text x="360" y="491" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">Throttles</text>
+<text x="610" y="473" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">5분 합계 &gt; 0</text>
+<text x="840" y="473" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">동시 실행 한도에</text>
+<text x="840" y="491" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">막혀 못 돌았다</text>
+<text x="1060" y="473" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">-worker-throttles</text>
+<rect x="1216" y="250" width="360" height="141" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="1230" y="275" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">알람이 없는 것 (지금 상태)</text>
+<text x="1230" y="297" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· API Lambda (실행 실패도, 500 응답도)</text>
+<text x="1230" y="316" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· Pre-Token · Outbox Sweeper ·</text>
+<text x="1230" y="335" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">  Apply Completion Lambda</text>
+<text x="1230" y="354" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· Govlens 지표 (Bedrock 오류 등)</text>
+<text x="1230" y="373" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· API Gateway (액세스 로그도 꺼짐)</text>
+<rect x="196.0" y="552" width="322.5" height="100" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="218.0" cy="572" r="11" fill="#7C3AED"/>
+<text x="218.0" y="576.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="236.0" y="577" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">함수 구간 (자동)</text>
+<text x="210.0" y="598" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Lambda 8개 모두 X-Ray Active</text>
+<text x="210.0" y="616" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">표본으로 뽑힌 요청만 기록</text>
+<text x="210.0" y="634" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">요청 하나 = trace 하나</text>
+<rect x="548.5" y="552" width="322.5" height="100" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="570.5" cy="572" r="11" fill="#7C3AED"/>
+<text x="570.5" y="576.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="588.5" y="577" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">하위 구간 (tracing.py)</text>
+<text x="562.5" y="598" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AWS 호출: 서비스·동작·리전·상태</text>
+<text x="562.5" y="616" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">HTTP 호출: 메서드·호스트·상태</text>
+<text x="562.5" y="634" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">예외: 종류 이름만</text>
+<rect x="901.0" y="552" width="322.5" height="100" rx="9" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.6"/>
+<circle cx="923.0" cy="572" r="11" fill="#0891B2"/>
+<text x="923.0" y="576.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="941.0" y="577" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">SQS 메시지</text>
+<text x="915.0" y="598" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">AWSTraceHeader 속성에</text>
+<text x="915.0" y="616" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">지금 trace ID를 실어 보낸다</text>
+<text x="915.0" y="634" font-size="11.3" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">apps/backend/jobs/sqs.py</text>
+<rect x="1253.5" y="552" width="322.5" height="100" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="1275.5" cy="572" r="11" fill="#7C3AED"/>
+<text x="1275.5" y="576.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="1293.5" y="577" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Worker Lambda</text>
+<text x="1267.5" y="598" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">새 trace로 시작한다</text>
+<text x="1267.5" y="616" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">X-Ray가 보낸 쪽 trace와 잇는다</text>
+<text x="1267.5" y="634" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">(trace map의 점선)</text>
+<path d="M518.5,590 L548.5,590" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<path d="M871.0,590 L901.0,590" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<path d="M1223.5,590 L1253.5,590" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<rect x="196" y="670" width="1000" height="232" rx="9" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6"/>
+<path d="M197,704 L197,680 Q197,671 206,671 L1186,671 Q1195,671 1195,680 L1195,704 Z" fill="#F5F3FF"/>
+<line x1="196" y1="704" x2="1196" y2="704" stroke="#7C3AED"/>
+<text x="210" y="693" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">어디서 어떻게 남기나</text>
+<text x="210" y="722" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">항목</text>
+<text x="360" y="722" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">어디서</text>
+<text x="690" y="722" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">내용</text>
+<line x1="206" y1="730" x2="1186" y2="730" stroke="#E5E7EB"/>
+<text x="210" y="749" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">함수 구간</text>
+<text x="360" y="749" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">템플릿 TracingConfig: Active</text>
+<text x="690" y="749" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Lambda가 시작·끝·걸린 시간을 자동으로 기록</text>
+<line x1="206" y1="760" x2="1186" y2="760" stroke="#E5E7EB"/>
+<text x="210" y="779" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">하위 구간</text>
+<text x="360" y="779" font-size="11" font-weight="400" fill="#4B5563" text-anchor="start" font-family="Consolas, Menlo, monospace">packages/common/tracing.py</text>
+<text x="690" y="779" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">boto3(AWS)·urllib(HTTP) 호출을 감싸 직접 기록</text>
+<text x="690" y="797" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">X-Ray SDK는 쓰지 않는다</text>
+<line x1="206" y1="808" x2="1186" y2="808" stroke="#E5E7EB"/>
+<text x="210" y="827" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">보내는 길</text>
+<text x="360" y="827" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Lambda 안의 X-Ray daemon</text>
+<text x="690" y="827" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">UDP로 보낸다 · 표본(Sampled=1)이 아니면 보내지 않음</text>
+<line x1="206" y1="838" x2="1186" y2="838" stroke="#E5E7EB"/>
+<text x="210" y="857" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">Worker와 잇기</text>
+<text x="360" y="857" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">SQS 메시지 속성 AWSTraceHeader</text>
+<text x="690" y="857" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">2026-12-02 실측: botocore 헤더만으로는 링크가 안 생겨 직접 싣는다</text>
+<line x1="206" y1="868" x2="1186" y2="868" stroke="#E5E7EB"/>
+<text x="210" y="887" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">로그와 잇기</text>
+<text x="360" y="887" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">요약 로그 줄의 trace_id</text>
+<text x="690" y="887" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">로그에서 X-Ray의 같은 요청을 찾는다</text>
+<rect x="1216" y="670" width="360" height="160" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="1230" y="695" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">추적에 남기지 않는 것</text>
+<text x="1230" y="717" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· 요청 파라미터</text>
+<text x="1230" y="736" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">  (테이블 이름 · 버킷 키 · Prompt · IaC)</text>
+<text x="1230" y="755" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· 응답 본문</text>
+<text x="1230" y="774" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· URL 경로 · 쿼리</text>
+<text x="1230" y="793" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">  (저장소 이름 · 커밋 · 토큰)</text>
+<text x="1230" y="812" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">· 예외 메시지 (종류 이름만 남김)</text>
+<rect x="196" y="948" width="460" height="334" rx="9" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.6"/>
+<path d="M197,982 L197,958 Q197,949 206,949 L646,949 Q655,949 655,958 L655,982 Z" fill="#ECFEFF"/>
+<line x1="196" y1="982" x2="656" y2="982" stroke="#0891B2"/>
+<text x="210" y="971" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">AWS 기본 지표</text>
+<text x="644" y="971" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">설정 없음 · 무료</text>
+<text x="210" y="1000" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">네임스페이스</text>
+<text x="340" y="1000" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">주요 지표</text>
+<line x1="206" y1="1008" x2="646" y2="1008" stroke="#E5E7EB"/>
+<text x="210" y="1027" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">AWS/Lambda</text>
+<text x="340" y="1027" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Invocations · Errors · Duration</text>
+<text x="340" y="1045" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Throttles · ConcurrentExecutions</text>
+<line x1="206" y1="1056" x2="646" y2="1056" stroke="#E5E7EB"/>
+<text x="210" y="1075" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">AWS/SQS</text>
+<text x="340" y="1075" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">보이는 메시지 수 · 가장 오래된</text>
+<text x="340" y="1093" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">메시지 나이 등</text>
+<line x1="206" y1="1104" x2="646" y2="1104" stroke="#E5E7EB"/>
+<text x="210" y="1123" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">AWS/ApiGateway</text>
+<text x="340" y="1123" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Count · 4xx · 5xx · Latency</text>
+<text x="340" y="1141" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">(401 · 404도 4xx로 센다)</text>
+<line x1="206" y1="1152" x2="646" y2="1152" stroke="#E5E7EB"/>
+<text x="210" y="1171" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">알람</text>
+<text x="340" y="1171" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">16개 모두 이 지표만 쓴다</text>
+<line x1="206" y1="1182" x2="646" y2="1182" stroke="#E5E7EB"/>
+<text x="210" y="1201" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">보는 곳</text>
+<text x="340" y="1201" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">대시보드 govlens-&lt;환경&gt;-operations</text>
+<text x="340" y="1219" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">(합계 · 최대로 미리 맞춰 둠)</text>
+<line x1="206" y1="1230" x2="646" y2="1230" stroke="#E5E7EB"/>
+<text x="210" y="1249" font-size="12" font-weight="600" fill="#1F2937" text-anchor="start">주의</text>
+<text x="340" y="1249" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Errors는 &#x27;Lambda 실행 실패&#x27;만 센다</text>
+<text x="340" y="1267" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">코드가 500을 응답한 것은 안 센다</text>
+<rect x="676" y="948" width="900" height="250" rx="9" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.6"/>
+<path d="M677,982 L677,958 Q677,949 686,949 L1566,949 Q1575,949 1575,958 L1575,982 Z" fill="#F5F3FF"/>
+<line x1="676" y1="982" x2="1576" y2="982" stroke="#7C3AED"/>
+<text x="690" y="971" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">Govlens 지표 (EMF, 네임스페이스 Govlens)</text>
+<text x="1564" y="971" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="end">packages/common/metrics.py</text>
+<text x="690" y="1000" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">지표</text>
+<text x="1020" y="1000" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">언제 남기나</text>
+<text x="1350" y="1000" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="start">차원</text>
+<line x1="686" y1="1008" x2="1566" y2="1008" stroke="#E5E7EB"/>
+<text x="690" y="1027" font-size="11" font-weight="600" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">BedrockInvocations · BedrockLatency</text>
+<text x="690" y="1045" font-size="11" font-weight="600" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">BedrockInputTokens · BedrockOutputTokens</text>
+<text x="1020" y="1027" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Bedrock 호출이 성공할 때마다</text>
+<text x="1020" y="1045" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">(Latency는 ms, 토큰은 개수)</text>
+<text x="1350" y="1027" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Role</text>
+<line x1="686" y1="1056" x2="1566" y2="1056" stroke="#E5E7EB"/>
+<text x="690" y="1075" font-size="11" font-weight="600" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">BedrockErrors</text>
+<text x="1020" y="1075" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Bedrock 호출이 실패할 때</text>
+<text x="1350" y="1075" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Role · ErrorType</text>
+<line x1="686" y1="1086" x2="1566" y2="1086" stroke="#E5E7EB"/>
+<text x="690" y="1105" font-size="11" font-weight="600" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">TaskDeliveries · TaskRedeliveries</text>
+<text x="1020" y="1105" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Worker가 SQS 메시지를 받을 때</text>
+<text x="1020" y="1123" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">(재배달 = 멈췄다가 다시 처리)</text>
+<text x="1350" y="1105" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Worker</text>
+<line x1="686" y1="1134" x2="1566" y2="1134" stroke="#E5E7EB"/>
+<text x="690" y="1153" font-size="11" font-weight="600" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">EvaluationResults</text>
+<text x="1020" y="1153" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">평가 결과를 저장한 뒤</text>
+<text x="1350" y="1153" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Perspective · Status · DecidedBy</text>
+<line x1="686" y1="1164" x2="1566" y2="1164" stroke="#E5E7EB"/>
+<text x="690" y="1183" font-size="11" font-weight="600" fill="#1F2937" text-anchor="start" font-family="Consolas, Menlo, monospace">EvaluationExecutionErrors</text>
+<text x="1020" y="1183" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">평가 실행 오류가 있을 때</text>
+<text x="1350" y="1183" font-size="12" font-weight="400" fill="#4B5563" text-anchor="start">Perspective</text>
+<text x="196" y="1306" font-size="12" font-weight="700" fill="#4B5563" text-anchor="start">Govlens 지표가 만들어지는 길</text>
+<rect x="196.0" y="1316" width="322.5" height="100" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="218.0" cy="1336" r="11" fill="#7C3AED"/>
+<text x="218.0" y="1340.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="236.0" y="1341" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">코드가 한 줄 쓴다</text>
+<text x="210.0" y="1362" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">metrics.py가 stdout에</text>
+<text x="210.0" y="1380" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">&#x27;_aws&#x27;가 든 JSON 한 줄을 쓴다</text>
+<text x="210.0" y="1398" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">PutMetricData 호출도 추가 권한도 없음</text>
+<rect x="548.5" y="1316" width="322.5" height="100" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="570.5" cy="1336" r="11" fill="#7C3AED"/>
+<text x="570.5" y="1340.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="588.5" y="1341" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">로그 그룹에 저장</text>
+<text x="562.5" y="1362" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">그 Lambda의 로그 그룹으로 간다</text>
+<text x="562.5" y="1380" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">로그 줄로도 그대로 남는다</text>
+<text x="562.5" y="1398" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">(보관 기간 = 로그와 같음)</text>
+<rect x="901.0" y="1316" width="322.5" height="100" rx="9" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.6"/>
+<circle cx="923.0" cy="1336" r="11" fill="#7C3AED"/>
+<text x="923.0" y="1340.5" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="941.0" y="1341" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">CloudWatch가 지표로 변환</text>
+<text x="915.0" y="1362" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">&#x27;_aws&#x27; 줄만 골라</text>
+<text x="915.0" y="1380" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">Govlens 네임스페이스 지표로 만든다</text>
+<text x="915.0" y="1398" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">콘솔 Metrics에서 본다</text>
+<rect x="1253.5" y="1316" width="322.5" height="100" rx="9" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="1267.5" y="1341" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">지표에 넣지 않는 것</text>
+<text x="1267.5" y="1362" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">고객 ID · 리소스 ID · Rule ID</text>
+<text x="1267.5" y="1380" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">(차원은 고정 6개 목록만 허용)</text>
+<text x="1267.5" y="1398" font-size="12.2" font-weight="400" fill="#4B5563" text-anchor="start">고객별로는 로그의 job_id로 찾는다</text>
+<path d="M518.5,1354 L548.5,1354" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#p)"/>
+<path d="M871.0,1354 L901.0,1354" stroke="#7C3AED" stroke-width="2" fill="none" marker-end="url(#p)"/>
+</svg>

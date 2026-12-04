@@ -175,6 +175,15 @@ Resources:
                   - sns:Unsubscribe
                   - sns:UntagResource
                 Resource: !Sub "arn:${AWS::Partition}:sns:*:${AWS::AccountId}:${ProjectName}-${PlatformEnvironment}-*"
+              # 운영 대시보드. 이 프로젝트·환경 이름 prefix의 대시보드만 만들고 고치고 지울 수 있다.
+              # 없으면 foundation의 OperationsDashboard에서 AccessDenied로 스택 전체가 롤백된다.
+              - Sid: ProvisionFoundationDashboard
+                Effect: Allow
+                Action:
+                  - cloudwatch:DeleteDashboards
+                  - cloudwatch:GetDashboard
+                  - cloudwatch:PutDashboard
+                Resource: !Sub "arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/${ProjectName}-${PlatformEnvironment}-*"
               - Sid: ProvisionFoundationStorageAndAudit
                 Effect: Allow
                 Action:

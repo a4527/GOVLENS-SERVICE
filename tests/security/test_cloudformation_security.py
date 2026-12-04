@@ -450,6 +450,29 @@ class CloudFormationSecurityTest(unittest.TestCase):
         self.assertEqual(watched("Errors", "AWS/Lambda"), workers)
         self.assertEqual(watched("Throttles", "AWS/Lambda"), workers)
 
+    def test_operations_dashboard_shows_every_alarm_lambda_and_queue(self) -> None:
+        """한 화면에서 빠지는 것이 없게: 알람 전부, Lambda 전부, 작업 큐·DLQ 전부, HTTP API."""
+        dashboards = [
+            _properties(resource)
+            for resource in self.resources.values()
+            if resource["Type"] == "AWS::CloudWatch::Dashboard"
+        ]
+        self.assertEqual(len(dashboards), 1)
+        body = str(dashboards[0]["DashboardBody"])
+        json.loads(re.sub(r"\$\{[^}]+\}", "x", body))
+        referenced = set(re.findall(r"\$\{([^}]+)\}", body))
+        by_type: dict[str, set[str]] = {}
+        for name, resource in self.resources.items():
+            by_type.setdefault(str(resource["Type"]), set()).add(name)
+        self.assertLessEqual(
+            {f"{name}.Arn" for name in by_type["AWS::CloudWatch::Alarm"]}, referenced
+        )
+        self.assertLessEqual(by_type["AWS::Lambda::Function"], referenced)
+        self.assertLessEqual(
+            {f"{name}.QueueName" for name in by_type["AWS::SQS::Queue"]}, referenced
+        )
+        self.assertIn("HttpApi", referenced)
+
     def test_every_workflow_queue_has_a_consumer(self) -> None:
         """큐만 있고 소비자가 없으면 task는 재시도만 반복하다 DLQ로 간다."""
         mappings = {

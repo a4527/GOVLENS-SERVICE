@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- 운영 대시보드를 추가했다. CloudWatch 콘솔에서 대시보드 하나를 열면 알람 16개 상태, Lambda 실패·throttle 횟수, 큐 대기 시간·DLQ, API Gateway 4xx·5xx, Bedrock 호출·오류가 한 화면에 보인다. 이미 배포된 계정은 bootstrap 스택을 먼저 다시 배포해야 한다. (O-06)
+- 알람 16개와 SNS 알림, X-Ray 추적, AWS 기본 지표와 Govlens 지표를 그림 한 장으로 정리해 DESIGN Observability에 붙였다.
 - API Runtime(Lambda `api`) 하나가 배포로 만들어지고, API Gateway로 연결되고, 요청을 처리하며 어떤 로그를 언제 남기는지 그림 한 장으로 정리해 DESIGN Observability에 붙였다.
 - 고객사 첫 세팅 흐름을 그림 한 장으로 그렸다. 이미 리소스가 있는 계정을 연결할 때의 Terraform 권한 정책·연결 스택·기존 state 옮기기를 자세히 담고 RUNBOOK §6.8에 붙였다.
 
