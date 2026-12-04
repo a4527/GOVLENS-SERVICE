@@ -473,6 +473,23 @@ class CloudFormationSecurityTest(unittest.TestCase):
         )
         self.assertIn("HttpApi", referenced)
 
+    def test_operations_dashboard_metric_entries_are_arrays(self) -> None:
+        """CloudWatch는 `metrics`의 각 항목(SEARCH 식 포함)을 배열로만 받는다.
+
+        2026-12-04 첫 배포에서 SEARCH 식 7개를 객체로만 둬 `Should be array` 14건으로
+        `OperationsDashboard`가 거부되고 foundation 스택 전체가 롤백됐다.
+        """
+        body = next(
+            str(_properties(resource)["DashboardBody"])
+            for resource in self.resources.values()
+            if resource["Type"] == "AWS::CloudWatch::Dashboard"
+        )
+        widgets = json.loads(re.sub(r"\$\{[^}]+\}", "x", body))["widgets"]
+        for index, widget in enumerate(widgets):
+            for entry in widget.get("properties", {}).get("metrics", []):
+                with self.subTest(widget=index, entry=entry):
+                    self.assertIsInstance(entry, list)
+
     def test_every_workflow_queue_has_a_consumer(self) -> None:
         """큐만 있고 소비자가 없으면 task는 재시도만 반복하다 DLQ로 간다."""
         mappings = {
