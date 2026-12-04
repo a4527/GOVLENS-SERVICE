@@ -121,7 +121,9 @@ def header():
         )
         text(x + 26, 100, name, 13, 600)
         x += 150
-    _out.append(f'<path d="M{x},95 L{x + 40},95" stroke="{LINK}" stroke-width="2" stroke-dasharray="6 5"/>')
+    _out.append(
+        f'<path d="M{x},95 L{x + 40},95" stroke="{LINK}" stroke-width="2" stroke-dasharray="6 5"/>'
+    )
     text(x + 50, 100, "계정 사이에 오가는 값·신호", 13, 600)
     heads = {
         "gh": ("GitHub · 회사 조직", "저장소 2개: Govlens 코드 · 고객 Terraform"),
@@ -130,7 +132,9 @@ def header():
     }
     for column, (title, sub) in heads.items():
         x0, x1 = COLUMNS[column]
-        _out.append(f'<rect x="{x0}" y="122" width="{x1 - x0}" height="56" rx="10" fill="#111827"/>')
+        _out.append(
+            f'<rect x="{x0}" y="122" width="{x1 - x0}" height="56" rx="10" fill="#111827"/>'
+        )
         text((x0 + x1) / 2, 146, title, 16, 800, "#FFFFFF", "middle")
         text((x0 + x1) / 2, 167, sub, 12, 400, "#D1D5DB", "middle")
 
@@ -142,22 +146,38 @@ def generate(target: Path) -> None:
     # Row 1 — install the platform in account A.
     r1 = (192, 432)
     row(*r1, "1", "Govlens 설치", "플랫폼 관리자")
-    gh_copy = box("gh", 206, "platform", "Govlens 코드 복사", ["회사 GitHub에 플랫폼 저장소로 둔다"], "a")
+    gh_copy = box(
+        "gh", 206, "platform", "Govlens 코드 복사", ["회사 GitHub에 플랫폼 저장소로 둔다"], "a"
+    )
     gh_app = box(
         "gh",
         290,
         "platform",
         "GitHub App 만들기",
-        ["나중에 고객 저장소에 수정 PR을 올릴 때 쓴다", "(코드·PR·실행 권한만, 워크플로 수정 불가)"],
+        [
+            "나중에 고객 저장소에 수정 PR을 올릴 때 쓴다",
+            "(코드·PR·실행 권한만, 워크플로 수정 불가)",
+        ],
         "d",
     )
-    a_boot = box("a", 206, "platform", "배포용 기본 권한 (bootstrap)", ["GitHub가 승인된 배포만 할 수 있게 한다"], "b")
+    a_boot = box(
+        "a",
+        206,
+        "platform",
+        "배포용 기본 권한 (bootstrap)",
+        ["GitHub가 승인된 배포만 할 수 있게 한다"],
+        "b",
+    )
     a_found = box(
         "a",
         290,
         "platform",
         "Govlens 설치 (foundation)",
-        ["화면 · API · 평가/조치 일꾼 · AI 모델 연결", "→ 'Worker' 역할이 생긴다", "   (나중에 계정 B를 읽을 주체)"],
+        [
+            "화면 · API · 평가/조치 일꾼 · AI 모델 연결",
+            "→ 'Worker' 역할이 생긴다",
+            "   (나중에 계정 B를 읽을 주체)",
+        ],
         "c",
     )
     text(1225, 316, "아직 아무것도 하지 않는다", 13, 600, MUTED, "middle")
@@ -263,7 +283,12 @@ def generate(target: Path) -> None:
 
     stack_mid = (b_stack[1] + b_stack[3]) // 2
     arrow([(960, a_found[3]), (960, stack_mid - 40), (b_stack[0], stack_mid - 40)], LINK, True)
-    label(948, stack_mid - 76, "Worker 역할 주소를 넘겨,\nWorker만 read 역할을 쓰게 묶는다", anchor="end")
+    label(
+        948,
+        stack_mid - 76,
+        "Worker 역할 주소를 넘겨,\nWorker만 read 역할을 쓰게 묶는다",
+        anchor="end",
+    )
 
     # Row 3 — register targets in account A.
     r3_top = r2[1] + 12
@@ -359,7 +384,9 @@ def generate(target: Path) -> None:
         'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker>\n'
         '<marker id="link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
         f'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{LINK}"/></marker>\n</defs>\n'
-        f'<rect width="{WIDTH}" height="{height}" fill="#FFFFFF"/>\n' + "\n".join(_out) + "\n</svg>\n"
+        f'<rect width="{WIDTH}" height="{height}" fill="#FFFFFF"/>\n'
+        + "\n".join(_out)
+        + "\n</svg>\n"
     )
     target.write_text(svg, encoding="utf-8")
 
