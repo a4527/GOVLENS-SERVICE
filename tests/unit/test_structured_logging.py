@@ -154,6 +154,7 @@ class ApiRequestLogTest(unittest.TestCase):
         with (
             mock.patch.object(runtime, "configure_logging"),
             mock.patch.object(runtime, "_http_handler", return_value=handler),
+            mock.patch.object(runtime, "_HTTP_HANDLER", None),
         ):
             self.assertIs(runtime.lambda_handler(event, None), response)
         return json.loads(self.stream.getvalue().strip())
