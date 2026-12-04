@@ -1029,8 +1029,8 @@ Resources:
             "region": "${AWS::Region}", "stat": "Sum", "period": 300,
             "yAxis": {"left": {"min": 0, "showUnits": false}},
             "metrics": [
-            {"expression": "SEARCH('{Govlens,Role} MetricName=\"BedrockInvocations\"', 'Sum', 300)", "id": "invocations"},
-            {"expression": "SEARCH('{Govlens,ErrorType,Role} MetricName=\"BedrockErrors\"', 'Sum', 300)", "id": "errors"}
+            [{"expression": "SEARCH('{Govlens,Role} MetricName=\"BedrockInvocations\"', 'Sum', 300)", "id": "invocations"}],
+            [{"expression": "SEARCH('{Govlens,ErrorType,Role} MetricName=\"BedrockErrors\"', 'Sum', 300)", "id": "errors"}]
             ]
           }
         },
@@ -1041,7 +1041,7 @@ Resources:
             "region": "${AWS::Region}", "stat": "Maximum", "period": 300,
             "yAxis": {"left": {"min": 0, "showUnits": false}},
             "metrics": [
-            {"expression": "SEARCH('{Govlens,Role} MetricName=\"BedrockLatency\"', 'Maximum', 300)", "id": "latency"}
+            [{"expression": "SEARCH('{Govlens,Role} MetricName=\"BedrockLatency\"', 'Maximum', 300)", "id": "latency"}]
             ]
           }
         },
@@ -1052,8 +1052,8 @@ Resources:
             "region": "${AWS::Region}", "stat": "Sum", "period": 300,
             "yAxis": {"left": {"min": 0, "showUnits": false}},
             "metrics": [
-            {"expression": "SEARCH('{Govlens,Worker} MetricName=\"TaskDeliveries\"', 'Sum', 300)", "id": "deliveries"},
-            {"expression": "SEARCH('{Govlens,Worker} MetricName=\"TaskRedeliveries\"', 'Sum', 300)", "id": "redeliveries"}
+            [{"expression": "SEARCH('{Govlens,Worker} MetricName=\"TaskDeliveries\"', 'Sum', 300)", "id": "deliveries"}],
+            [{"expression": "SEARCH('{Govlens,Worker} MetricName=\"TaskRedeliveries\"', 'Sum', 300)", "id": "redeliveries"}]
             ]
           }
         },
@@ -1064,7 +1064,7 @@ Resources:
             "region": "${AWS::Region}", "stat": "Sum", "period": 300,
             "yAxis": {"left": {"min": 0, "showUnits": false}},
             "metrics": [
-            {"expression": "SEARCH('{Govlens,DecidedBy,Perspective,Status} MetricName=\"EvaluationResults\"', 'Sum', 300)", "id": "results"}
+            [{"expression": "SEARCH('{Govlens,DecidedBy,Perspective,Status} MetricName=\"EvaluationResults\"', 'Sum', 300)", "id": "results"}]
             ]
           }
         },
@@ -1075,7 +1075,7 @@ Resources:
             "region": "${AWS::Region}", "stat": "Sum", "period": 300,
             "yAxis": {"left": {"min": 0, "showUnits": false}},
             "metrics": [
-            {"expression": "SEARCH('{Govlens,Perspective} MetricName=\"EvaluationExecutionErrors\"', 'Sum', 300)", "id": "evalerrors"}
+            [{"expression": "SEARCH('{Govlens,Perspective} MetricName=\"EvaluationExecutionErrors\"', 'Sum', 300)", "id": "evalerrors"}]
             ]
           }
         }
