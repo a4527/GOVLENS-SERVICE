@@ -63,7 +63,7 @@ Customer Workload (EC2 / RDS / ALB / S3)
 └── AWS Resource Tool read-only access or approved GitHub Actions Apply only
 ```
 
-아키텍처 그림은 `design/architecture/`의 SVG 네 장과 아래 흐름 시퀀스다. SVG는 구조·배포·정책 그림 생성 스크립트로 관리하며, 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. `◇ planned`는 향후 배포할 연결이며, 사람 모양 표식은 GitHub Environment required reviewers다.
+아키텍처 그림은 `design/architecture/`의 SVG와 아래 흐름 시퀀스다. SVG는 그림마다 `scripts/generate_*_diagram(s).py` 생성 스크립트로 관리하며, 커밋본이 생성 결과와 다르면 `tests/unit/test_architecture_diagram.py`가 실패한다. `◇ planned`는 향후 배포할 연결이며, 사람 모양 표식은 GitHub Environment required reviewers다.
 
 | 그림 | 답하는 질문 | 위치 |
 | --- | --- | --- |
@@ -421,6 +421,10 @@ Job, Remediation은 record와 Job, 정책 추출은 추출 요청(후보 조회�
 - AI 출력은 Schema/Evidence/Permission/ID 검증과 CI, plan, Human Approval을 통과해야 한다.
 
 ## Observability
+
+![API Runtime 한 장 정리: 배포로 만들어지는 과정, API Gateway 연결, Lambda 안의 처리, 로그가 언제·어떻게 남는지](design/architecture/api-runtime-lifecycle.svg)
+
+그림은 `scripts/generate_api_runtime_diagram.py`로 생성한다. API Lambda 하나를 예로 들었고, 다른 Lambda도 같은 다섯 칸(만들기·연결·사용·로그·이어지는 것)으로 읽는다.
 
 CloudWatch Metrics/Logs, CloudTrail, X-Ray 또는 OpenTelemetry를 사용한다. 구조화 로그의 상관 키는 `request_id`, `job_id`, `assessment_id`, `rule_id`다. Assessment 성공률, 판정 분포, Lambda 오류/throttle, Bedrock 지연·토큰, Agent Workflow와 Tool 호출, Job 적체, Queue age/DLQ depth, checkpoint·재개 횟수, plan/apply 실패를 관측하고 민감한 Prompt·정책 원문·IaC 전체는 로그에서 마스킹하거나 제외한다. ArtifactBucket의 S3 object read/write는 별도 retained CloudTrail data-event trail과 audit bucket에 기록하며, selector는 artifact bucket만 포함하고 audit destination은 제외한다. Audit event에는 object-key metadata가 남을 수 있으므로 object key에 민감 원문을 넣지 않는다. 실제 고객 배포 전에는 승인된 sandbox에서 controlled artifact Get/Put과 delivered CloudTrail record/log-file validation을 확인한다. 평가마다 Evidence, Tool 호출, Model/Prompt/Rubric/Rule Version, Score, Coverage, Token/Latency/Retry/Validation 결과를 보존한다. Golden 릴리스 게이트의 관측·비용 기록(ADR-0021 §3)은 A가 소유하며, 데모 폐루프 1회 실행의 일곱 항목을 durable 사실에서 조립하는 read-only 경계(`packages/contracts/observability.py`, `DemoRunObservabilityService`)로 제공한다. 이 경계는 값을 지어내지 않고 주입된 source가 돌려준 사실만 묶으며, 값이 비어 있으면 게이트를 미충족으로 판정한다(fail-closed). live CloudWatch/CloudTrail/Cost Explorer adapter는 배포 통합에서 주입한다.
 
