@@ -48,6 +48,9 @@ jobs:
       - name: Check Ruff formatting
         run: python -m ruff format --check .
 
+      - name: Check document links and IDs
+        run: python scripts/check_docs.py
+
       - name: Run unit tests
         run: python -m unittest discover --start-directory tests/unit --pattern "test_*.py" --verbose
 

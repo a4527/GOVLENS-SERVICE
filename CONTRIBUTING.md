@@ -12,6 +12,7 @@
 
 - Conventional Commits를 사용한다 (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`).
 - 기능·Contract·문서·검증 등 하나의 검토 가능한 관심사마다 커밋을 나누고, 각 커밋은 독립적으로 설명하고 되돌릴 수 있게 유지한다.
+- PR 전에 `.venv/bin/python scripts/verify.py`를 통과한다. 변경 경로에 맞는 CI 검사와 문서 링크·ID 검사(`scripts/check_docs.py`)를 로컬에서 실행한다.
 - 커밋 전에 `.githooks/pre-commit`(민감 파일명 + Gitleaks)을 통과한다. 처음 clone하면 `git config --local core.hooksPath .githooks`를 실행한다.
 - Secret, Access Key, Token, 정책 원문은 커밋하지 않는다. 이 저장소는 공개다.
 
@@ -26,6 +27,9 @@
 | 지속적인 선택과 그 이유 | `docs/DECISIONS.md`, 필요 시 `docs/adr/` |
 | Branch/PR/CI 운영 | 이 문서, 필요 시 PR Template |
 | 작업 상태·진행 | `docs/TASKS.md`, `docs/PROGRESS.md` |
+| 사용자에게 의미 있는 변경 | `docs/CHANGELOG.md` |
+| 그날의 작업·검증 결과, 트러블슈팅 링크 | `docs/worklogs/YYYY-MM-DD.md` |
+| CI 워크플로의 `paths`·검사 명령 | `scripts/verify.py`의 같은 그룹 |
 
 ## Release gate
 

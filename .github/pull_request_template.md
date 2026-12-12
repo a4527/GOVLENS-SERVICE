@@ -5,7 +5,8 @@
 
 ## Validation
 
-- [ ] 변경 범위에 맞는 test / lint / build / validate 실행
+- [ ] `scripts/verify.py` 통과 (건너뛴 그룹이 있으면 이유)
+- [ ] PR 전 셀프 리뷰: diff를 제품 불변식·수용 기준·Contract와 대조
 - [ ] CI 통과
 
 ## Documentation

@@ -15,10 +15,17 @@
 
 - `main`에서 `type/kebab-case` 작업 브랜치(`feature/`, `fix/`, `docs/`, `refactor/`, `test/`, `chore/`)를 만들고 `main`으로 PR을 열어 CI 통과 후 병합한다. 상세는 [CONTRIBUTING.md](CONTRIBUTING.md).
 - 개발 환경: `uv venv .venv && uv pip install --python .venv/bin/python -r requirements-dev.txt -r apps/backend/requirements.txt` (이 머신의 시스템 Python에는 `ensurepip`이 없다).
-- Python 변경: `.venv/bin/python -m ruff check .`, `.venv/bin/python -m ruff format --check .`, 관련 `unittest discover -s tests/<unit|contract|integration|security>`.
-- Frontend 변경: `apps/frontend`에서 `npm ci && npm run build && npm test`.
-- Terraform/CloudFormation 변경: `fmt`·`validate`, `cfn-lint`, `tests/security/test_cloudformation_security.py`.
-- CI: `python-checks`, `frontend-checks`, `cloudformation-checks`, `lambda-package`, `secret-scan`, `validate-pr-source`(`.github/workflows/`).
+- 검증: `.venv/bin/python scripts/verify.py`가 `origin/main` 대비 변경 경로로 CI와 같은 검사(Python·문서·Frontend·CloudFormation·Terraform fmt)를 골라 실행한다. `--list`는 실행 없이 명령만, `--all`은 전체를 돌린다. 도구가 없어 건너뛴 그룹은 완료 근거로 쓰지 않는다.
+- CI: `python-checks`, `frontend-checks`, `cloudformation-checks`, `lambda-package`, `secret-scan`, `validate-pr-source`(`.github/workflows/`). 워크플로의 `paths`를 바꾸면 `scripts/verify.py`의 그룹도 같은 변경에서 맞춘다.
+
+## 작업 순서
+
+1. **계획:** 해당 TASK ID와 수용 기준, 영향받는 기준 문서(아래 표)를 확인한다. 새 결정이 필요하면 아래 논의 절차를 먼저 따른다.
+2. **구현:** 작업 브랜치에서 변경한다.
+3. **검증:** `scripts/verify.py`를 통과시킨다.
+4. **셀프 리뷰:** PR 전에 diff 전체를 제품 불변식·TASK 수용 기준·Contract와 대조하고, 누락된 테스트와 비밀값 노출을 확인한다.
+5. **문서 동기화:** [CONTRIBUTING의 Change-to-document rule](CONTRIBUTING.md#change-to-document-rule)대로 같은 PR에서 갱신한다.
+6. **PR:** PR 템플릿의 범위·검증 결과를 채운다.
 
 <a id="document-ownership"></a>
 
@@ -63,9 +70,9 @@
 
 아키텍처, 주요 기능, 배포 방식, 사용자 데이터 등 영향이 큰 **새 결정**이나 채택된 결정의 변경·충돌은 먼저 논의한다. 관련 기존 결정과 근거를 확인하고, 대안별 장단점 및 비용·일정·사용자 경험·데이터·운영에 대한 영향을 구체적으로 제시한다. 사용자와 결정 이유까지 합의하고 명시적 동의를 받은 뒤에만 해당 결정과 관련 문서·구현을 변경한다. 동의 전에는 충돌하지 않는 조사와 제안서 작성만 진행하며 미확정안을 채택된 결정처럼 기록하지 않는다. 단순한 문구 정리나 기존 결정 안에서의 구현은 이 절차의 대상이 아니다.
 
-문서를 수정할 때는 위 표에서 해당 내용의 기준 문서를 먼저 갱신한다. 요구사항이 바뀌면 관련 작업의 완료 기준을 확인한다. 결정의 ADR 분리 기준·기록 형식·대체 절차는 결정 문서의 기록·변경 규칙을 따른다. 사용자에게 의미 있는 변경은 변경 이력에, 현재 상태는 진행 현황에, 날짜별 작업 결과와 트러블슈팅 링크는 해당 날짜의 worklog에 기록한다. 같은 설명을 여러 파일에 복사하지 않는다.
+문서를 수정할 때는 위 표에서 해당 내용의 기준 문서를 먼저 갱신한다. 변경 종류별로 같은 PR에서 갱신할 문서는 [CONTRIBUTING의 Change-to-document rule](CONTRIBUTING.md#change-to-document-rule)이 기준이다. 결정의 ADR 분리 기준·기록 형식·대체 절차는 결정 문서의 기록·변경 규칙을 따른다.
 
-그날 작업을 마무리할 때는 **그날 바뀐 파일과 직접 연결된 문서만** 대조한다. PRD 요구사항과 해당 TASK의 완료 기준, 승인된 DECISION과 영향받은 문서, TASK 상태와 검증 근거, PROGRESS의 현재 상태, CHANGELOG의 의미 있는 변경을 확인한다. 링크·작업 ID·상태의 불일치도 검사한다. 점검 결과와 남은 불일치는 그날의 worklog에 남긴다. 작업하지 않은 날에는 파일을 만들지 않는다.
+그날 작업을 마무리할 때는 **그날 바뀐 파일과 직접 연결된 문서만** 대조한다. PRD 요구사항과 해당 TASK의 완료 기준, 승인된 DECISION과 영향받은 문서, TASK 상태와 검증 근거, PROGRESS의 현재 상태, CHANGELOG의 의미 있는 변경을 확인한다. 링크·DEC 참조·TASK ID·상태값의 기계적 불일치는 `scripts/check_docs.py`가 잡으므로 사람은 내용의 불일치에 집중한다. 점검 결과와 남은 불일치는 그날의 worklog에 남긴다. 작업하지 않은 날에는 파일을 만들지 않는다.
 
 외부 자료를 참고할 때는 관찰·추정·미확인을 구분하고 출처와 한계를 남긴다. 구현 완료는 해당 작업의 수용 기준을 확인한 뒤 표시한다. 테스트 환경의 장애 실험과 실제 운영 장애를 구분하며 측정 결과에는 조건과 한계를 남긴다.
 
